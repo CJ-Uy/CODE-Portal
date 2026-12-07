@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getRepositories } from "@/db";
 import { Button } from "@/components/ui/button";
 import { requireActor } from "@/server/auth/actor";
+import { getMemberForActor } from "@/server/auth/member";
 import { can } from "@/server/auth/permissions";
 import { isFeatureEnabled } from "@/server/features";
 import { MentsTree } from "./ments-tree";
@@ -15,7 +16,7 @@ export default async function MentsPage({ searchParams }: { searchParams: Promis
 	if (!isFeatureEnabled("ments")) notFound();
 	const actor = await requireActor();
 	const repositories = await getRepositories();
-	const [people, member] = await Promise.all([repositories.ments.list(actor), repositories.members.getById(actor, actor.memberId)]);
+	const [people, member] = await Promise.all([repositories.ments.list(actor), getMemberForActor(actor)]);
 	const myPerson = member ? findMentsPerson(people, member) : undefined;
 	const params = await searchParams;
 	return (

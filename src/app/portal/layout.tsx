@@ -7,6 +7,7 @@ import { NotificationBell } from "@/components/portal/notification-bell";
 import { OfflineNotice } from "@/components/portal/offline-notice";
 import { PortalShell } from "@/components/portal/portal-shell";
 import { getActor } from "@/server/auth/actor";
+import { getMemberForActor } from "@/server/auth/member";
 import { hasAnyAdminScope } from "@/server/auth/admin";
 import { getFeatureFlags } from "@/server/features";
 import { visibleGroups } from "./admin/nav";
@@ -26,23 +27,24 @@ function initialsFrom(name: string): string {
 }
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
-	const actor = await getActor();
+	const [actor, repositories] = await Promise.all([getActor(), getRepositories()]);
 	if (!actor) redirect(await signInPath());
 
-	const repositories = await getRepositories();
 	const flags = getFeatureFlags();
+	const hasSessionDisplay = Boolean(actor.displayName && actor.email);
 	// notifications is unavailable through the shared-dev adapter until a future
 	// phase wires an internal proxy route for it; degrade to an empty feed
 	// instead of crashing every authed page.
 	const [member, feed, unreadCount, navPins] = await Promise.all([
-		repositories.members.getById(actor, actor.memberId),
+		hasSessionDisplay ? Promise.resolve(null) : getMemberForActor(actor),
 		flags.notifications ? repositories.notifications.listFeed(actor, { limit: 10 }).catch(() => []) : Promise.resolve([]),
 		flags.notifications ? repositories.notifications.unreadCount(actor).catch(() => 0) : Promise.resolve(0),
 		repositories.navPins.list(actor).catch(() => []),
 	]);
-	if (!member) redirect(await signInPath());
+	if (!hasSessionDisplay && !member) redirect(await signInPath());
 
-	const displayName = member.nickname ?? member.fullName ?? member.name ?? member.email;
+	const displayName = actor.displayName ?? member?.nickname ?? member?.fullName ?? member?.name ?? actor.email ?? member?.email ?? "Member";
+	const subtitle = actor.email ?? member?.email ?? "";
 	const showAdmin = hasAnyAdminScope(actor);
 	const adminGroups = showAdmin
 		? visibleGroups(actor, flags).map((group) => ({
@@ -58,7 +60,7 @@ export default async function PortalLayout({ children }: { children: React.React
 			<NavigationProgress />
 			<OfflineNotice />
 			<PortalShell
-				member={{ displayName, initials: initialsFrom(displayName), subtitle: member.email }}
+				member={{ displayName, initials: initialsFrom(displayName), subtitle }}
 				memberId={actor.memberId}
 				navPins={navPins}
 				showAdmin={showAdmin}

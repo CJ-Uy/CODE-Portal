@@ -30,6 +30,7 @@ export async function updateProfileAction(
 		const repositories = await getRepositories();
 		await repositories.members.updateProfile(actor, actor.memberId, parsed.data);
 		revalidatePath("/portal/profile");
+		revalidatePath("/portal", "layout");
 		return { ok: true };
 	} catch (error) {
 		const message = error instanceof Error ? error.message : "Failed to save your profile.";
