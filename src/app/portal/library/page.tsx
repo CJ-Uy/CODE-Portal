@@ -155,28 +155,27 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
 	const { library, libraryTags, libraryLists, libraryActivity } = repositories;
 	// Null when the flag is off or the bindings are missing: then no switch, no chips, and plain search.
 	const smart = getLibraryAi();
-	const preference = smart ? await smartSearchPreference(repositories.members, actor) : false;
+	const preferenceRead = smart ? smartSearchPreference(repositories.members, actor) : Promise.resolve(false);
 	// Each read falls back to empty, like the dashboard, so one repository being unavailable never takes the whole page down.
-	const [tags, kindCounts, results, home] = await Promise.all([
-		libraryTags.listTags().catch(() => []),
-		library.kindCounts(actor).catch(() => null),
-		searchLibrary(actor, { ...search, sort: effectiveSort(search) }, { smart, preference, repos: repositories }).catch(() => ({
-			cards: [] as LibraryCard[],
-			total: 0,
-			nextCursor: null,
-			chips: [] as SmartChip[],
-		})),
-		searching
-			? null
-			: Promise.all([
-					libraryActivity.recentlyOpened(actor, PERSONAL_SIZE).catch((): LibraryCard[] => []),
-					libraryLists.collections(actor).catch((): LibraryListSummary[] => []),
-					library
-						.search(actor, { sort: "newest", limit: LATEST_SIZE })
-						.then((page) => page.cards)
-						.catch((): LibraryCard[] => []),
-				]),
-	]);
+	const tagsRead = libraryTags.listTags().catch(() => []);
+	const kindCountsRead = library.kindCounts(actor).catch(() => null);
+	const homeRead = searching
+		? Promise.resolve(null)
+		: Promise.all([
+				libraryActivity.recentlyOpened(actor, PERSONAL_SIZE).catch((): LibraryCard[] => []),
+				libraryLists.collections(actor).catch((): LibraryListSummary[] => []),
+				library
+					.search(actor, { sort: "newest", limit: LATEST_SIZE })
+					.then((page) => page.cards)
+					.catch((): LibraryCard[] => []),
+			]);
+	const resultsRead = preferenceRead.then((preference) => searchLibrary(actor, { ...search, sort: effectiveSort(search) }, { smart, preference, repos: repositories }).catch(() => ({
+		cards: [] as LibraryCard[],
+		total: 0,
+		nextCursor: null,
+		chips: [] as SmartChip[],
+	})));
+	const [preference, tags, kindCounts, results, home] = await Promise.all([preferenceRead, tagsRead, kindCountsRead, resultsRead, homeRead]);
 	const announcement = searching ? `${count(results.total)} ${results.total === 1 ? "result" : "results"}${search.q ? ` for ${search.q}` : ""}` : "";
 	// Only tags that have something to find, plus any already in the URL so a shared link can still be cleared.
 	const filterTags = tags.filter((tag) => tag.itemCount > 0 || search.tagIds?.includes(tag.id)).map(({ id, name, groupName }) => ({ id, name, groupName }));

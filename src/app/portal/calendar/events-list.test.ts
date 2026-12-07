@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { filterEvents, groupEventsByTime, type EventListItem, type EventShow } from "./events-list";
-import { loadEventList } from "./load-events";
+import { loadEventList, loadEventListWithHistory } from "./load-events";
 
 function event(id: string, start: string, end: string | null = null): EventListItem {
 	return {
@@ -26,8 +26,10 @@ describe("calendar event list", () => {
 	});
 
 	it("continues past the first 100 old events to include future events", async () => {
-		const older = Array.from({ length: 100 }, (_, index) => event(`old-${index}`, "2025-09-28T04:00:00Z"));
-		const future = event("future", "2027-09-28T04:00:00Z");
+		const oldStart = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
+		const futureStart = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+		const older = Array.from({ length: 100 }, (_, index) => event(`old-${index}`, oldStart));
+		const future = event("future", futureStart);
 		const listPublished = vi.fn(async (_actor: unknown, input: { limit: number; offset: number }) =>
 			input.offset === 0 ? older : [future]);
 		const repositories = { events: { listPublished }, calendar: { myEventMarks: async () => ({ going: ["future"], attended: [] }) } } as unknown as Parameters<typeof loadEventList>[0];
@@ -37,6 +39,23 @@ describe("calendar event list", () => {
 		expect(rows.at(-1)?.id).toBe("future");
 		expect(rows.at(-1)?.going).toBe(true);
 		expect(listPublished.mock.calls.map(([, input]) => input.offset)).toEqual([0, 100]);
+	});
+
+	it("keeps recent past and all upcoming events without scanning old history", async () => {
+		const oldStart = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
+		const futureStart = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+		const history = Array.from({ length: 1000 }, (_, index) => event(`old-${index}`, oldStart));
+		const future = event("future", futureStart);
+		const all = [...history, future];
+		const listPublished = vi.fn(async (_actor: unknown, input: { limit: number; offset: number }) => all.slice(input.offset, input.offset + input.limit));
+		const repositories = { events: { listPublished }, calendar: { myEventMarks: async () => ({ going: [], attended: [] }) } } as unknown as Parameters<typeof loadEventList>[0];
+		const actor = {} as Parameters<typeof loadEventList>[1];
+		const result = await loadEventListWithHistory(repositories, actor);
+		expect(result.events).toHaveLength(101);
+		expect(result.events[0]?.id).toBe("old-900");
+		expect(result.events.at(-1)?.id).toBe("future");
+		expect(result.hasOlderHistory).toBe(true);
+		expect(listPublished.mock.calls.length).toBeLessThan(30);
 	});
 
 	it("filters by every query word across title, place and type label, plus type and mine", () => {

@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ArchiveRestore, Bookmark, ChevronDown, FolderPlus, Heart, ImageOff, Search, Upload } from "lucide-react";
 import type { GalleryFolderOption, GalleryHomeView, GallerySort } from "@/db/repositories/gallery";
@@ -13,14 +14,24 @@ import { galleryThumbUrl } from "@/lib/gallery/view";
 import { cn } from "@/lib/utils";
 import { createFolderAction } from "@/app/portal/gallery/actions";
 import { FolderCards } from "./folder-cards";
-import { NewFolderForm } from "./gallery-browser";
-import { UploadPanel, useUploadQueue } from "./upload-panel";
+import { useUploadQueue } from "./upload-queue";
 
 const ACCEPT = "image/*,video/*,.heic,.heif,.mov,.m4v";
 const ALBUMS_SHOWN = 8;
 const eventDay = new Intl.DateTimeFormat("en", { timeZone: "Asia/Manila", month: "short", day: "numeric" });
 
 const HIGHLIGHT_TITLES: Record<GallerySort, string> = { loved: "Most loved", viewed: "Most viewed", tagged: "Most tagged", recent: "Latest photos" };
+const NewFolderForm = dynamic(
+	() => import("./new-folder-form").then((module) => module.NewFolderForm),
+	{ loading: () => <p role="status" className="px-4 text-sm text-muted-foreground">Loading album form...</p> },
+);
+const UploadPanel = dynamic(
+	() => import("./upload-panel").then((module) => module.UploadPanel),
+	{
+		ssr: false,
+		loading: () => <div role="status" className="fixed inset-x-3 bottom-24 z-40 mx-auto w-fit rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-md">Preparing upload status...</div>,
+	},
+);
 
 /**
  * The gallery's front page. Two jobs come first: add photos from an event, or find one. Add photos asks where they
@@ -160,7 +171,7 @@ export function GalleryHome({ home, folderOptions }: { home: GalleryHomeView; fo
 					queue.add(files, target.current);
 				}}
 			/>
-			<UploadPanel queue={queue} viewHref={lastAlbum ? `/portal/gallery/${lastAlbum}` : undefined} />
+			{queue.uploads.length ? <UploadPanel queue={queue} viewHref={lastAlbum ? `/portal/gallery/${lastAlbum}` : undefined} /> : null}
 
 			<Sheet open={sheet !== null} onOpenChange={(open) => !open && setSheet(null)}>
 				<SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">

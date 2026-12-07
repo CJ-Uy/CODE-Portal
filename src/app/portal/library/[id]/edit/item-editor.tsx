@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ExternalLink, FileText, Plus, X } from "lucide-react";
 import { LibraryBlockEditor } from "@/components/library/library-block-editor";
@@ -47,7 +48,15 @@ import {
 	type Fields,
 	type PatchContext,
 } from "../../editor-patch";
-import { ClientDataDialog, PublishDialog } from "./publish-dialog";
+
+const PublishDialog = dynamic(
+	() => import("./publish-dialog").then((module) => module.PublishDialog),
+	{ loading: () => <p role="status" className="text-sm text-muted-foreground">Loading publish options...</p> },
+);
+const ClientDataDialog = dynamic(
+	() => import("./publish-dialog").then((module) => module.ClientDataDialog),
+	{ loading: () => <p role="status" className="text-sm text-muted-foreground">Loading approval options...</p> },
+);
 
 export type EditorItem = {
 	id: string;
@@ -693,14 +702,16 @@ export function ItemEditor({ item, tags, itemPicker, isOwner }: { item: EditorIt
 				) : null}
 			</div>
 
-			<PublishDialog
-				open={publishOpen}
-				onOpenChange={setPublishOpen}
-				itemId={item.id}
-				problems={problems}
-				beforePublish={() => flush(valueRef.current)}
-			/>
-			<ClientDataDialog open={flagOpen} onOpenChange={setFlagOpen} itemId={item.id} />
+			{publishOpen ? (
+				<PublishDialog
+					open={publishOpen}
+					onOpenChange={setPublishOpen}
+					itemId={item.id}
+					problems={problems}
+					beforePublish={() => flush(valueRef.current)}
+				/>
+			) : null}
+			{flagOpen ? <ClientDataDialog open={flagOpen} onOpenChange={setFlagOpen} itemId={item.id} /> : null}
 		</div>
 	);
 }

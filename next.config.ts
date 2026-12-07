@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+	experimental: {
+		optimizePackageImports: ["radix-ui"],
+	},
 	allowedDevOrigins: ["127.0.0.1"],
 	output: "standalone",
 	outputFileTracingRoot: import.meta.dirname,

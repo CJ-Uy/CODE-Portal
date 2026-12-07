@@ -1,11 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Archive, Code2, Copy, LayoutList, Save, Send } from "lucide-react";
 import { AdminIntro } from "@/components/portal/admin-intro";
-import { BlockEditor, Segmented, type EventOption, type PreviewPerson } from "@/components/email/block-editor";
-import { HtmlEditor } from "@/components/email/html-editor";
+import { EditorLoadingFallback } from "@/components/email/editor-loading";
+import type { EventOption, PreviewPerson } from "@/components/email/block-editor";
+import { Segmented } from "@/components/email/segmented";
 import { TaggedField } from "@/components/email/tagged-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +18,15 @@ import { blocksToHtml } from "@/lib/email/render";
 import type { EmailBlock } from "@/lib/email/types";
 import { duplicateTemplateAction, saveTemplateAction, setTemplateArchivedAction } from "../../actions";
 import { useAutosave } from "../../use-autosave";
+
+const BlockEditor = dynamic(
+	() => import("@/components/email/block-editor").then((module) => module.BlockEditor),
+	{ loading: () => <EditorLoadingFallback /> },
+);
+const HtmlEditor = dynamic(
+	() => import("@/components/email/html-editor").then((module) => module.HtmlEditor),
+	{ loading: () => <EditorLoadingFallback /> },
+);
 
 type Initial = { id: string | null; name: string; categoryId: string | null; subject: string; preheader: string; blocks: EmailBlock[] };
 

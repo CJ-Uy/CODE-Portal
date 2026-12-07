@@ -18,8 +18,7 @@ import { can } from "@/server/auth/permissions";
 import { isFeatureEnabled } from "@/server/features";
 import { canViewFeedbackArchive } from "@/server/feedback/archive-access";
 import { CreateEventSkeleton, EventsListSkeleton, MonthGridSkeleton, TimeGridSkeleton } from "./calendar-skeletons";
-import { EventsList } from "./events-list";
-import { loadEventList } from "./load-events";
+import { loadEventListWithHistory } from "./load-events";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +30,10 @@ const MONTH_NAMES = [
 const CreateEventSheet = nextDynamic(
 	() => import("./create-event-sheet").then((module) => module.CreateEventSheet),
 	{ loading: () => <CreateEventSkeleton /> },
+);
+const EventsList = nextDynamic(
+	() => import("./events-list").then((module) => module.EventsList),
+	{ loading: () => <EventsListSkeleton /> },
 );
 
 /**
@@ -271,9 +274,16 @@ async function RangeBody({ days }: { days: string[] }) {
 async function ListBody() {
 	const actor = await requireActor();
 	const repositories = await getRepositories();
-	const [typeLoad, events] = await Promise.all([
+	const [typeLoad, eventList] = await Promise.all([
 		loadEventTypes(() => repositories.eventTypeRules.list()),
-		loadEventList(repositories, actor).catch(() => null),
+		loadEventListWithHistory(repositories, actor).catch(() => null),
 	]);
-	return <EventsList events={events ?? []} types={typeLoad.ok ? typeLoad.rows : []} loadFailed={events === null} />;
+	return (
+		<EventsList
+			events={eventList?.events ?? []}
+			types={typeLoad.ok ? typeLoad.rows : []}
+			hasOlderHistory={eventList?.hasOlderHistory ?? false}
+			loadFailed={eventList === null}
+		/>
+	);
 }

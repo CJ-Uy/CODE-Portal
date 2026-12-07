@@ -9,7 +9,8 @@ import { renderEmail, valueResolver, type FooterInput } from "@/lib/email/render
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import { Segmented, type PreviewPerson } from "./block-editor";
+import type { PreviewPerson } from "./block-editor";
+import { Segmented } from "./segmented";
 import { TaggedField, type SheetField } from "./tagged-field";
 
 const LEVELS = [

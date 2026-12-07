@@ -160,7 +160,7 @@ export function filterEvents(events: EventListItem[], filters: EventFilters, typ
 	});
 }
 
-export function EventsList({ events, types, loadFailed = false }: { events: EventListItem[]; types: EventTypeRow[]; loadFailed?: boolean }) {
+export function EventsList({ events, types, hasOlderHistory = false, loadFailed = false }: { events: EventListItem[]; types: EventTypeRow[]; hasOlderHistory?: boolean; loadFailed?: boolean }) {
 	if (loadFailed) {
 		return <EmptyState icon={CalendarX2} title="Could not load events" description="Refresh the page to try again." />;
 	}
@@ -174,14 +174,14 @@ export function EventsList({ events, types, loadFailed = false }: { events: Even
 		);
 	}
 
-	return <FilteredEvents events={events} types={types} />;
+	return <FilteredEvents events={events} types={types} hasOlderHistory={hasOlderHistory} />;
 }
 
 /**
  * Filtering runs in the browser over the already-loaded history, so results update per keystroke.
  * The filters mirror into the URL with replaceState, so Back from an event lands on the same search.
  */
-function FilteredEvents({ events, types }: { events: EventListItem[]; types: EventTypeRow[] }) {
+function FilteredEvents({ events, types, hasOlderHistory }: { events: EventListItem[]; types: EventTypeRow[]; hasOlderHistory: boolean }) {
 	const params = useSearchParams();
 	const [filters, setFilters] = useState<EventFilters>(() => ({
 		q: params.get("q") ?? "",
@@ -269,6 +269,11 @@ function FilteredEvents({ events, types }: { events: EventListItem[]; types: Eve
 			) : (
 				<Sections current={current} upcoming={upcoming} past={past} types={types} filtering={filtering} />
 			)}
+			{hasOlderHistory ? (
+				<p role="note" className="text-sm text-muted-foreground">
+					Older past events are left out of this list and its searches.
+				</p>
+			) : null}
 		</div>
 	);
 }

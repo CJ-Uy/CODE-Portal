@@ -45,8 +45,6 @@ import {
 } from "./actions";
 import type { BulkCheckinResult } from "./actions";
 import type { AwardEditorRow } from "./award-editor-input";
-import { EventAwardsEditor } from "./event-awards-editor";
-import { EventSignupFormEditor } from "../event-signup-form-editor";
 
 const FIELD = "w-full rounded-lg border border-border bg-background p-2 text-sm";
 const CHECKIN_LEAD_MS = 30 * 60 * 1000;
@@ -64,6 +62,14 @@ const EventScanOverlay = dynamic(
 			</div>
 		),
 	},
+);
+const EventAwardsEditor = dynamic(
+	() => import("./event-awards-editor").then((module) => module.EventAwardsEditor),
+	{ loading: () => <p role="status" className="text-sm text-muted-foreground">Loading points editor...</p> },
+);
+const EventSignupFormEditor = dynamic(
+	() => import("../event-signup-form-editor").then((module) => module.EventSignupFormEditor),
+	{ loading: () => <p role="status" className="text-sm text-muted-foreground">Loading signup form editor...</p> },
 );
 // Matches the message markPresentAction() throws when no term is current, so the
 // camera path and the search path never disagree about why scanning can't proceed.
