@@ -29,7 +29,7 @@ export function UnsubscribeCard({ token, categoryName, requiredNames, initiallyO
 						<span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
 							<Check className="check-pop size-4" aria-hidden />
 						</span>
-						<h1 className="min-w-0 break-all font-heading text-2xl">You are unsubscribed from {categoryName}.</h1>
+						<h1 className="min-w-0 break-all font-sans font-semibold text-2xl">You are unsubscribed from {categoryName}.</h1>
 					</div>
 					<Button variant="outline" onClick={() => set(false)} disabled={pending} className="justify-self-start">
 						Undo
@@ -37,7 +37,7 @@ export function UnsubscribeCard({ token, categoryName, requiredNames, initiallyO
 				</>
 			) : (
 				<>
-					<h1 className="min-w-0 break-all font-heading text-2xl">Stop getting {categoryName} emails?</h1>
+					<h1 className="min-w-0 break-all font-sans font-semibold text-2xl">Stop getting {categoryName} emails?</h1>
 					<Button onClick={() => set(true)} disabled={pending} className="h-auto min-w-0 justify-self-start whitespace-normal break-all text-left">
 						Unsubscribe from {categoryName}
 					</Button>

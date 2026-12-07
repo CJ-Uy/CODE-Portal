@@ -4,10 +4,12 @@ import { Filter } from "lucide-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AttendanceStatusCell } from "@/components/portal/attendance-status-cell";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent } from "@/components/codeponents/card";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Select } from "@/components/codeponents/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/codeponents/table";
 import { getDb } from "@/db/client";
 import { createAttendanceReports } from "@/db/repositories/attendance-reports";
 import { requireActor } from "@/server/auth/actor";
@@ -71,7 +73,7 @@ export default async function ScansAdminPage({ searchParams }: { searchParams: P
 	return (
 		<div className="grid gap-5">
 			<header className="border-b border-border pb-5">
-				<h1 className="font-heading text-3xl tracking-tight text-primary sm:text-4xl">Scan log</h1>
+				<h1 className="font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink">Scan log</h1>
 				<p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">What happened at the door, and who did it.</p>
 			</header>
 
@@ -79,35 +81,35 @@ export default async function ScansAdminPage({ searchParams }: { searchParams: P
 
 			<Form action="" className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2 lg:grid-cols-6">
 				<input type="hidden" name="termId" value={selectedTerm?.id ?? ""} />
-				<label className="grid gap-1 text-sm font-medium">
-					Event
-					<Select name="eventId" defaultValue={params.eventId ?? ""}>
+				<Field className="gap-1">
+					<FieldLabel htmlFor="scan-event">Event</FieldLabel>
+					<Select id="scan-event" name="eventId" defaultValue={params.eventId ?? ""}>
 						<option value="">All events</option>
 						{pickers.events.map((event) => <option key={event.id} value={event.id}>{event.label}</option>)}
 					</Select>
-				</label>
-				<label className="grid gap-1 text-sm font-medium">
-					Scanner
-					<Select name="scannerId" defaultValue={params.scannerId ?? ""}>
+				</Field>
+				<Field className="gap-1">
+					<FieldLabel htmlFor="scan-scanner">Scanner</FieldLabel>
+					<Select id="scan-scanner" name="scannerId" defaultValue={params.scannerId ?? ""}>
 						<option value="">All scanners</option>
 						{pickers.members.map((member) => <option key={member.id} value={member.id}>{member.label}</option>)}
 					</Select>
-				</label>
-				<label className="grid gap-1 text-sm font-medium">
-					Member
-					<Select name="memberId" defaultValue={params.memberId ?? ""}>
+				</Field>
+				<Field className="gap-1">
+					<FieldLabel htmlFor="scan-member">Member</FieldLabel>
+					<Select id="scan-member" name="memberId" defaultValue={params.memberId ?? ""}>
 						<option value="">All members</option>
 						{pickers.members.map((member) => <option key={member.id} value={member.id}>{member.label}</option>)}
 					</Select>
-				</label>
-				<label className="grid gap-1 text-sm font-medium">
-					From
-					<Input type="date" name="from" defaultValue={dateValue(params.from)} />
-				</label>
-				<label className="grid gap-1 text-sm font-medium">
-					To
-					<Input type="date" name="to" min={dateValue(params.from)} defaultValue={dateValue(params.to)} />
-				</label>
+				</Field>
+				<Field className="gap-1">
+					<FieldLabel htmlFor="scan-from">From</FieldLabel>
+					<Input id="scan-from" type="date" name="from" defaultValue={dateValue(params.from)} />
+				</Field>
+				<Field className="gap-1">
+					<FieldLabel htmlFor="scan-to">To</FieldLabel>
+					<Input id="scan-to" type="date" name="to" min={dateValue(params.from)} defaultValue={dateValue(params.to)} />
+				</Field>
 				<div className="flex items-end gap-2">
 					<Button type="submit" variant="secondary"><Filter className="size-4" />Filter</Button>
 					{hasFilters ? <Button asChild variant="ghost"><Link href={`/portal/admin/data/scans?termId=${selectedTerm?.id ?? ""}`}>Clear</Link></Button> : null}
@@ -118,36 +120,36 @@ export default async function ScansAdminPage({ searchParams }: { searchParams: P
 			<section className="grid gap-3">
 				{sectionTitle("Door activity")}
 				<Card>
-					<CardContent className="overflow-x-auto p-0">
-						<table className="w-full min-w-[860px] text-left text-sm">
-							<thead className="border-b border-border text-xs uppercase tracking-[0.08em] text-muted-foreground">
-								<tr>
-									<th className="px-4 py-2.5 font-semibold">Time</th>
-									<th className="px-4 py-2.5 font-semibold">Member</th>
-									<th className="px-4 py-2.5 font-semibold">Event</th>
-									<th className="px-4 py-2.5 font-semibold">Action</th>
-									<th className="px-4 py-2.5 font-semibold">Status</th>
-									<th className="px-4 py-2.5 font-semibold">Actor</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-border">
+					<CardContent className="p-0">
+					<Table aria-label="Door activity" className="min-w-[860px] text-left">
+						<TableHeader>
+							<TableRow>
+								<TableHead>Time</TableHead>
+								<TableHead>Member</TableHead>
+								<TableHead>Event</TableHead>
+								<TableHead>Action</TableHead>
+								<TableHead>Status</TableHead>
+								<TableHead>Actor</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
 								{rows.length === 0 ? (
-									<tr><td className="px-4 py-2.5 text-muted-foreground" colSpan={6}>{hasFilters ? "No scans match those filters. Clear filters to return to the scan log." : "No door activity yet. Run check-in from an event to populate this log."}</td></tr>
+								<TableRow><TableCell className="text-muted-foreground" colSpan={6}>{hasFilters ? "No scans match those filters. Clear filters to return to the scan log." : "No door activity yet. Run check-in from an event to populate this log."}</TableCell></TableRow>
 								) : rows.map((row) => {
 									const undone = row.action === "event:undo_scan";
 									return (
-										<tr key={row.id} className={undone ? "text-muted-foreground line-through decoration-muted-foreground" : undefined}>
-											<td className="px-4 py-2.5 tabular-nums">{formatDateTime(row.createdAt)}</td>
-											<td className="min-w-0 break-all px-4 py-2.5">{row.memberName ?? row.memberId ?? "Unknown member"}</td>
-											<td className="min-w-0 px-4 py-2.5"><Link href={`/portal/admin/data/events/${row.eventId}`} className="break-all text-primary underline-offset-4 hover:underline">{row.eventTitle}</Link></td>
-											<td className="px-4 py-2.5">{undone ? "Reversed scan" : "Scanned in"}</td>
-											<td className="px-4 py-2.5"><AttendanceStatusCell scannedAt={row.createdAt} startsAt={row.eventStartsAt} graceMinutes={row.graceMinutes} /></td>
-											<td className="min-w-0 break-all px-4 py-2.5">{undone ? `Reversed by ${row.scannerName ?? row.scannerId ?? "Unknown actor"}` : row.scannerName ?? row.scannerId ?? "Unknown actor"}</td>
-										</tr>
+									<TableRow key={row.id} className={undone ? "text-muted-foreground line-through decoration-muted-foreground" : undefined}>
+										<TableCell className="tabular-nums">{formatDateTime(row.createdAt)}</TableCell>
+										<TableCell className="min-w-0 break-all">{row.memberName ?? row.memberId ?? "Unknown member"}</TableCell>
+										<TableCell className="min-w-0"><Link href={`/portal/admin/data/events/${row.eventId}`} className="break-all text-primary underline-offset-4 hover:underline">{row.eventTitle}</Link></TableCell>
+										<TableCell>{undone ? "Reversed scan" : "Scanned in"}</TableCell>
+										<TableCell><AttendanceStatusCell scannedAt={row.createdAt} startsAt={row.eventStartsAt} graceMinutes={row.graceMinutes} /></TableCell>
+										<TableCell className="min-w-0 break-all">{undone ? `Reversed by ${row.scannerName ?? row.scannerId ?? "Unknown actor"}` : row.scannerName ?? row.scannerId ?? "Unknown actor"}</TableCell>
+									</TableRow>
 									);
 								})}
-							</tbody>
-						</table>
+						</TableBody>
+					</Table>
 					</CardContent>
 				</Card>
 				<Pager basePath="/portal/admin/data/scans" params={urlParams} page={params.page} hasNext={rows.length === PAGE_SIZE} />

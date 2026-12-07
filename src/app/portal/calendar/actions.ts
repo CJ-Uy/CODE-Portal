@@ -57,3 +57,16 @@ export async function createEventAction(input: z.input<typeof createSchema>) {
 	revalidatePath("/portal/calendar");
 	return { ok: true as const, id: event.id };
 }
+
+const calendarMonthSchema = z.object({
+	year: z.number().int().min(2000).max(2100),
+	month: z.number().int().min(1).max(12),
+});
+
+/** Read one additional month as the client calendar moves, without navigating the page. */
+export async function loadCalendarMonthAction(input: z.input<typeof calendarMonthSchema>) {
+	const { year, month } = calendarMonthSchema.parse(input);
+	const actor = await requireActor();
+	const repositories = await getRepositories();
+	return repositories.calendar.getMonth(actor, { year, month });
+}

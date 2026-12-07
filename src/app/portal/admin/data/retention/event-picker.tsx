@@ -2,9 +2,10 @@
 
 import { Check, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/codeponents/button";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { ListToolbar } from "@/components/codeponents/list-toolbar";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/codeponents/table";
 
 export type EventOption = { id: string; label: string; detail?: string };
 
@@ -31,16 +32,7 @@ export function EventPicker({ events }: { events: EventOption[] }) {
 					</Button>
 				) : null}
 			</div>
-			<div className="relative">
-				<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-				<Input
-					aria-label="Search events"
-					className="pl-9"
-					placeholder="Search by event, date, or place"
-					value={query}
-					onChange={(event) => setQuery(event.target.value)}
-				/>
-			</div>
+			<ListToolbar aria-label="Search events" search={{ value: query, onValueChange: setQuery, label: "Search events", placeholder: "Search by event, date, or place" }} />
 			<div className="max-h-64 overflow-y-auto rounded-lg border border-border">
 				<Table>
 					<TableHeader className="sticky top-0 z-10 bg-background">
@@ -75,8 +67,8 @@ export function EventPicker({ events }: { events: EventOption[] }) {
 						})}
 						{filtered.length === 0 ? (
 							<TableRow>
-								<TableCell colSpan={2} className="py-8 text-center text-muted-foreground">
-									No events match that search.
+								<TableCell colSpan={2} className="p-0">
+									<EmptyState className="min-h-40"><EmptyStateIcon><Search /></EmptyStateIcon><EmptyStateTitle>No matching events</EmptyStateTitle><EmptyStateDescription>Try another event, date, or place.</EmptyStateDescription></EmptyState>
 								</TableCell>
 							</TableRow>
 						) : null}

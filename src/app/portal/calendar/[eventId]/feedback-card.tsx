@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, MessageSquareText } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent } from "@/components/codeponents/card";
 import { formatUtc8DateTime } from "@/lib/date-slots";
 
 /** Walk-in entry to the feedback form. Takes plain values only, never the survey row. */
@@ -22,7 +22,7 @@ export function FeedbackCard({ surveyId, state, closesAt }: { surveyId: string; 
 				<div className="flex min-w-0 items-start gap-3">
 					<MessageSquareText className="mt-0.5 size-5 shrink-0 text-accent" />
 					<div className="min-w-0">
-						<p className="text-sm font-semibold">How was this event?</p>
+						<p className="text-sm font-medium">How was this event?</p>
 						<p className="text-sm text-muted-foreground">
 							A few quick questions.{closesAt ? ` Open until ${formatUtc8DateTime(closesAt)}.` : ""}
 						</p>

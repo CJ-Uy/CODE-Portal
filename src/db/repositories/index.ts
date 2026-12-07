@@ -118,6 +118,9 @@ function createUnavailableOverviewRepository(): OverviewRepository {
 		getSummary() {
 			throw new Error("Overview is unavailable through this repository adapter.");
 		},
+		getMemberFocus() {
+			throw new Error("Overview is unavailable through this repository adapter.");
+		},
 	};
 }
 

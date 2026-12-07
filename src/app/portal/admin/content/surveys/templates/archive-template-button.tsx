@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Archive } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 import { archiveTemplateAction, type ActionError } from "../actions";
 
 export function ArchiveTemplateButton({ id, name }: { id: string; name: string }) {

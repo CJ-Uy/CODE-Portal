@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import type { LibraryCommentView } from "@/db/repositories/library";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
+import { Card } from "@/components/codeponents/card";
 import { CommentBox } from "@/components/library/comment-box";
 import { cn } from "@/lib/utils";
 import { actionErrorMessage } from "../../editor-input";
@@ -16,7 +17,7 @@ function CommentRow({ listId, comment, canModerate }: { listId: string; comment:
 	const [pending, startTransition] = useTransition();
 
 	return (
-		<div className={cn("min-w-0 rounded-xl border border-border p-3", comment.hidden && "opacity-60")}>
+		<Card className={cn("min-w-0 border border-border bg-card p-3 shadow-none", comment.hidden && "opacity-60")}>
 			<div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
 				<div className="min-w-0 text-sm">
 					<span className="min-w-0 font-medium [overflow-wrap:anywhere]">{comment.authorName}</span>
@@ -52,7 +53,7 @@ function CommentRow({ listId, comment, canModerate }: { listId: string; comment:
 					{error}
 				</p>
 			) : null}
-		</div>
+		</Card>
 	);
 }
 
@@ -60,14 +61,9 @@ function Reply({ listId, parentId }: { listId: string; parentId: string }) {
 	const [open, setOpen] = useState(false);
 	return (
 		<div className="ml-4 min-w-0 text-sm sm:ml-6">
-			<button
-				type="button"
-				aria-expanded={open}
-				onClick={() => setOpen(!open)}
-				className="w-fit rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-			>
+			<Button type="button" variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(!open)} className="w-fit justify-start px-2 text-muted-foreground">
 				Reply
-			</button>
+			</Button>
 			{open ? (
 				<div className="mt-2">
 					<CommentBox
@@ -94,13 +90,13 @@ export function ListComments({ listId, comments, canComment, canModerate }: { li
 
 	return (
 		<section aria-labelledby="list-discussion-title" className="grid min-w-0 gap-4">
-			<h2 id="list-discussion-title" className="font-heading text-xl">
+			<h2 id="list-discussion-title" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 				Comments ({comments.filter((comment) => !comment.hidden).length})
 			</h2>
 			{canComment ? (
-				<div className="rounded-xl border border-border p-4">
+				<Card className="border border-border bg-card p-4 shadow-none">
 					<CommentBox post={(draft) => addListCommentAction({ listId, ...draft })} label="Comment" placeholder="Add a comment" maxLength={COMMENT_MAX} />
-				</div>
+				</Card>
 			) : (
 				<p className="min-w-0 text-sm text-muted-foreground">You can read this list as a moderator, but only people who can open it can comment.</p>
 			)}

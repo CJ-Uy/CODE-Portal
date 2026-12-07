@@ -1,13 +1,15 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- QR previews use browser-generated blob URLs. */
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Dialog as DialogPrimitive } from "radix-ui";
+import { ChangeEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/codeponents/dialog";
 import { CheckCircle2, Download, Expand, ImagePlus, LoaderCircle, RotateCcw, Save, TriangleAlert, X } from "lucide-react";
 import type { QrStyle } from "@/db/repositories/links";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { NativeSelect } from "@/components/codeponents/native-select";
+import { Switch } from "@/components/codeponents/switch";
 import { cn } from "@/lib/utils";
 import { renderQrArtifacts } from "./qr-render";
 import {
@@ -62,6 +64,7 @@ export function StyledLinkQr({ url, style, downloadName = "short-link-qr", edita
 	const [uploading, setUploading] = useState(false);
 	const [uploadError, setUploadError] = useState("");
 	const [attempt, setAttempt] = useState(0);
+	const logoSizeId = useId();
 	const generation = useRef(0);
 	const uploadRequest = useRef(0);
 	const renderedRef = useRef<RenderedQr | null>(null);
@@ -183,7 +186,7 @@ export function StyledLinkQr({ url, style, downloadName = "short-link-qr", edita
 			<section className="min-w-0">
 				{editable ? (
 					<>
-						<h2 className="font-heading text-2xl text-primary">Your CODE QR code</h2>
+						<h2 className="font-sans font-semibold text-2xl text-primary">Your CODE QR code</h2>
 						<p className="mt-1 text-base text-muted-foreground">Print it, project it, or download it. Scans open your short link.</p>
 					</>
 				) : null}
@@ -215,12 +218,12 @@ export function StyledLinkQr({ url, style, downloadName = "short-link-qr", edita
 				</div>
 
 				<div className="mx-auto mt-3 grid max-w-[28rem] gap-3">
-					<label className="grid gap-1 text-xs font-medium">
-						Export size
-						<Select value={exportSize} onChange={(event) => setExportSize(Number(event.target.value) as (typeof QR_EXPORT_SIZES)[number])}>
+					<Field>
+						<FieldLabel htmlFor="qr-export-size">Export size</FieldLabel>
+						<NativeSelect id="qr-export-size" value={exportSize} onChange={(event) => setExportSize(Number(event.target.value) as (typeof QR_EXPORT_SIZES)[number])}>
 							{QR_EXPORT_SIZES.map((size) => <option key={size} value={size}>{size} × {size} px</option>)}
-						</Select>
-					</label>
+						</NativeSelect>
+					</Field>
 					<div className="grid grid-cols-2 gap-2">
 						<Button type="button" className="min-h-11" disabled={!downloadsReady} onClick={() => download(currentRender?.png ?? null, "png")}>
 							<Download /> PNG
@@ -238,7 +241,7 @@ export function StyledLinkQr({ url, style, downloadName = "short-link-qr", edita
 
 			{editable ? (
 				<section className="min-w-0 border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-					<h2 className="font-heading text-2xl text-primary">Customize QR code</h2>
+					<h2 className="font-sans font-semibold text-2xl text-primary">Customize QR code</h2>
 					<div className="mt-1">
 					<div className="flex items-center justify-between gap-3">
 						<p className="text-sm text-muted-foreground">Pattern, corners, colors, and logo</p>
@@ -276,10 +279,10 @@ export function StyledLinkQr({ url, style, downloadName = "short-link-qr", edita
 
 					<fieldset className="mt-5 border-t border-border pt-4">
 						<legend className="pr-2 text-base font-semibold">Center logo</legend>
-						<label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
-							Show logo
-							<input type="checkbox" role="switch" className="size-5 accent-primary" checked={qrStyle.showLogo} onChange={(event) => patch({ showLogo: event.target.checked })} />
-						</label>
+						<Field orientation="horizontal" className="min-h-11">
+							<FieldLabel htmlFor="qr-show-logo">Show logo</FieldLabel>
+							<Switch id="qr-show-logo" checked={qrStyle.showLogo} onChange={(showLogo) => patch({ showLogo })} />
+						</Field>
 
 						{qrStyle.showLogo ? (
 							<div className="mt-3 grid gap-4 border-l-2 border-secondary pl-4">
@@ -294,16 +297,16 @@ export function StyledLinkQr({ url, style, downloadName = "short-link-qr", edita
 										</Button>
 									) : null}
 								</div>
-								<label className="grid gap-1 text-xs font-medium">
-									Logo URL
-									<Input value={qrStyle.logoUrl ?? ""} placeholder="Paste an image URL" onChange={(event) => patch({ logoUrl: event.target.value || null })} />
-								</label>
+								<Field>
+									<FieldLabel htmlFor="qr-logo-url">Logo URL</FieldLabel>
+									<Input id="qr-logo-url" value={qrStyle.logoUrl ?? ""} placeholder="Paste an image URL" onChange={(event) => patch({ logoUrl: event.target.value || null })} />
+								</Field>
 								{uploadError ? <p role="alert" className="text-xs text-destructive">{uploadError}</p> : null}
-								<label className="grid gap-2 text-xs font-medium">
-									<span className="flex items-center justify-between gap-3">Logo size <output>{QR_LOGO_SIZES[logoSizeIndex]?.label}</output></span>
+								<Field>
+									<FieldLabel htmlFor={logoSizeId} className="flex items-center justify-between gap-3 text-xs">Logo size <output>{QR_LOGO_SIZES[logoSizeIndex]?.label}</output></FieldLabel>
 									<input
+										id={logoSizeId}
 										type="range"
-										aria-label="Logo size"
 										min="0"
 										max={QR_LOGO_SIZES.length - 1}
 										step="1"
@@ -311,24 +314,24 @@ export function StyledLinkQr({ url, style, downloadName = "short-link-qr", edita
 										className="min-h-11 w-full accent-primary"
 										onChange={(event) => patch({ logoSize: QR_LOGO_SIZES[Number(event.target.value)]?.value ?? ORG_QR_STYLE.logoSize })}
 									/>
-								</label>
-								<label className="grid gap-1 text-xs font-medium">
-									Logo margin
-									<Input type="number" min="0" max="24" value={qrStyle.logoMargin} onChange={(event) => patch({ logoMargin: Number(event.target.value) })} />
-								</label>
-								<label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
-									Add logo backing
-									<input type="checkbox" role="switch" className="size-5 accent-primary" checked={qrStyle.showLogoBacking} onChange={(event) => patch({ showLogoBacking: event.target.checked })} />
-								</label>
+								</Field>
+								<Field>
+									<FieldLabel htmlFor="qr-logo-margin">Logo margin</FieldLabel>
+									<Input id="qr-logo-margin" type="number" min="0" max="24" value={qrStyle.logoMargin} onChange={(event) => patch({ logoMargin: Number(event.target.value) })} />
+								</Field>
+								<Field orientation="horizontal" className="min-h-11">
+									<FieldLabel htmlFor="qr-logo-backing">Add logo backing</FieldLabel>
+									<Switch id="qr-logo-backing" checked={qrStyle.showLogoBacking} onChange={(showLogoBacking) => patch({ showLogoBacking })} />
+								</Field>
 								{qrStyle.showLogoBacking ? (
 									<div className="grid gap-3 sm:grid-cols-2">
-										<label className="grid gap-1 text-xs font-medium">
-											Backing shape
-											<Select value={qrStyle.logoBackingShape} onChange={(event) => patch({ logoBackingShape: event.target.value as QrStyle["logoBackingShape"] })}>
+										<Field>
+										<FieldLabel htmlFor="qr-backing-shape">Backing shape</FieldLabel>
+										<NativeSelect id="qr-backing-shape" value={qrStyle.logoBackingShape} onChange={(event) => patch({ logoBackingShape: event.target.value as QrStyle["logoBackingShape"] })}>
 												<option value="circle">Circle</option>
 												<option value="square">Square</option>
-											</Select>
-										</label>
+										</NativeSelect>
+									</Field>
 										<ColorField label="Backing color" value={qrStyle.logoBackingColor} onChange={(logoBackingColor) => patch({ logoBackingColor })} />
 									</div>
 								) : null}
@@ -345,28 +348,26 @@ export function StyledLinkQr({ url, style, downloadName = "short-link-qr", edita
 				</section>
 			) : null}
 
-			<DialogPrimitive.Root open={fullscreen} onOpenChange={setFullscreen}>
-				<DialogPrimitive.Portal>
-					<DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-[#06192F]/90" />
-					<DialogPrimitive.Content
-						className="fixed left-1/2 top-1/2 z-[61] grid max-h-[94dvh] w-[min(94vw,840px)] -translate-x-1/2 -translate-y-1/2 justify-items-center gap-4 overflow-auto rounded-lg border border-white/20 bg-[#06192F] p-5 text-center text-white shadow-xl"
+			<Dialog open={fullscreen} onOpenChange={setFullscreen}>
+					<DialogContent
+						showCloseButton={false}
+						className="z-[61] max-h-[94dvh] w-[min(94vw,840px)] justify-items-center gap-4 overflow-auto border border-white/20 bg-[#06192F] p-5 text-center text-white shadow-xl"
 						onCloseAutoFocus={(event) => {
 							event.preventDefault();
 							fullscreenTriggerRef.current?.focus();
 						}}
 					>
-						<DialogPrimitive.Title className="font-heading text-xl">QR code for {url}</DialogPrimitive.Title>
-						<DialogPrimitive.Description className="sr-only">Full-screen short-link QR preview. Press Escape to close.</DialogPrimitive.Description>
+						<DialogTitle className="text-white">QR code for {url}</DialogTitle>
+						<DialogDescription className="sr-only">Full-screen short-link QR preview. Press Escape to close.</DialogDescription>
 						{currentRender ? <div className={cn("aspect-square w-[min(76dvh,80vw)] overflow-hidden rounded-lg p-3", qrStyle.transparentBackground ? CHECKERBOARD : "bg-white")}><img src={currentRender.svgUrl} alt={`QR code for ${url}`} className="size-full" /></div> : null}
 						<p className="max-w-full break-all text-sm font-semibold">{url}</p>
-						<DialogPrimitive.Close asChild>
+						<DialogClose asChild>
 							<Button type="button" variant="outline" className="absolute right-3 top-3 min-h-11 border-white/40 bg-[#06192F] text-white hover:bg-white hover:text-[#06192F]">
 								<X /> <span className="sr-only">Close full-screen QR preview</span>
 							</Button>
-						</DialogPrimitive.Close>
-					</DialogPrimitive.Content>
-				</DialogPrimitive.Portal>
-			</DialogPrimitive.Root>
+						</DialogClose>
+					</DialogContent>
+			</Dialog>
 
 			{validation === "error" ? (
 				<Button type="button" variant="ghost" className="min-h-11 justify-self-start text-xs" onClick={() => setAttempt((value) => value + 1)}>Retry QR check</Button>
@@ -376,14 +377,15 @@ export function StyledLinkQr({ url, style, downloadName = "short-link-qr", edita
 }
 
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange(value: string): void }) {
+	const id = useId();
 	return (
-		<label className="grid gap-1 text-sm font-medium">
-			{label}
+		<Field>
+			<FieldLabel htmlFor={id}>{label}</FieldLabel>
 			<span className="flex h-11 items-center gap-2 rounded-md border border-input bg-background pr-3">
-				<input type="color" aria-label={label} className="size-10 cursor-pointer rounded-md border-0 bg-transparent p-1" value={value} onChange={(event) => onChange(event.target.value)} />
+				<input id={id} type="color" aria-label={label} className="size-10 cursor-pointer rounded-md border-0 bg-transparent p-1" value={value} onChange={(event) => onChange(event.target.value)} />
 				<code className="text-xs">{value.toUpperCase()}</code>
 			</span>
-		</label>
+		</Field>
 	);
 }
 

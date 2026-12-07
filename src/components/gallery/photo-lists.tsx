@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { Bookmark, ListPlus, Plus, Trash2 } from "lucide-react";
 import type { GalleryItemView, GalleryList } from "@/db/repositories/gallery";
 import { createGalleryListAction, deleteGalleryListAction, setGalleryListItemAction, setSavedAction } from "@/app/portal/gallery/actions";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/codeponents/button";
+import { Checkbox } from "@/components/codeponents/checkbox";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Item, ItemContent, ItemTitle } from "@/components/codeponents/item";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/codeponents/sheet";
+import { useToast } from "@/components/codeponents/toast";
 
 export function NewPhotoListForm({ onCreated }: { onCreated(list: GalleryList): Promise<void> | void }) {
 	const [busy, setBusy] = useState(false);
@@ -32,10 +34,10 @@ export function NewPhotoListForm({ onCreated }: { onCreated(list: GalleryList): 
 				setBusy(false);
 			}
 		}}>
-			<label className="grid gap-1.5 text-sm font-medium">
-				List name
-				<Input name="name" required maxLength={120} placeholder="e.g. Yearbook picks" disabled={busy} />
-			</label>
+			<Field>
+				<FieldLabel htmlFor="photo-list-name">List name</FieldLabel>
+				<Input id="photo-list-name" name="name" required maxLength={120} placeholder="e.g. Yearbook picks" disabled={busy} />
+			</Field>
 			{error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
 			<Button type="submit" disabled={busy}><Plus />{busy ? "Creating…" : "Create list"}</Button>
 		</form>
@@ -70,17 +72,19 @@ export function SavePhotoForm({ item, initialLists, onUnsave }: { item: GalleryI
 	return (
 		<>
 			<SheetHeader>
-				<SheetTitle className="font-heading text-xl">Save to lists</SheetTitle>
+				<SheetTitle>Save to lists</SheetTitle>
 				<SheetDescription>Saved in your personal library. Your lists are private.</SheetDescription>
 			</SheetHeader>
 			<div className="grid gap-5 px-4 pb-6">
 				<div className="flex items-center gap-2 text-sm font-medium"><Bookmark className="size-4 fill-current" aria-hidden />Saved</div>
 				{lists.length ? <ul className="grid gap-1" aria-label="Your lists">
 					{lists.map((list) => <li key={list.id}>
-						<label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-secondary">
+						<Item asChild variant="muted" size="sm" interactive>
+						<label className="cursor-pointer">
 							<Checkbox checked={selected.has(list.id)} disabled={busy} onCheckedChange={(on) => void toggle(list.id, on === true)} />
-							<span className="min-w-0 break-words text-sm">{list.name}</span>
+							<ItemContent><ItemTitle className="whitespace-normal break-words">{list.name}</ItemTitle></ItemContent>
 						</label>
+						</Item>
 					</li>)}
 				</ul> : <p className="text-sm text-muted-foreground">Make a list to keep your picks together.</p>}
 				{error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
@@ -111,7 +115,7 @@ export function SelectedPhotoListPicker({ count, initialLists, busy, error, onPi
 	return (
 		<>
 			<SheetHeader>
-				<SheetTitle className="font-heading text-xl">Add {count} {count === 1 ? "photo" : "photos"} to a list</SheetTitle>
+				<SheetTitle>Add {count} {count === 1 ? "photo" : "photos"} to a list</SheetTitle>
 				<SheetDescription>These photos will also be saved to your personal library.</SheetDescription>
 			</SheetHeader>
 			<div className="grid gap-5 px-4 pb-6">
@@ -144,7 +148,7 @@ export function PhotoListControls({ list }: { list?: GalleryList }) {
 			<Sheet open={sheet !== null} onOpenChange={(open) => !open && setSheet(null)}>
 				<SheetContent className="w-full overflow-y-auto sm:max-w-md">
 					<SheetHeader>
-						<SheetTitle className="font-heading text-xl">{sheet === "delete" ? "Delete this list?" : "New photo list"}</SheetTitle>
+						<SheetTitle>{sheet === "delete" ? "Delete this list?" : "New photo list"}</SheetTitle>
 						<SheetDescription>{sheet === "delete" ? "Your photos stay in Saved. Only this list is removed." : "Keep your photo picks together in a private list."}</SheetDescription>
 					</SheetHeader>
 					<div className="px-4 pb-6">

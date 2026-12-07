@@ -10,4 +10,6 @@ Mobbin deep research informed the grouping and handle placement: [ChatGPT action
 
 The desktop rail leads with Home, Calendar and Retention. Group the remaining destinations by task: Community contains Announcements, Ments Tree and Gallery; Resources & tools contains Library, Important links, Link shortener and Guides; Personal contains Mail, Notifications and Profile. Use the same groups in the mobile sheet, omitting pages already in its bottom tabs. Keep headings visible, with no extra disclosure steps. Pinned links follow these groups. Hide unavailable destinations and empty groups through release flags.
 
+At widths from 900 to 1279 pixels, keep the desktop rail visible as a centered icon rail for both member and admin navigation. Each link keeps an accessible name and exposes its label on hover. Restore the full-width labeled rail at 1280 pixels. Below 900 pixels, keep the existing mobile navigation.
+
 Link shortener fills the Retention tab when Retention is unavailable. Creation links open the existing forms through create=1, including repeat visits on the same page; closing removes that parameter and preserves other query parameters.

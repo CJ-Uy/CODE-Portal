@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { CommentBox } from "@/components/library/comment-box";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 import { actionErrorMessage } from "../editor-input";
 import { addCommentAction, setCommentHiddenAction } from "../actions";
 

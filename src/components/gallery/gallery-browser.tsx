@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bookmark, BookOpen, CheckSquare, Download, Eye, FolderInput, FolderPlus, Globe, Heart, ImagePlus, LayoutGrid, Link2, ListPlus, Pencil, Plus, Settings2, Share2, Trash2, Upload, X } from "lucide-react";
 import type { GalleryEventOption, GalleryFolderCard, GalleryFolderOption, GalleryFolderView, GalleryItemView, GalleryList, GalleryMemberOption } from "@/db/repositories/gallery";
-import { Breadcrumb } from "@/components/portal/breadcrumb";
-import { EmptyState } from "@/components/portal/empty-state";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/components/ui/toast";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/codeponents/breadcrumb";
+import { Button } from "@/components/codeponents/button";
+import { EmptyState, EmptyStateAction, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { NativeSelect } from "@/components/codeponents/native-select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/codeponents/sheet";
+import { Switch } from "@/components/codeponents/switch";
+import { Textarea } from "@/components/codeponents/textarea";
+import { useToast } from "@/components/codeponents/toast";
 import { countLabel, formatBytes, fromManilaInput, GALLERY_BATCH, galleryFileUrl, groupByDay, toManilaInput } from "@/lib/gallery/view";
 import { cn } from "@/lib/utils";
 import { downloadGalleryZip } from "@/lib/gallery/download";
@@ -36,7 +38,7 @@ import {
 } from "@/app/portal/gallery/actions";
 import { FolderCards } from "./folder-cards";
 import { GalleryTimeline } from "./gallery-timeline";
-import { Lightbox } from "./lightbox";
+import { PortalLightbox } from "./portal-lightbox";
 import { Scrapbook } from "./scrapbook";
 import { UploadPanel, useUploadQueue } from "./upload-panel";
 import { SavePhotoForm, SelectedPhotoListPicker } from "./photo-lists";
@@ -392,10 +394,23 @@ export function GalleryBrowser({
 			}}
 		>
 			<header className="grid gap-3">
-				{crumbs.length ? <Breadcrumb items={crumbs} /> : null}
+				{crumbs.length ? (
+					<Breadcrumb>
+						<BreadcrumbList>
+							{crumbs.map((crumb, index) => (
+								<Fragment key={`${crumb.label}-${index}`}>
+									<BreadcrumbItem>
+										{crumb.href ? <Link href={crumb.href} className="rounded-sm underline-offset-4 hover:text-code-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-code-accent">{crumb.label}</Link> : <BreadcrumbPage>{crumb.label}</BreadcrumbPage>}
+									</BreadcrumbItem>
+									{index < crumbs.length - 1 ? <BreadcrumbSeparator /> : null}
+								</Fragment>
+							))}
+						</BreadcrumbList>
+					</Breadcrumb>
+				) : null}
 				<div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
 					<div className="grid min-w-0 gap-1">
-						<h1 className="[overflow-wrap:anywhere] font-heading text-3xl leading-tight sm:text-4xl">{title}</h1>
+						<h1 className="[overflow-wrap:anywhere] font-serif text-3xl leading-tight sm:text-4xl tracking-normal">{title}</h1>
 						{meta ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">{meta}</div> : null}
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
@@ -419,20 +434,19 @@ export function GalleryBrowser({
 						{items.length && !selecting ? (
 							<div role="group" aria-label="Layout" className="inline-flex rounded-md border border-border bg-card p-0.5">
 								{(["scrapbook", "grid"] as const).map((option) => (
-									<button
+									<Button
 										key={option}
 										type="button"
+										variant={view === option ? "secondary" : "ghost"}
+										size="icon"
 										aria-pressed={view === option}
 										aria-label={option === "scrapbook" ? "Scrapbook" : "Grid"}
 										title={option === "scrapbook" ? "Scrapbook" : "Grid"}
 										onClick={() => setView(option)}
-										className={cn(
-											"grid size-8 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-											view === option && "bg-secondary text-secondary-foreground",
-										)}
+										className="size-8 rounded-[5px] text-muted-foreground"
 									>
 										{option === "scrapbook" ? <BookOpen className="size-4" /> : <LayoutGrid className="size-4" />}
-									</button>
+									</Button>
 								))}
 							</div>
 						) : null}
@@ -472,6 +486,7 @@ export function GalleryBrowser({
 				<GalleryTimeline
 					groups={groups}
 					selecting={selecting}
+					codeponents
 					selected={selected}
 					onTile={(item) => {
 						if (busy) return;
@@ -486,12 +501,12 @@ export function GalleryBrowser({
 				/>
 			) : subfolders.length === 0 ? (
 				(empty !== undefined ? empty : (
-					<EmptyState
-						icon={ImagePlus}
-						title={canUpload ? "No photos here yet" : "No photos yet"}
-						description={canUpload ? "Add photos and videos, or drop them anywhere on this page." : "Photos from this event show up here."}
-						action={canUpload ? <Button onClick={() => fileInput.current?.click()}><Upload />Add photos</Button> : undefined}
-					/>
+					<EmptyState className="gap-3">
+						<EmptyStateIcon className="size-12 rounded-full bg-code-accent-soft text-code-accent [&_svg]:size-6"><ImagePlus /></EmptyStateIcon>
+						<EmptyStateTitle>{canUpload ? "No photos here yet" : "No photos yet"}</EmptyStateTitle>
+						<EmptyStateDescription>{canUpload ? "Add photos and videos, or drop them anywhere on this page." : "Photos from this event show up here."}</EmptyStateDescription>
+						{canUpload ? <EmptyStateAction><Button onClick={() => fileInput.current?.click()}><Upload />Add photos</Button></EmptyStateAction> : null}
+					</EmptyState>
 				))
 			) : null}
 
@@ -526,15 +541,16 @@ export function GalleryBrowser({
 				</div>
 			) : null}
 
-			<Lightbox
+			<PortalLightbox
 				items={shownItems}
 				openId={openId}
 				onOpenChange={openPhoto}
 				toolbar={(item) => (
 					<>
-						<button
+						<Button
 							type="button"
-							className={cn(lightboxButton, "inline-flex w-auto items-center gap-1.5 px-3")}
+							variant="ghost"
+							className={cn(lightboxButton, "inline-flex w-auto gap-1.5 px-3")}
 							aria-pressed={item.hearted}
 							aria-label={item.hearted ? "Remove your heart" : "Heart this photo"}
 							title={item.hearted ? "Remove your heart" : "Heart this photo"}
@@ -542,21 +558,23 @@ export function GalleryBrowser({
 						>
 							<Heart className={cn("size-5", item.hearted && "fill-[#f08a8a] text-[#f08a8a]")} />
 							{item.heartCount ? <span className="text-sm font-semibold tabular-nums">{item.heartCount}</span> : null}
-						</button>
-						<button type="button" className={lightboxButton} aria-pressed={item.saved} aria-label={item.saved ? "Manage saved photo" : "Save photo"} title={item.saved ? "Manage saved photo" : "Save photo"} disabled={busy} onClick={() => void savePhoto(item)}>
+						</Button>
+						<Button type="button" variant="ghost" size="icon" className={lightboxButton} aria-pressed={item.saved} aria-label={item.saved ? "Manage saved photo" : "Save photo"} title={item.saved ? "Manage saved photo" : "Save photo"} disabled={busy} onClick={() => void savePhoto(item)}>
 							<Bookmark className={cn("size-5", item.saved && "fill-current")} />
-						</button>
-						<button type="button" className={cn(lightboxButton, "max-sm:hidden")} aria-label="Copy link" title="Copy link" onClick={() => void copyLink(item)}>
+						</Button>
+						<Button type="button" variant="ghost" size="icon" className={cn(lightboxButton, "max-sm:hidden")} aria-label="Copy link" title="Copy link" onClick={() => void copyLink(item)}>
 							<Link2 className="size-5" />
-						</button>
+						</Button>
 						<a href={galleryFileUrl(item.fileKey, { download: item.originalName })} className={lightboxButton} aria-label="Download original" title="Download original">
 							<Download className="size-5" />
 						</a>
-						<button type="button" className={lightboxButton} aria-label="Move" title="Move" onClick={() => setSheet({ kind: "move", itemIds: [item.id] })}>
+						<Button type="button" variant="ghost" size="icon" className={lightboxButton} aria-label="Move" title="Move" onClick={() => setSheet({ kind: "move", itemIds: [item.id] })}>
 							<FolderInput className="size-5" />
-						</button>
-						<button
+						</Button>
+						<Button
 							type="button"
+							variant="ghost"
+							size="icon"
 							className={lightboxButton}
 							aria-label="Delete"
 							title="Delete"
@@ -567,7 +585,7 @@ export function GalleryBrowser({
 							}}
 						>
 							<Trash2 className="size-5" />
-						</button>
+						</Button>
 					</>
 				)}
 				notice={notice}
@@ -589,19 +607,20 @@ export function GalleryBrowser({
 			{canUpload ? <UploadPanel queue={queue} /> : null}
 
 			{canUpload && toolbarHidden && !selecting && queue.uploads.length === 0 ? (
-				<button
+				<Button
 					type="button"
+					variant="ghost"
 					onClick={() => fileInput.current?.click()}
 					aria-label="Upload photos and videos"
 					className="fixed bottom-24 right-4 z-30 grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_20px_-6px_rgba(6,25,47,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:hidden"
 				>
 					<Upload className="size-6" />
-				</button>
+				</Button>
 			) : null}
 
 			{dragging ? (
 				<div aria-hidden className="pointer-events-none fixed inset-3 z-50 grid place-items-center rounded-xl border-2 border-dashed border-accent bg-secondary/80 backdrop-blur-sm">
-					<p className="font-heading text-2xl text-secondary-foreground">Drop to add to {folder?.name ?? "the gallery"}</p>
+					<p className="font-sans text-2xl text-secondary-foreground">Drop to add to {folder?.name ?? "the gallery"}</p>
 				</div>
 			) : null}
 
@@ -688,14 +707,14 @@ export function NewFolderForm({ parentName, onCreate }: { parentName: string; on
 			}}
 		>
 			<SheetHeader>
-				<SheetTitle className="font-heading text-xl">New album</SheetTitle>
+				<SheetTitle>New album</SheetTitle>
 				<SheetDescription>Inside {parentName}. Anyone can add to it, rename it or move it.</SheetDescription>
 			</SheetHeader>
 			<div className="grid gap-4 px-4">
-				<label className="grid gap-1.5 text-sm font-medium">
-					Name
-					<Input autoFocus required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder="Leadership Summit, Day 1" />
-				</label>
+				<Field>
+					<FieldLabel htmlFor="new-gallery-folder">Name</FieldLabel>
+					<Input id="new-gallery-folder" autoFocus required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder="Leadership Summit, Day 1" />
+				</Field>
 				<Button type="submit" disabled={saving || !name.trim()}>
 					{saving ? "Creating..." : "Create album"}
 				</Button>
@@ -715,25 +734,25 @@ export function FolderPicker({ title, options, current, exclude, busy, onPick }:
 	return (
 		<div className="grid gap-2">
 			<SheetHeader>
-				<SheetTitle className="font-heading text-xl">{title}</SheetTitle>
+				<SheetTitle>{title}</SheetTitle>
 				<SheetDescription>Choose where it goes. Albums marked with a globe are on the CODE website.</SheetDescription>
 			</SheetHeader>
 			<ul className="grid gap-0.5 px-2 pb-6">
 				<li>
-					<button type="button" className={row} disabled={busy || current === null} onClick={() => onPick(null)}>
+					<Button type="button" variant="ghost" className={row} disabled={busy || current === null} onClick={() => onPick(null)}>
 						<span className="flex-1 font-medium">Not in an album</span>
 						{current === null ? <span className="text-xs text-muted-foreground">Here now</span> : null}
-					</button>
+					</Button>
 				</li>
 				{options
 					.filter((option) => !blocked.has(option.id))
 					.map((option) => (
 						<li key={option.id}>
-							<button type="button" className={row} style={{ paddingLeft: `${0.75 + option.depth * 1.25}rem` }} disabled={busy || option.id === current} onClick={() => onPick(option.id)}>
+							<Button type="button" variant="ghost" className={row} style={{ paddingLeft: `${0.75 + option.depth * 1.25}rem` }} disabled={busy || option.id === current} onClick={() => onPick(option.id)}>
 								<span className="min-w-0 flex-1 truncate">{option.name}</span>
 								{option.isPublic ? <Globe className="size-3.5 shrink-0 text-accent" aria-label="Public" /> : null}
 								{option.id === current ? <span className="shrink-0 text-xs text-muted-foreground">Here now</span> : null}
-							</button>
+							</Button>
 						</li>
 					))}
 			</ul>
@@ -772,19 +791,19 @@ function FolderSettings({
 			}}
 		>
 			<SheetHeader>
-				<SheetTitle className="font-heading text-xl">Album settings</SheetTitle>
+				<SheetTitle>Album settings</SheetTitle>
 				<SheetDescription>Changes are recorded with your name in the activity log.</SheetDescription>
 			</SheetHeader>
 			<div className="grid gap-5 px-4 pb-6">
-				<label className="grid gap-1.5 text-sm font-medium">
-					Name
-					<Input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
-				</label>
-				<label className="grid gap-1.5 text-sm font-medium">
-					Event
-					<EventSelect value={eventId} onChange={setEventId} options={eventOptions} />
+				<Field>
+					<FieldLabel htmlFor="gallery-folder-settings-name">Name</FieldLabel>
+					<Input id="gallery-folder-settings-name" required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
+				</Field>
+				<Field>
+					<FieldLabel htmlFor="gallery-folder-event">Event</FieldLabel>
+					<EventSelect id="gallery-folder-event" value={eventId} onChange={setEventId} options={eventOptions} />
 					<span className="text-xs font-normal text-muted-foreground">Its photos show on the event&apos;s page.</span>
-				</label>
+				</Field>
 				<div className="grid gap-1.5">
 					<div className="flex items-center justify-between gap-4">
 						<span id="folder-public" className="text-sm font-medium">
@@ -819,12 +838,13 @@ function FolderSettings({
 	);
 }
 
-function EventSelect({ value, onChange, options, dark = false }: { value: string; onChange(value: string): void; options: GalleryEventOption[]; dark?: boolean }) {
+function EventSelect({ id, value, onChange, options, dark = false }: { id?: string; value: string; onChange(value: string): void; options: GalleryEventOption[]; dark?: boolean }) {
 	return (
-		<select
+		<NativeSelect
+			id={id}
 			value={value}
 			onChange={(event) => onChange(event.target.value)}
-			className={cn("h-10 w-full min-w-0 rounded-md border px-3 text-sm font-normal", dark ? "border-white/25 bg-[#06192f] text-white" : "border-input bg-background")}
+			className={cn("h-10 w-full min-w-0 text-sm font-normal", dark ? "border-white/25 bg-[#06192f] text-white" : "border-input bg-background")}
 		>
 			<option value="">No event</option>
 			{options.map((option) => (
@@ -832,7 +852,7 @@ function EventSelect({ value, onChange, options, dark = false }: { value: string
 					{option.title} ({uploadedOn.format(option.startsAt)})
 				</option>
 			))}
-		</select>
+		</NativeSelect>
 	);
 }
 
@@ -874,19 +894,19 @@ function ItemDetails({
 					if (saved) setEditing(false);
 				}}
 			>
-				<p className="font-heading text-lg">Edit details</p>
-				<label className="grid gap-1.5 text-sm font-medium">
-					Caption
-					<Textarea value={caption} onChange={(event) => setCaption(event.target.value)} rows={3} maxLength={2000} className={field} placeholder="Who, what, where" />
-				</label>
-				<label className="grid gap-1.5 text-sm font-medium">
-					Date taken
-					<Input type="datetime-local" value={takenAt} onChange={(event) => setTakenAt(event.target.value)} className={cn(field, "[color-scheme:dark]")} />
-				</label>
-				<label className="grid gap-1.5 text-sm font-medium">
-					Event
-					<EventSelect value={eventId} onChange={setEventId} options={eventOptions} dark />
-				</label>
+				<p className="font-sans text-lg">Edit details</p>
+				<Field>
+					<FieldLabel htmlFor="gallery-item-caption" className="text-white">Caption</FieldLabel>
+					<Textarea id="gallery-item-caption" value={caption} onChange={(event) => setCaption(event.target.value)} rows={3} maxLength={2000} className={field} placeholder="Who, what, where" />
+				</Field>
+				<Field>
+					<FieldLabel htmlFor="gallery-item-taken-at" className="text-white">Date taken</FieldLabel>
+					<Input id="gallery-item-taken-at" type="datetime-local" value={takenAt} onChange={(event) => setTakenAt(event.target.value)} className={cn(field, "[color-scheme:dark]")} />
+				</Field>
+				<Field>
+					<FieldLabel htmlFor="gallery-item-event" className="text-white">Event</FieldLabel>
+					<EventSelect id="gallery-item-event" value={eventId} onChange={setEventId} options={eventOptions} dark />
+				</Field>
 				<div className="flex gap-2">
 					<Button type="submit" disabled={saving} className="bg-white text-[#06192f] hover:bg-white/90">
 						{saving ? "Saving..." : "Save"}
@@ -903,9 +923,9 @@ function ItemDetails({
 		<div className="grid gap-5 p-5">
 			<div className="flex items-start justify-between gap-3">
 				<p className={cn("min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-relaxed", !item.caption && "text-white/60")}>{item.caption ?? "No caption"}</p>
-				<button type="button" onClick={() => setEditing(true)} className={cn(lightboxButton, "size-9 shrink-0")} aria-label="Edit details" title="Edit details">
+				<Button type="button" variant="ghost" size="icon" onClick={() => setEditing(true)} className={cn(lightboxButton, "size-9 shrink-0")} aria-label="Edit details" title="Edit details">
 					<Pencil className="size-4" />
-				</button>
+				</Button>
 			</div>
 			<Tags item={item} memberOptions={memberOptions} onAdd={onAddTag} onRemove={onRemoveTag} />
 			<dl className="grid gap-3.5 text-sm">
@@ -971,14 +991,16 @@ function Tags({
 					{ordered.map((tag) => (
 						<li key={tag.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-white/10 py-1 pl-2.5 pr-1 text-sm">
 							<span className="min-w-0 truncate">{tag.kind === "topic" ? `#${tag.label}` : tag.label}</span>
-							<button
+							<Button
 								type="button"
+								variant="ghost"
+								size="icon-xs"
 								onClick={() => void onRemove(tag.id)}
 								className="grid size-5 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#90b4cc]"
 								aria-label={`Remove ${tag.label}`}
 							>
 								<X className="size-3" />
-							</button>
+							</Button>
 						</li>
 					))}
 				</ul>
@@ -1009,9 +1031,9 @@ function Tags({
 						<option key={member.id} value={member.name} />
 					))}
 				</datalist>
-				<button type="submit" disabled={adding || !value.trim()} className={cn(lightboxButton, "size-9 shrink-0 disabled:opacity-40")} aria-label="Add tag">
+				<Button type="submit" variant="ghost" size="icon" disabled={adding || !value.trim()} className={cn(lightboxButton, "size-9 shrink-0 disabled:opacity-40")} aria-label="Add tag">
 					<Plus className="size-4" />
-				</button>
+				</Button>
 			</form>
 		</div>
 	);

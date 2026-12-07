@@ -30,8 +30,11 @@ export type OverviewSummary = {
 	linkClicks: number;
 };
 
+export type MemberOverviewFocus = Pick<OverviewSummary, "retention" | "pendingSurveys" | "oldestPendingSurveyId">;
+
 export type OverviewRepository = {
 	getSummary(actor: Actor, now?: Date): Promise<OverviewSummary>;
+	getMemberFocus(actor: Actor, input?: { now?: Date; retention?: boolean; surveys?: boolean }): Promise<MemberOverviewFocus>;
 };
 
 async function getCurrentTerm(db: Db, now: Date): Promise<{ id: string; name: string } | null> {
@@ -46,6 +49,40 @@ async function getCurrentTerm(db: Db, now: Date): Promise<{ id: string; name: st
 
 export function createOverviewRepository(db: Db): OverviewRepository {
 	return {
+		async getMemberFocus(actor, input) {
+			const now = input?.now ?? new Date();
+			const termProgress = input?.retention === false
+				? Promise.resolve(null)
+				: getCurrentTerm(db, now).then(async (term) => ({
+						term,
+						progress: term ? (await loadProgress(db, [actor.memberId], term.id, now)).get(actor.memberId) : undefined,
+					}));
+
+			const pendingRows = input?.surveys === false
+				? Promise.resolve([] as Array<{ surveyId: string }>)
+				: db
+						.select({ surveyId: surveyAssignments.surveyId })
+						.from(surveyAssignments)
+						.innerJoin(surveys, eq(surveys.id, surveyAssignments.surveyId))
+						.where(
+							and(
+								eq(surveyAssignments.memberId, actor.memberId),
+								eq(surveyAssignments.source, "invited"),
+								isNull(surveyAssignments.completedAt),
+								eq(surveys.status, "running"),
+								or(isNull(surveys.closesAt), gt(surveys.closesAt, now)),
+							),
+						)
+						.orderBy(asc(surveyAssignments.assignedAt), asc(surveyAssignments.surveyId));
+
+			const [termResult, pending] = await Promise.all([termProgress, pendingRows]);
+			return {
+				retention: termResult?.term && termResult.progress ? { termName: termResult.term.name, progress: termResult.progress } : null,
+				pendingSurveys: pending.length,
+				oldestPendingSurveyId: pending[0]?.surveyId ?? null,
+			};
+		},
+
 		async getSummary(actor, now = new Date()) {
 			// Independent reads run together: each awaited query is a full D1 round trip.
 			const termProgress = getCurrentTerm(db, now).then(async (term) => ({

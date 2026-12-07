@@ -3,7 +3,7 @@
 import { Tooltip } from "radix-ui";
 import { Info } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 
 export function EmailPricing({ quote }: { quote: { rate: number; updatedAt: number } | null }) {
 	const [open, setOpen] = useState(false);

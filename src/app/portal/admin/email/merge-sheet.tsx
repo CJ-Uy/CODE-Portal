@@ -2,8 +2,10 @@
 
 import { useId, useRef, useState } from "react";
 import { Download, FileSpreadsheet, RefreshCw, Trash2, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/codeponents/field";
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/codeponents/item";
+import { Textarea } from "@/components/codeponents/textarea";
 import { isMergeTag, type MergeSheet } from "@/lib/email/merge";
 import { buildSheet, parseDelimited, parseXlsx, SHEET_LIMITS, type SheetImport, type SheetMatch } from "@/lib/email/sheet";
 
@@ -105,10 +107,7 @@ export function MergeSheetPanel({ sheet, onChange, match, tags, onDownload }: Pr
 	if (editing) {
 		return (
 			<div className="grid gap-3">
-				<label htmlFor={pasteId} className="grid gap-1">
-					<span className="text-sm font-medium">Paste cells, header row first</span>
-					<span className="text-sm text-muted-foreground">One column holds emails. Each other column becomes a field, like {"{{message}}"}.</span>
-				</label>
+				<Field><FieldLabel htmlFor={pasteId}>Paste cells, header row first</FieldLabel><FieldDescription>One column holds emails. Each other column becomes a field, like {"{{message}}"}.</FieldDescription></Field>
 				<Textarea
 					id={pasteId}
 					rows={5}
@@ -206,7 +205,7 @@ export function MergeSheetPanel({ sheet, onChange, match, tags, onDownload }: Pr
 				)}
 			</p>
 
-			<ul className="divide-y divide-border rounded-lg border border-border" aria-label="Sheet columns">
+			<ItemGroup aria-label="Sheet columns" className="overflow-hidden rounded-lg border border-border bg-card">
 				{sheet.columns.map((column) => {
 					const used = tags.includes(column.variable);
 					const missing = match?.missing.find((m) => m.variable === column.variable)?.count ?? 0;
@@ -218,16 +217,13 @@ export function MergeSheetPanel({ sheet, onChange, match, tags, onDownload }: Pr
 								? `In the email · ${plural(missing, "recipient has", "recipients have")} no value`
 								: "In the email · every recipient has a value";
 					return (
-						<li key={column.variable} className="grid gap-1 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
-							<span className="grid min-w-0">
-								<span className="font-medium [overflow-wrap:anywhere]">{column.header}</span>
-								<span className="text-xs text-muted-foreground">{status}</span>
-							</span>
-							<code className="justify-self-start rounded-md bg-secondary px-1.5 py-0.5 text-xs text-secondary-foreground [overflow-wrap:anywhere]">{`{{${column.variable}}}`}</code>
-						</li>
+						<Item key={column.variable} variant="default" className="rounded-none sm:flex-row">
+							<ItemContent><ItemTitle className="overflow-visible text-clip whitespace-normal [overflow-wrap:anywhere]">{column.header}</ItemTitle><ItemDescription>{status}</ItemDescription></ItemContent>
+							<code className="justify-self-start text-xs text-muted-foreground [overflow-wrap:anywhere]">{`{{${column.variable}}}`}</code>
+						</Item>
 					);
 				})}
-			</ul>
+			</ItemGroup>
 
 			{match?.unmatchedCount ? (
 				<details className="group rounded-lg border border-border">

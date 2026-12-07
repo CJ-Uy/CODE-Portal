@@ -2,10 +2,12 @@ import { redirect } from "next/navigation";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { AdminIntro } from "@/components/portal/admin-intro";
 import { getRepositories } from "@/db";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Field, FieldGroup, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/codeponents/table";
 import { requireActor } from "@/server/auth/actor";
 import { can } from "@/server/auth/permissions";
 import { createQuickLinkAction, deleteQuickLinkAction, updateQuickLinkAction } from "./actions";
@@ -28,10 +30,12 @@ export default async function QuickLinksAdminPage() {
 					<CardDescription>Resources shown in the dashboard Quick Links widget.</CardDescription>
 				</CardHeader>
 				<CardContent>
-					<form action={createQuickLinkAction} className="grid gap-2 sm:grid-cols-4">
-						<Input name="label" placeholder="Label" aria-label="Link label" required />
-						<Input name="url" type="url" placeholder="https://" aria-label="Link URL" required className="sm:col-span-2" />
-						<Input name="position" type="number" defaultValue={0} min={0} required aria-label="Position" />
+					<form action={createQuickLinkAction} className="grid gap-4">
+						<FieldGroup className="grid gap-4 sm:grid-cols-4">
+							<Field><FieldLabel htmlFor="quick-link-label">Label</FieldLabel><Input id="quick-link-label" name="label" placeholder="Label" required /></Field>
+							<Field className="sm:col-span-2"><FieldLabel htmlFor="quick-link-url">URL</FieldLabel><Input id="quick-link-url" name="url" type="url" placeholder="https://" required /></Field>
+							<Field><FieldLabel htmlFor="quick-link-position">Position</FieldLabel><Input id="quick-link-position" name="position" type="number" defaultValue={0} min={0} required /></Field>
+						</FieldGroup>
 						<Button type="submit" className="w-fit sm:col-span-4">
 							<Plus />
 							Add link
@@ -55,6 +59,7 @@ export default async function QuickLinksAdminPage() {
 							</TableRow>
 						</TableHeader>
 						<TableBody>
+							{links.length === 0 ? <TableRow><TableCell colSpan={4} className="p-0"><EmptyState className="min-h-36"><EmptyStateIcon><Plus /></EmptyStateIcon><EmptyStateTitle>No quick links</EmptyStateTitle><EmptyStateDescription>Add the first dashboard shortcut above.</EmptyStateDescription></EmptyState></TableCell></TableRow> : null}
 							{links.map((link) => (
 								<TableRow key={link.id}>
 									<TableCell>

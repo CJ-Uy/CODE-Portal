@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { ExternalLink, Pencil, Save, Trash2, X } from "lucide-react";
 import type { LinkListItem } from "@/db/repositories/links";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/codeponents/table";
 import { AdminIntro } from "@/components/portal/admin-intro";
 import { linkModerationPageUrl } from "./moderation-utils";
 
@@ -89,8 +90,8 @@ export function LinkModeration({ initialLinks }: { initialLinks: LinkView[] }) {
 								<TableCell className="min-w-72">
 									{editingId === link.id ? (
 										<div className="grid gap-2">
-											<Input aria-label={`Title for /${link.slug}`} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
-											<Input type="url" aria-label={`Destination for /${link.slug}`} value={draft.destinationUrl} onChange={(event) => setDraft({ ...draft, destinationUrl: event.target.value })} />
+											<Field><FieldLabel htmlFor={`moderation-title-${link.id}`} className="sr-only">Title for /{link.slug}</FieldLabel><Input id={`moderation-title-${link.id}`} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></Field>
+											<Field><FieldLabel htmlFor={`moderation-destination-${link.id}`} className="sr-only">Destination for /{link.slug}</FieldLabel><Input id={`moderation-destination-${link.id}`} type="url" value={draft.destinationUrl} onChange={(event) => setDraft({ ...draft, destinationUrl: event.target.value })} /></Field>
 										</div>
 									) : (
 										<span className="break-all text-muted-foreground">{link.destinationUrl}</span>

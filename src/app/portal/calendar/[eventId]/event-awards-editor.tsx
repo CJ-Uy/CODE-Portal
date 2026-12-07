@@ -3,9 +3,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Coins, Plus, Save, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { NativeSelect } from "@/components/codeponents/native-select";
 import type { AwardEditorRow } from "./award-editor-input";
 import { parseActiveAwardValues } from "./award-editor-input";
 import { removeRetiredAwardAction, setAwardsAction } from "./actions";
@@ -100,7 +101,7 @@ export function EventAwardsEditor({
 
 			<section className="grid gap-2" aria-labelledby="current-point-allocations">
 				<div className="flex items-center justify-between gap-3">
-					<h3 id="current-point-allocations" className="text-sm font-semibold">
+					<h3 id="current-point-allocations" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 						Point allocations
 					</h3>
 					<span className="text-xs text-muted-foreground">{allocatedRows.length} active</span>
@@ -167,19 +168,20 @@ export function EventAwardsEditor({
 			<section className="grid gap-3 rounded-lg border border-dashed border-border bg-secondary/20 p-3 sm:p-4" aria-labelledby="add-point-allocation">
 				<div className="flex items-center gap-2">
 					<Plus className="size-4 text-accent" />
-					<h3 id="add-point-allocation" className="text-sm font-semibold">Add point allocation</h3>
+					<h3 id="add-point-allocation" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">Add point allocation</h3>
 				</div>
 				<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end">
-					<label className="grid min-w-0 gap-1.5 text-sm">
-						<span className="font-medium">Point type</span>
-						<Select value={pointTypeId} onChange={(event) => setPointTypeId(event.target.value)} disabled={pending || availableRows.length === 0}>
+					<Field>
+						<FieldLabel htmlFor="award-point-type">Point type</FieldLabel>
+						<NativeSelect id="award-point-type" value={pointTypeId} onChange={(event) => setPointTypeId(event.target.value)} disabled={pending || availableRows.length === 0}>
 							<option value="">{availableRows.length === 0 ? "All types allocated" : "Select point type"}</option>
 							{availableRows.map((row) => <option key={row.pointTypeId} value={row.pointTypeId}>{row.label}</option>)}
-						</Select>
-					</label>
-					<label className="grid gap-1.5 text-sm">
-						<span className="font-medium">Points</span>
+						</NativeSelect>
+					</Field>
+					<Field>
+						<FieldLabel htmlFor="award-point-value">Points</FieldLabel>
 						<Input
+							id="award-point-value"
 							type="number"
 							min={-100}
 							max={100}
@@ -190,7 +192,7 @@ export function EventAwardsEditor({
 							onChange={(event) => setPoints(event.target.value)}
 							disabled={pending || availableRows.length === 0}
 						/>
-					</label>
+					</Field>
 					<Button type="button" onClick={addAllocation} disabled={pending || availableRows.length === 0}>
 						<Save />
 						{pending ? "Saving..." : "Save allocation"}

@@ -2,9 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import { signInPath } from "@/server/auth/sign-in";
 import { Bell, CheckCheck } from "lucide-react";
 import { getRepositories } from "@/db";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/portal/empty-state";
+import { Button } from "@/components/codeponents/button";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
 import { PageHeader } from "@/components/portal/page-header";
+import { PortalPage } from "@/components/portal/page-layout";
 import { formatUtc8Day, formatUtc8Time } from "@/lib/date-slots";
 import { getActor } from "@/server/auth/actor";
 import { isFeatureEnabled } from "@/server/features";
@@ -35,36 +36,38 @@ export default async function NotificationsPage() {
 	const earlier = items.filter((item) => item.readAt !== null);
 
 	return (
-		<div className="grid gap-5">
+		<PortalPage className="gap-7">
 			<PageHeader
 				title="Notifications"
-				description={items.length ? (fresh.length ? `${fresh.length} new` : "You are all caught up.") : undefined}
-				actions={
-					fresh.length ? (
-						<form action={markAllNotificationsReadAction}>
-							<Button type="submit" variant="outline" size="sm" className="min-h-11 sm:min-h-9">
-								<CheckCheck />
-								Mark all read
-							</Button>
-						</form>
-					) : null
-				}
+				description={fresh.length ? `${fresh.length} new notification${fresh.length === 1 ? "" : "s"}` : "You are all caught up."}
+				actions={fresh.length ? (
+					<form action={markAllNotificationsReadAction}>
+						<Button type="submit" variant="outline" size="sm" className="min-h-11 w-fit"><CheckCheck aria-hidden="true" />Mark all read</Button>
+					</form>
+				) : undefined}
 			/>
 
 			{items.length === 0 ? (
-				<EmptyState icon={Bell} title="You are all caught up" description="Event invites, feedback requests and points will show up here." />
+				<EmptyState className="rounded-2xl border border-dashed border-code-line/40">
+					<EmptyStateIcon><Bell aria-hidden="true" /></EmptyStateIcon>
+					<EmptyStateTitle>You are all caught up</EmptyStateTitle>
+					<EmptyStateDescription>Event invites, feedback requests and points will show up here.</EmptyStateDescription>
+				</EmptyState>
 			) : (
-				<div className="grid gap-5">
+				<div className="grid min-w-0 gap-7">
 					{[
 						{ title: "New", rows: fresh },
 						{ title: "Earlier", rows: earlier },
 					].map((group) =>
 						group.rows.length ? (
-							<section key={group.title} className="grid gap-2" aria-label={group.title}>
-								<h2 className="font-sans text-sm font-semibold text-muted-foreground">{group.title}</h2>
-								<ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+							<section key={group.title} className="grid gap-3" aria-label={group.title}>
+								<div className="flex items-baseline justify-between gap-3">
+									<h2 className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">{group.title}</h2>
+									<span className="text-xs tabular-nums text-code-muted">{group.rows.length}</span>
+								</div>
+								<ul className="grid gap-2">
 									{group.rows.map((item) => (
-										<li key={item.id}>
+										<li key={item.id} className="min-w-0 rounded-xl border border-code-line/25 bg-code-surface">
 											<NotificationRow item={item} when={when(item.createdAt)} />
 										</li>
 									))}
@@ -74,6 +77,6 @@ export default async function NotificationsPage() {
 					)}
 				</div>
 			)}
-		</div>
+		</PortalPage>
 	);
 }

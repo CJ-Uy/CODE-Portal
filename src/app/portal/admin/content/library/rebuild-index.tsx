@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { actionErrorMessage } from "@/app/portal/library/editor-input";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/codeponents/button";
+import { useToast } from "@/components/codeponents/toast";
 import { rebuildLibraryIndexAction } from "./actions";
 import { RowError } from "./use-run";
 

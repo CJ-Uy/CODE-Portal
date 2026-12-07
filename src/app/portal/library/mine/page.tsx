@@ -6,8 +6,9 @@ import { getRepositories } from "@/db";
 import type { LibraryItem } from "@/db/repositories/library";
 import type { LibraryItemStats, LibraryWeek } from "@/db/repositories/library-activity";
 import { LibraryHeader } from "@/components/library/library-header";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/portal/empty-state";
+import { Button } from "@/components/codeponents/button";
+import { EmptyState, EmptyStateAction, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Card } from "@/components/codeponents/card";
 import { formatHours } from "@/lib/library/activity";
 import { KIND_LABELS, type LibraryStatus } from "@/lib/library/taxonomy";
 import { getActor } from "@/server/auth/actor";
@@ -69,7 +70,8 @@ function ItemRow({ item, stats, weeks }: { item: LibraryItem; stats: LibraryItem
 	const published = item.status === "published";
 	return (
 		// The actions sit top right on a wide screen and last on a phone, so every row reads title, note, numbers, then what to do.
-		<li className="relative grid min-w-0 gap-3 rounded-xl border border-border bg-card p-4">
+		<li className="min-w-0">
+		<Card className="relative grid min-w-0 gap-3 border border-border bg-card p-4">
 			<div className="grid min-w-0 gap-1 sm:pr-56">
 				<p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
 					<span className="font-medium text-foreground">{KIND_LABELS[item.kind]}</span>
@@ -78,7 +80,7 @@ function ItemRow({ item, stats, weeks }: { item: LibraryItem; stats: LibraryItem
 				</p>
 				<Link
 					href={published ? `/portal/library/${item.id}` : `/portal/library/${item.id}/edit`}
-					className="min-w-0 [overflow-wrap:anywhere] font-heading text-lg leading-snug hover:underline"
+					className="min-w-0 [overflow-wrap:anywhere] font-heading text-lg font-normal leading-snug tracking-normal hover:underline"
 				>
 					{item.title || "Untitled"}
 				</Link>
@@ -113,6 +115,7 @@ function ItemRow({ item, stats, weeks }: { item: LibraryItem; stats: LibraryItem
 					{weeks ? <WeeklyBars weeks={weeks} /> : <p className="text-xs text-muted-foreground">No reads yet</p>}
 				</div>
 			) : null}
+		</Card>
 		</li>
 	);
 }
@@ -145,16 +148,16 @@ export default async function MyLibraryPage() {
 			</div>
 
 			{items.length === 0 ? (
-				<EmptyState
-					icon={BookOpen}
-					title="Nothing here yet"
-					description="Upload a file, write a page or share a link. It stays a draft until you publish it."
-					action={
+				<EmptyState>
+					<EmptyStateIcon><BookOpen /></EmptyStateIcon>
+					<EmptyStateTitle>Nothing here yet</EmptyStateTitle>
+					<EmptyStateDescription>Upload a file, write a page or share a link. It stays a draft until you publish it.</EmptyStateDescription>
+					<EmptyStateAction>
 						<Button asChild>
 							<Link href="/portal/library/new">Add to the library</Link>
 						</Button>
-					}
-				/>
+					</EmptyStateAction>
+				</EmptyState>
 			) : (
 				GROUPS.map(({ status, title, hint }) => {
 					const group = items.filter((item) => item.status === status);
@@ -162,7 +165,7 @@ export default async function MyLibraryPage() {
 					return (
 						<section key={status} className="grid gap-3" aria-labelledby={`mine-${status}`}>
 							<div className="grid gap-0.5">
-								<h2 id={`mine-${status}`} className="font-heading text-xl">
+								<h2 id={`mine-${status}`} className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 									{title} <span className="text-base text-muted-foreground">({group.length})</span>
 								</h2>
 								<p className="text-sm text-muted-foreground">{hint}</p>

@@ -3,6 +3,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ChevronDown, ClipboardList, Users, X } from "lucide-react";
 import { z } from "zod";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/codeponents/field";
+import { Textarea } from "@/components/codeponents/textarea";
 import type { AudienceOptions, AudiencePreview } from "@/db/repositories/email-campaigns";
 import type { Audience, AudienceRule } from "@/lib/email/types";
 import { parseEmailColumn } from "@/lib/roster-emails";
@@ -39,21 +42,26 @@ export function ruleLabel(rule: AudienceRule, options: AudienceOptions, memberLa
 }
 
 function PasteList({ onAdd, onClose }: { onAdd: (emails: string[]) => void; onClose: () => void }) {
+	const pasteId = useId();
 	const [raw, setRaw] = useState("");
 	const parsed = useMemo(() => parseEmailColumn(raw), [raw]);
 	const n = parsed.valid.length;
 	const tooMany = n > MAX_PASTED;
 	return (
 		<div className="row-enter grid gap-2 rounded-lg border border-border p-3">
-			<textarea
+			<Field>
+				<FieldLabel htmlFor={pasteId}>Email addresses</FieldLabel>
+				<Textarea
+				id={pasteId}
 				value={raw}
 				onChange={(e) => setRaw(e.target.value)}
 				rows={4}
 				autoFocus
-				aria-label="Email addresses, one per line or separated by commas"
 				placeholder="One address per line, or separated by commas"
-				className="w-full min-w-0 resize-y rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-			/>
+				className="resize-y"
+				/>
+				<FieldDescription>Enter one address per line or separate addresses with commas. Up to {MAX_PASTED} valid addresses can be added at a time.</FieldDescription>
+			</Field>
 			<p className="text-sm text-muted-foreground" aria-live="polite">
 				{n} {n === 1 ? "address" : "addresses"} found · {parsed.invalid.length} invalid
 				{tooMany ? `. Paste at most ${MAX_PASTED} at a time.` : ""}
@@ -69,17 +77,16 @@ function PasteList({ onAdd, onClose }: { onAdd: (emails: string[]) => void; onCl
 				</ul>
 			) : null}
 			<div className="flex flex-wrap justify-end gap-2">
-				<button type="button" onClick={onClose} className="rounded-md px-3 py-1.5 text-sm hover:bg-secondary">
+				<Button type="button" variant="ghost" onClick={onClose}>
 					Cancel
-				</button>
-				<button
+				</Button>
+				<Button
 					type="button"
 					disabled={n === 0 || tooMany}
 					onClick={() => onAdd(parsed.valid)}
-					className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-50"
 				>
 					Add {n} {n === 1 ? "address" : "addresses"}
-				</button>
+				</Button>
 			</div>
 		</div>
 	);
@@ -117,6 +124,7 @@ function TokenField({
 	onLabel: (memberId: string, name: string) => void;
 }) {
 	const listId = useId();
+	const inputId = useId();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [query, setQuery] = useState("");
 	const [open, setOpen] = useState(false);
@@ -163,8 +171,8 @@ function TokenField({
 	const listed = rules.find((rule) => rule.kind === "emails" && keyOf(rule) === openList);
 
 	return (
-		<div className="grid gap-2">
-			<span className="text-sm font-medium">{label}</span>
+		<Field className="gap-2">
+			<FieldLabel htmlFor={inputId}>{label}</FieldLabel>
 			<div
 				className="relative flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-background p-1.5 focus-within:ring-2 focus-within:ring-ring"
 				onClick={() => inputRef.current?.focus()}
@@ -198,6 +206,7 @@ function TokenField({
 					</span>
 				))}
 				<input
+					id={inputId}
 					ref={inputRef}
 					role="combobox"
 					aria-expanded={open}
@@ -277,7 +286,7 @@ function TokenField({
 					Paste a list
 				</button>
 			)}
-		</div>
+		</Field>
 	);
 }
 
@@ -366,7 +375,7 @@ export function AudiencePicker({
 					<Users className="size-4" aria-hidden />
 					<span className="text-sm">Will receive</span>
 				</div>
-				<p className={cn("font-heading text-4xl tabular-nums transition-opacity", loading && "opacity-40")}>
+				<p className={cn("font-sans text-4xl tabular-nums transition-opacity", loading && "opacity-40")}>
 					{empty ? "0" : failed ? "-" : loading ? "..." : (shownPreview?.willReceive ?? 0)}
 				</p>
 				{failed ? (

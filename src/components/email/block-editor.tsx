@@ -9,7 +9,9 @@ import { newBlock, newEventBlock } from "@/lib/email/blocks";
 import type { MergeValues } from "@/lib/email/merge";
 import { pillResolver, renderBlockHtml, renderFooterHtml, renderHeaderHtml, valueResolver, type FooterInput } from "@/lib/email/render";
 import type { EmailBlock, EmailBlockType } from "@/lib/email/types";
-import { Input } from "@/components/ui/input";
+import { Field, FieldDescription, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Select } from "@/components/codeponents/select";
 import { cn } from "@/lib/utils";
 import { TaggedField, type SheetField } from "./tagged-field";
 
@@ -360,32 +362,16 @@ export function BlockEditor({ blocks, onChange, baseUrl, footer, people, events,
 			{selected?.type === "button" ? (
 				<>
 					<TaggedField fields={fields} label="Button label" value={selected.props.label} maxLength={80} onChange={(label) => update(selected.id, { label })} />
-					<label className="grid gap-2 text-sm font-medium">
-						Link
-						<Input value={selected.props.href} onChange={(e) => update(selected.id, { href: e.target.value })} placeholder="https://" />
-					</label>
+					<Field><FieldLabel htmlFor={`email-block-${selected.id}-button-link`}>Link</FieldLabel><Input id={`email-block-${selected.id}-button-link`} value={selected.props.href} onChange={(e) => update(selected.id, { href: e.target.value })} placeholder="https://" /></Field>
 				</>
 			) : null}
 			{selected?.type === "image" ? (
 				<>
-					<label className="grid gap-2 text-sm font-medium">
-						{uploading ? "Uploading image..." : "Upload image"}
-						<Input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploading} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadImage(file, selected.id); event.target.value = ""; }} />
-						<span className="text-xs font-normal text-muted-foreground">PNG, JPG, WebP or GIF, up to 5 MB. Email images are public so recipients can see them.</span>
-					</label>
+					<Field><FieldLabel htmlFor={`email-block-${selected.id}-upload`}>{uploading ? "Uploading image..." : "Upload image"}</FieldLabel><Input id={`email-block-${selected.id}-upload`} type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploading} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadImage(file, selected.id); event.target.value = ""; }} /><FieldDescription>PNG, JPG, WebP or GIF, up to 5 MB. Email images are public so recipients can see them.</FieldDescription></Field>
 					{uploadError ? <p role="alert" className="text-sm text-destructive">{uploadError}</p> : null}
-					<label className="grid gap-2 text-sm font-medium">
-						Image URL
-						<Input value={selected.props.src} onChange={(e) => update(selected.id, { src: e.target.value })} placeholder="https://" />
-					</label>
-					<label className="grid gap-2 text-sm font-medium">
-						Description for screen readers
-						<Input value={selected.props.alt} maxLength={200} onChange={(e) => update(selected.id, { alt: e.target.value })} />
-					</label>
-					<label className="grid gap-2 text-sm font-medium">
-						Link (optional)
-						<Input value={selected.props.href ?? ""} onChange={(e) => update(selected.id, { href: e.target.value || undefined })} placeholder="https://" />
-					</label>
+					<Field><FieldLabel htmlFor={`email-block-${selected.id}-image-url`}>Image URL</FieldLabel><Input id={`email-block-${selected.id}-image-url`} value={selected.props.src} onChange={(e) => update(selected.id, { src: e.target.value })} placeholder="https://" /></Field>
+					<Field><FieldLabel htmlFor={`email-block-${selected.id}-image-alt`}>Description for screen readers</FieldLabel><Input id={`email-block-${selected.id}-image-alt`} value={selected.props.alt} maxLength={200} onChange={(e) => update(selected.id, { alt: e.target.value })} /></Field>
+					<Field><FieldLabel htmlFor={`email-block-${selected.id}-image-link`}>Link (optional)</FieldLabel><Input id={`email-block-${selected.id}-image-link`} value={selected.props.href ?? ""} onChange={(e) => update(selected.id, { href: e.target.value || undefined })} placeholder="https://" /></Field>
 				</>
 			) : null}
 			{selected?.type === "spacer" ? (
@@ -393,24 +379,24 @@ export function BlockEditor({ blocks, onChange, baseUrl, footer, people, events,
 			) : null}
 			{selected?.type === "divider" ? <p className="text-sm text-muted-foreground">A thin line between sections. No settings.</p> : null}
 			{selected?.type === "event" ? (
-				<label className="grid gap-2 text-sm font-medium">
-					Event
-					<select
+				<Field>
+					<FieldLabel htmlFor={`email-block-${selected.id}-event`}>Event</FieldLabel>
+					<Select
+						id={`email-block-${selected.id}-event`}
 						value={selected.props.eventId}
 						onChange={(e) => {
 							const event = events.find((ev) => ev.id === e.target.value);
 							if (event) update(selected.id, { eventId: event.id, title: event.title, when: event.when, place: event.place, path: `/portal/calendar/${event.id}` });
 						}}
-						className="h-9 rounded-md border border-input bg-background px-3 text-sm"
 					>
 						{events.map((event) => (
 							<option key={event.id} value={event.id}>
 								{event.title} ({event.when})
 							</option>
 						))}
-					</select>
-					<span className="text-xs font-normal text-muted-foreground">Title, time, and place refresh when the email is scheduled.</span>
-				</label>
+					</Select>
+					<FieldDescription>Title, time, and place refresh when the email is scheduled.</FieldDescription>
+				</Field>
 			) : null}
 		</div>
 	);

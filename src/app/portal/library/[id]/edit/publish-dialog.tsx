@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/library/modal";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
+import { DialogTitle } from "@/components/codeponents/dialog";
+import { FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/codeponents/field";
+import { RadioGroup, RadioGroupItem } from "@/components/codeponents/radio-group";
 import { actionErrorMessage } from "../../editor-input";
 import { flagClientDataAction, publishAction } from "../../editor-actions";
 
@@ -24,6 +27,7 @@ const OUTCOME = {
 
 export function PublishDialog({ open, onOpenChange, itemId, problems, beforePublish }: PublishProps) {
 	const router = useRouter();
+	const choiceId = useId();
 	const [answer, setAnswer] = useState<"yes" | "no" | null>(null);
 	const [error, setError] = useState("");
 	const [done, setDone] = useState(false);
@@ -49,9 +53,9 @@ export function PublishDialog({ open, onOpenChange, itemId, problems, beforePubl
 	return (
 		<Modal open={open} onOpenChange={onOpenChange} locked={pending || done} labelledBy="publish-title">
 			<div className="grid gap-4 p-5">
-				<h2 id="publish-title" className="font-heading text-2xl">
+				<DialogTitle id="publish-title">
 					{problems.length > 0 ? "Not ready yet" : "Publish this item"}
-				</h2>
+				</DialogTitle>
 				{problems.length > 0 ? (
 					<>
 						<ul className="list-disc space-y-1 pl-5 text-sm">
@@ -67,38 +71,35 @@ export function PublishDialog({ open, onOpenChange, itemId, problems, beforePubl
 					</>
 				) : (
 					<>
-						<fieldset className="grid gap-2">
-							<legend className="mb-1 text-sm font-medium">Does this include client names or client data?</legend>
-							{(["no", "yes"] as const).map((value) => (
-								<label
-									key={value}
-									className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm transition-colors has-[:checked]:border-primary has-[:checked]:bg-secondary/50"
-								>
-									<input
-										type="radio"
-										name="client-data"
-										value={value}
-										checked={answer === value}
-										disabled={pending || done}
-										onChange={() => setAnswer(value)}
-										className="mt-0.5 accent-[#06192F]"
-									/>
-									<span className="min-w-0">
-										<span className="font-medium">{value === "yes" ? "Yes" : "No"}</span>
-										<span className="block text-muted-foreground">
-											{value === "yes" ? "A client is named, or someone could tell who the client is." : "Nothing in it identifies a client."}
-										</span>
-									</span>
-								</label>
-							))}
-						</fieldset>
+						<FieldSet className="gap-2">
+							<FieldLegend>Does this include client names or client data?</FieldLegend>
+							<RadioGroup
+								name="client-data"
+								value={answer ?? undefined}
+								required
+								disabled={pending || done}
+								onValueChange={(value) => setAnswer(value as "yes" | "no")}
+								className="gap-2"
+							>
+								{(["no", "yes"] as const).map((value) => {
+									const id = `${choiceId}-${value}`;
+									return (
+										<div key={value} className="flex min-w-0 items-start gap-3 rounded-lg border border-border p-3 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-secondary/50">
+											<RadioGroupItem id={id} value={value} className="mt-0.5" />
+											<div className="min-w-0">
+												<FieldLabel htmlFor={id}>{value === "yes" ? "Yes" : "No"}</FieldLabel>
+												<FieldDescription>{value === "yes" ? "A client is named, or someone could tell who the client is." : "Nothing in it identifies a client."}</FieldDescription>
+											</div>
+										</div>
+									);
+								})}
+							</RadioGroup>
+						</FieldSet>
 						<p aria-live="polite" className="rounded-lg bg-secondary/60 px-3 py-2 text-sm">
 							{done ? (answer === "yes" ? "Sent for approval." : "Published.") : answer ? OUTCOME[answer].text : "Choose an answer to see what happens next."}
 						</p>
 						{error ? (
-							<p role="alert" className="text-sm text-destructive [overflow-wrap:anywhere]">
-								{error}
-							</p>
+						<FieldError role="alert">{error}</FieldError>
 						) : null}
 						<div className="flex flex-wrap justify-end gap-2">
 							<Button type="button" variant="outline" disabled={pending || done} onClick={() => onOpenChange(false)}>
@@ -138,16 +139,14 @@ export function ClientDataDialog({ open, onOpenChange, itemId }: FlagProps) {
 	return (
 		<Modal open={open} onOpenChange={onOpenChange} locked={pending} labelledBy="flag-title">
 			<div className="grid gap-4 p-5">
-				<h2 id="flag-title" className="font-heading text-2xl">
+				<DialogTitle id="flag-title">
 					Hide this and send it for approval?
-				</h2>
+				</DialogTitle>
 				<p className="text-sm">
 					If this item now includes client names or client data, it goes back to a library moderator for approval. It is hidden from other members until a moderator approves it. You can keep editing it meanwhile.
 				</p>
 				{error ? (
-					<p role="alert" className="text-sm text-destructive [overflow-wrap:anywhere]">
-						{error}
-					</p>
+					<FieldError role="alert">{error}</FieldError>
 				) : null}
 				<div className="flex flex-wrap justify-end gap-2">
 					<Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, ChevronDown, RotateCcw, X } from "lucide-react";
+import { Button } from "@/components/codeponents/button";
 import { formatBytes, LARGE_UPLOAD_BYTES } from "@/lib/gallery/view";
 import { cn } from "@/lib/utils";
 import { uploadGalleryFile } from "./uploader";
@@ -84,13 +85,13 @@ export function UploadPanel({ queue, viewHref }: { queue: ReturnType<typeof useU
 						View album
 					</Link>
 				) : null}
-				<button type="button" onClick={() => setCollapsed((value) => !value)} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={collapsed ? "Show uploads" : "Hide uploads"} aria-expanded={!collapsed}>
+				<Button type="button" variant="ghost" size="icon" onClick={() => setCollapsed((value) => !value)} className="size-8 rounded-md text-muted-foreground" aria-label={collapsed ? "Show uploads" : "Hide uploads"} aria-expanded={!collapsed}>
 					<ChevronDown className={cn("size-4 transition-transform", collapsed && "rotate-180")} />
-				</button>
+				</Button>
 				{!queue.active ? (
-					<button type="button" onClick={queue.clearFinished} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Close uploads">
+					<Button type="button" variant="ghost" size="icon" onClick={queue.clearFinished} className="size-8 rounded-md text-muted-foreground" aria-label="Close uploads">
 						<X className="size-4" />
-					</button>
+					</Button>
 				) : null}
 			</header>
 			{!collapsed ? (
@@ -113,10 +114,10 @@ export function UploadPanel({ queue, viewHref }: { queue: ReturnType<typeof useU
 									</span>
 									{upload.status === "done" ? <Check className="size-4 shrink-0 text-accent" aria-label="Uploaded" /> : null}
 									{upload.status === "failed" ? (
-										<button type="button" onClick={() => queue.retry(upload.id)} className="inline-flex shrink-0 items-center gap-1 rounded text-xs font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+									<Button type="button" variant="link" size="sm" onClick={() => queue.retry(upload.id)} className="h-auto shrink-0 gap-1 px-0 text-xs font-semibold text-code-accent">
 											<RotateCcw className="size-3" aria-hidden />
 											Retry
-										</button>
+									</Button>
 									) : null}
 								</div>
 								{upload.status === "failed" ? (

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ToastProvider } from "@/components/ui/toast";
+import { ToastProvider } from "@/components/codeponents/toast";
 import { isFeatureEnabled } from "@/server/features";
 
 export const dynamic = "force-dynamic";

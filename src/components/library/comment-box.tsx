@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Textarea } from "@/components/ui/textarea";
+import { useId, useState, useTransition } from "react";
+import { Button } from "@/components/codeponents/button";
+import { Checkbox } from "@/components/codeponents/checkbox";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Textarea } from "@/components/codeponents/textarea";
 import { actionErrorMessage } from "@/app/portal/library/editor-input";
 
 export type CommentDraft = { parentId: string | null; anonymous: boolean; body: string };
@@ -32,6 +33,7 @@ export function CommentBox({
 	const [anonymous, setAnonymous] = useState(false);
 	const [error, setError] = useState("");
 	const [pending, startTransition] = useTransition();
+	const anonymousId = useId();
 
 	return (
 		<form
@@ -64,10 +66,10 @@ export function CommentBox({
 				onChange={(event) => setBody(event.target.value)}
 			/>
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<label className="flex items-center gap-2 text-sm text-muted-foreground">
-					<Checkbox checked={anonymous} onCheckedChange={(value) => setAnonymous(value === true)} disabled={pending} />
-					Post anonymously
-				</label>
+				<Field className="flex w-fit flex-row items-center gap-2">
+					<Checkbox id={anonymousId} checked={anonymous} onCheckedChange={(value) => setAnonymous(value === true)} disabled={pending} />
+					<FieldLabel htmlFor={anonymousId} className="text-sm font-normal text-muted-foreground">Post anonymously</FieldLabel>
+				</Field>
 				<Button type="submit" size="sm" disabled={pending || !body.trim()}>
 					{pending ? "Posting..." : label}
 				</Button>

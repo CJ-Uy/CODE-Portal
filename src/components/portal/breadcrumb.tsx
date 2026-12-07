@@ -1,25 +1,56 @@
-import Link from "next/link";
+"use client";
+
+import { useRouter } from "next/navigation";
+import type { MouseEvent, ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
+import {
+	Breadcrumb as CodeBreadcrumb,
+	BreadcrumbItem,
+	BreadcrumbLink as CodeBreadcrumbLink,
+	BreadcrumbList,
+	BreadcrumbPage,
+	BreadcrumbSeparator,
+} from "@/components/codeponents/breadcrumb";
 
 export function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
 	return (
-		<nav aria-label="Breadcrumb" className="min-w-0 text-sm text-muted-foreground">
-			<ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-			{items.map((item, i) => (
-				<li key={`${item.label}-${i}`} className="flex min-w-0 items-center gap-1.5">
-					{i > 0 ? <ChevronRight className="size-3.5 opacity-60" aria-hidden /> : null}
-					{item.href ? (
-						<Link href={item.href} className="rounded-sm py-1 underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-							{item.label}
-						</Link>
-					) : (
-						<span className="font-medium text-foreground" aria-current="page">
-							{item.label}
-						</span>
-					)}
-				</li>
-			))}
-			</ol>
-		</nav>
+		<CodeBreadcrumb>
+			<BreadcrumbList className="gap-x-1.5 gap-y-1">
+				{items.map((item, index) => (
+					<FragmentItem key={`${item.label}-${index}`} item={item} showSeparator={index > 0} />
+				))}
+			</BreadcrumbList>
+		</CodeBreadcrumb>
+	);
+}
+
+function FragmentItem({ item, showSeparator }: {
+	item: { label: string; href?: string };
+	showSeparator: boolean;
+}) {
+	return (
+		<>
+			{showSeparator ? <BreadcrumbSeparator><ChevronRight className="size-3.5 opacity-60" /></BreadcrumbSeparator> : null}
+			<BreadcrumbItem>
+				{item.href ? <PortalBreadcrumbLink href={item.href}>{item.label}</PortalBreadcrumbLink> : <BreadcrumbPage>{item.label}</BreadcrumbPage>}
+			</BreadcrumbItem>
+		</>
+	);
+}
+
+function PortalBreadcrumbLink({ href, children }: { href: string; children: ReactNode }) {
+	const router = useRouter();
+	const navigate = (event: MouseEvent<HTMLAnchorElement>) => {
+		if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		event.preventDefault();
+		router.push(href);
+	};
+	return (
+		<CodeBreadcrumbLink
+			href={href}
+			onClick={navigate}
+		>
+			{children}
+		</CodeBreadcrumbLink>
 	);
 }

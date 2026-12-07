@@ -3,8 +3,9 @@
 import { useId, useRef, useState } from "react";
 import { Braces } from "lucide-react";
 import { isMergeTag, MERGE_TAGS, mergeLabel } from "@/lib/email/merge";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Field, FieldDescription, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Textarea } from "@/components/codeponents/textarea";
 import { cn } from "@/lib/utils";
 
 export type SheetField = { header: string; variable: string };
@@ -111,11 +112,11 @@ export function TaggedField({ label, value, onChange, multiline, rows = 5, maxLe
 	);
 
 	return (
-		<div className="relative grid min-w-0 gap-2">
+		<Field className="relative">
 			<div className="flex items-center justify-between gap-2">
-				<label htmlFor={id} className="text-sm font-medium">
+				<FieldLabel htmlFor={id}>
 					{label}
-				</label>
+				</FieldLabel>
 				<span className="flex items-center gap-1">
 					{actions}
 					<button
@@ -155,7 +156,7 @@ export function TaggedField({ label, value, onChange, multiline, rows = 5, maxLe
 					))}
 				</ul>
 			) : null}
-			{hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-		</div>
+			{hint ? <FieldDescription className="text-xs">{hint}</FieldDescription> : null}
+		</Field>
 	);
 }

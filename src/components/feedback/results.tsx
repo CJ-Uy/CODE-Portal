@@ -1,6 +1,6 @@
 import { TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/codeponents/badge";
 import type { ResultsQuestion, ResultsRespondents, SurveyResults } from "@/db/types";
 import {
 	BELOW_THRESHOLD_NOTE,
@@ -28,7 +28,7 @@ const ratingColor = (value: number) => `var(--rating-${value})`;
 
 /** Pass the effective status, so a form past its closing time reads Closed. */
 export function FormStatusBadge({ status }: { status: keyof typeof FORM_STATUS_LABELS }) {
-	return <Badge variant={status === "running" ? "success" : status === "draft" ? "secondary" : "outline"}>{FORM_STATUS_LABELS[status]}</Badge>;
+	return <Badge tone={status === "running" ? "positive" : "neutral"} dot>{FORM_STATUS_LABELS[status]}</Badge>;
 }
 
 /** The strip above the questions. Rates are always printed next to the response count they come from. */
@@ -65,7 +65,7 @@ export function ScaleResult({ question, eventType }: { question: ScaleQuestion; 
 	return (
 		<div className="grid min-w-0 gap-3">
 			<div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-				<p className="font-heading text-4xl leading-none tabular-nums text-primary">
+				<p className="font-sans text-4xl leading-none tabular-nums text-primary">
 					{summary.topTwoPct ?? 0}
 					<span className="text-2xl">%</span>
 				</p>

@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { Check, Folder, RotateCcw, Trash2, X } from "lucide-react";
 import type { GalleryDeletedFolder, GalleryDeletedItem } from "@/db/repositories/gallery";
-import { Breadcrumb } from "@/components/portal/breadcrumb";
-import { EmptyState } from "@/components/portal/empty-state";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/codeponents/breadcrumb";
+import { Button } from "@/components/codeponents/button";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { useToast } from "@/components/codeponents/toast";
 import { daysLeftLabel, GALLERY_BATCH, galleryThumbUrl, groupByDaysLeft } from "@/lib/gallery/view";
 import { cn } from "@/lib/utils";
 import { restoreAction } from "@/app/portal/gallery/actions";
@@ -66,10 +67,16 @@ export function DeletedBrowser({ items, folders, seesEveryone }: { items: Galler
 	return (
 		<div className="grid gap-6 [--gallery-sticky-top:3.5rem] lg:[--gallery-sticky-top:4.25rem]">
 			<header className="grid gap-3">
-				<Breadcrumb items={[{ label: "Gallery", href: "/portal/gallery" }, { label: "Recently deleted" }]} />
+				<Breadcrumb>
+					<BreadcrumbList>
+						<BreadcrumbItem><Link href="/portal/gallery" className="rounded-sm underline-offset-4 hover:text-code-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-code-accent">Gallery</Link></BreadcrumbItem>
+						<BreadcrumbSeparator />
+						<BreadcrumbItem><BreadcrumbPage>Recently deleted</BreadcrumbPage></BreadcrumbItem>
+					</BreadcrumbList>
+				</Breadcrumb>
 				<div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
 					<div className="grid min-w-0 gap-1">
-						<h1 className="font-heading text-3xl leading-tight sm:text-4xl">Recently deleted</h1>
+						<h1 className="font-serif text-3xl leading-tight sm:text-4xl tracking-normal">Recently deleted</h1>
 						<p className="max-w-2xl text-sm text-muted-foreground">
 							Photos, videos and folders stay here for 30 days, then they are removed for good.{" "}
 							{seesEveryone ? "As a photo gallery admin you see and can restore everyone's deletions." : "You see what you deleted; a photo gallery admin can restore anything."}
@@ -86,7 +93,7 @@ export function DeletedBrowser({ items, folders, seesEveryone }: { items: Galler
 
 			{folders.length ? (
 				<section aria-labelledby="deleted-folders" className="grid gap-2">
-					<h2 id="deleted-folders" className="font-heading text-xl">
+					<h2 id="deleted-folders" className="font-sans font-semibold text-xl">
 						Folders
 					</h2>
 					<ul className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -95,13 +102,14 @@ export function DeletedBrowser({ items, folders, seesEveryone }: { items: Galler
 							const isSelected = selected.has(folder.id);
 							return (
 								<li key={folder.id}>
-									<button
+									<Button
 										type="button"
+										variant="outline"
 										onClick={() => toggle(folder.id)}
 										disabled={!folder.canRestore}
 										aria-pressed={isSelected}
 										className={cn(
-											"flex w-full min-w-0 items-center gap-3 rounded-lg border p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
+											"h-auto w-full min-w-0 justify-start gap-3 p-2 text-left whitespace-normal",
 											isSelected ? "border-accent bg-secondary" : "border-border bg-card hover:bg-secondary/50",
 										)}
 									>
@@ -126,7 +134,7 @@ export function DeletedBrowser({ items, folders, seesEveryone }: { items: Galler
 										>
 											<Check className="size-3.5" strokeWidth={3} />
 										</span>
-									</button>
+									</Button>
 								</li>
 							);
 						})}
@@ -135,9 +143,13 @@ export function DeletedBrowser({ items, folders, seesEveryone }: { items: Galler
 			) : null}
 
 			{items.length ? (
-				<GalleryTimeline groups={groups} selecting selected={selected} onTile={(item) => toggle(item.id)} badge={(item) => (item.daysLeft <= 0 ? "Today" : item.daysLeft === 1 ? "1 day" : `${item.daysLeft} days`)} />
+				<GalleryTimeline groups={groups} codeponents selecting selected={selected} onTile={(item) => toggle(item.id)} badge={(item) => (item.daysLeft <= 0 ? "Today" : item.daysLeft === 1 ? "1 day" : `${item.daysLeft} days`)} />
 			) : folders.length === 0 ? (
-				<EmptyState icon={Trash2} title="Nothing deleted" description="When you delete a photo, video or folder, it waits here for 30 days in case you want it back." />
+				<EmptyState className="gap-3">
+					<EmptyStateIcon className="size-12 rounded-full bg-code-accent-soft text-code-accent [&_svg]:size-6"><Trash2 /></EmptyStateIcon>
+					<EmptyStateTitle>Nothing deleted</EmptyStateTitle>
+					<EmptyStateDescription>When you delete a photo, video or folder, it waits here for 30 days in case you want it back.</EmptyStateDescription>
+				</EmptyState>
 			) : null}
 
 			{selected.size ? (

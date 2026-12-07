@@ -10,8 +10,10 @@ import { TemplatePicker } from "@/components/email/template-picker";
 import { BlockEditor, Segmented, type EventOption, type PreviewPerson } from "@/components/email/block-editor";
 import { HtmlEditor } from "@/components/email/html-editor";
 import { TaggedField } from "@/components/email/tagged-field";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/codeponents/field";
+import { Select } from "@/components/codeponents/select";
+import { useToast } from "@/components/codeponents/toast";
 import type { AudienceOptions, AudiencePreview, PersonalizationPreview } from "@/db/repositories/email-campaigns";
 import { toLocalInput } from "@/lib/date-slots";
 import type { Audience, EmailBlock, EmailCampaignStatus } from "@/lib/email/types";
@@ -280,9 +282,9 @@ export function Composer(props: ComposerProps) {
 
 					<Step n={1} title="Sender and category" done={checks.sender} open={open === 1} onToggle={() => toggle(1)} summary={sender && category ? `${sender.displayName} · ${category.name}` : "Not set"}>
 						<div className="grid items-start gap-4 sm:grid-cols-2">
-							<label className="grid gap-2 text-sm font-medium">
-								Category
-								<select value={categoryId ?? ""} onChange={(e) => setCategoryId(e.target.value || null)} className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm">
+						<Field>
+							<FieldLabel htmlFor="campaign-category">Category</FieldLabel>
+							<Select id="campaign-category" value={categoryId ?? ""} onChange={(e) => setCategoryId(e.target.value || null)}>
 									<option value="">Choose</option>
 									{categories.map((c) => (
 										<option key={c.id} value={c.id}>
@@ -290,22 +292,22 @@ export function Composer(props: ComposerProps) {
 											{c.required ? " (required)" : ""}
 										</option>
 									))}
-								</select>
-								<span className="text-xs font-normal text-muted-foreground">
+							</Select>
+							<FieldDescription>
 									{category ? (category.required ? "Every member in the audience gets this." : "Members who turned this off are skipped.") : "Every email needs a category."}
-								</span>
-							</label>
-							<label className="grid gap-2 text-sm font-medium">
-								From
-								<select value={senderId ?? ""} onChange={(e) => setSenderId(e.target.value || null)} className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm">
+							</FieldDescription>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor="campaign-sender">From</FieldLabel>
+							<Select id="campaign-sender" value={senderId ?? ""} onChange={(e) => setSenderId(e.target.value || null)}>
 									<option value="">Choose</option>
 									{senders.map((s) => (
 										<option key={s.id} value={s.id}>
 											{s.displayName} ({s.address})
 										</option>
 									))}
-								</select>
-							</label>
+							</Select>
+						</Field>
 						</div>
 						{senders.length === 0 || categories.length === 0 ? (
 							<p className="mt-3 text-sm text-muted-foreground">
@@ -373,8 +375,8 @@ export function Composer(props: ComposerProps) {
 					</Step>
 
 					<Step n={6} title="When" done open={open === 6} onToggle={() => toggle(6)} summary={whenLabel}>
-						<fieldset className="grid gap-2">
-							<legend className="sr-only">When to send</legend>
+						<FieldSet className="gap-2">
+							<FieldLegend className="sr-only">When to send</FieldLegend>
 							{(["now", "at"] as const).map((mode) => (
 								<label key={mode} className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 transition-colors has-[:checked]:border-primary has-[:checked]:bg-secondary/50">
 									<input type="radio" name="timing" checked={timing === mode} onChange={() => setTiming(mode)} className="mt-1 accent-[#06192F]" />
@@ -383,20 +385,23 @@ export function Composer(props: ComposerProps) {
 										{mode === "now" ? (
 											<span className="text-sm text-muted-foreground">Starts in 2 minutes. You can undo until then.</span>
 										) : (
+										<Field>
+											<FieldLabel className="sr-only" htmlFor="campaign-send-time">Send date and time, Manila time</FieldLabel>
 											<input
+												id="campaign-send-time"
 												type="datetime-local"
 												value={at}
 												min={toLocalInput(new Date())}
 												onChange={(e) => setAt(e.target.value)}
 												disabled={timing !== "at"}
 												className="h-9 rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
-												aria-label="Send date and time, Manila time"
 											/>
+										</Field>
 										)}
 									</span>
 								</label>
 							))}
-						</fieldset>
+						</FieldSet>
 					</Step>
 				</div>
 
@@ -430,7 +435,7 @@ export function Composer(props: ComposerProps) {
 
 			<div className="fixed inset-x-0 bottom-20 z-30 flex items-center gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
 				<span className="min-w-0 flex-1 truncate text-sm">
-					<span className="font-semibold tabular-nums">{preview?.willReceive ?? 0}</span> will receive
+					<span className="font-medium tabular-nums">{preview?.willReceive ?? 0}</span> will receive
 				</span>
 				<Button variant="outline" size="sm" onClick={testSend} disabled={pending || !checks.content}>
 					<FlaskConical />
@@ -444,7 +449,7 @@ export function Composer(props: ComposerProps) {
 
 			<dialog ref={dialogRef} onCancel={(e) => { if (pending || sent) e.preventDefault(); }} className="email-dialog m-auto w-[min(92vw,30rem)] rounded-xl border border-border bg-card p-0 text-card-foreground shadow-xl">
 				<div className="grid gap-4 p-5">
-					<h2 className="font-heading text-2xl">Send this email?</h2>
+					<h2 className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">Send this email?</h2>
 					<dl className="grid gap-2 text-sm">
 						{[
 							["From", sender ? `${sender.displayName} <${sender.address}>` : ""],

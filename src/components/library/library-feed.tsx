@@ -3,7 +3,8 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUp, LoaderCircle } from "lucide-react";
 import { loadMoreLibraryAction } from "@/app/portal/library/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
+import { Card } from "@/components/codeponents/card";
 import type { LibraryCardFields } from "@/lib/library/card-fields";
 import { cn } from "@/lib/utils";
 import { LibraryRow, LibraryRowHeader } from "./library-row";
@@ -98,7 +99,7 @@ export function LibraryFeed({ listKey, cards, nextCursor, total }: { listKey: st
 	}, [feed.cursor, feed.cards.length, status]);
 
 	return (
-		<div aria-busy={pending || status === "loading"} className={cn("grid min-w-0 rounded-xl border border-border bg-card transition-opacity", pending && "opacity-60")}>
+		<Card aria-busy={pending || status === "loading"} className={cn("grid min-w-0 border border-border bg-card p-0 shadow-none transition-opacity", pending && "opacity-60")}>
 			<LibraryRowHeader />
 			<ul aria-label="Library items" className="grid min-w-0 divide-y divide-border">
 				{feed.cards.map((card) => (
@@ -149,6 +150,6 @@ export function LibraryFeed({ listKey, cards, nextCursor, total }: { listKey: st
 					</div>
 				)}
 			</div>
-		</div>
+		</Card>
 	);
 }

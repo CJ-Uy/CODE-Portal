@@ -12,6 +12,7 @@ Production means the Code.College Ateneo Cloudflare account (`83376df5e0bae067af
 - Use shadcn-style components from `src/components/ui` before adding one-off control styles.
 - Use lucide icons inside buttons when an icon exists.
 - Keep cards shallow. Do not place cards inside cards.
+- Keep official brand lockups intact. Avoid decorative eyebrow labels, all-caps microcopy, and letter-spaced UI text elsewhere; use sentence case and normal tracking.
 - Avoid em dashes in code comments, UI copy, docs, commits, and README text.
 - Avoid generic AI-sounding wording. Use plain, specific product language.
 - Use the supplied CODE palette from the brand manual: navy `#06192F`, white `#FFFFFF`, blue `#0C315C`, light blue `#D7DFE9`, dark gray `#121315`, pale blue `#90B4CC`, and supporting grays `#3D5266`, `#343B41`, `#717D89`, and `#AAAFB5`.

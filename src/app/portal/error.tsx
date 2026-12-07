@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { House, RotateCw, TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 
 /**
  * Catches a failed portal page inside the shell, so the sidebar stays and the member is never
@@ -21,7 +21,7 @@ export default function PortalError({ error, reset }: { error: Error & { digest?
 				<TriangleAlert className="size-6" aria-hidden />
 			</span>
 			<div className="grid gap-2">
-				<h1 className="font-heading text-2xl">This page did not load</h1>
+				<h1 className="font-serif text-code-section font-normal leading-tight tracking-normal text-code-ink">This page did not load</h1>
 				<p className="text-sm text-muted-foreground">
 					Something went wrong on our side. If you were saving something, it may not have gone through, so check before you try again.
 				</p>

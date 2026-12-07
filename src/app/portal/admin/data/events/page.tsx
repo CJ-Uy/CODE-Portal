@@ -3,10 +3,12 @@ import Link from "next/link";
 import { Check, Search } from "lucide-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent } from "@/components/codeponents/card";
+import { Input } from "@/components/codeponents/input";
+import { Select } from "@/components/codeponents/select";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/codeponents/table";
 import { getRepositories } from "@/db";
 import { getDb } from "@/db/client";
 import { createAttendanceReports } from "@/db/repositories/attendance-reports";
@@ -52,7 +54,7 @@ export default async function EventsAdminPage({ searchParams }: { searchParams: 
 	return (
 		<div className="grid gap-5">
 			<header className="border-b border-border pb-5">
-				<h1 className="font-heading text-3xl tracking-tight text-primary sm:text-4xl">Events</h1>
+				<h1 className="font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink">Events</h1>
 				<p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">How each event turned out.</p>
 			</header>
 
@@ -60,14 +62,14 @@ export default async function EventsAdminPage({ searchParams }: { searchParams: 
 				{selectedTerm ? <TermSelector terms={pickers.terms} selectedTermId={selectedTerm.id} hidden={{ q: params.q, type: params.type }} /> : null}
 				<Form action="" className="flex flex-wrap items-end gap-2">
 					<input type="hidden" name="termId" value={selectedTerm?.id ?? ""} />
-					<label className="grid min-w-56 gap-1 text-sm font-medium">
-						Search
-						<Input name="q" defaultValue={params.q ?? ""} />
-					</label>
+					<Field className="min-w-56 gap-1">
+						<FieldLabel htmlFor="event-search">Search</FieldLabel>
+						<Input id="event-search" name="q" defaultValue={params.q ?? ""} />
+					</Field>
 					{types.length > 0 ? (
-						<label className="grid min-w-40 gap-1 text-sm font-medium">
-							Type
-							<Select name="type" defaultValue={params.type ?? ""} className="capitalize">
+						<Field className="min-w-40 gap-1">
+							<FieldLabel htmlFor="event-type">Type</FieldLabel>
+							<Select id="event-type" name="type" defaultValue={params.type ?? ""} className="capitalize">
 								<option value="">All types</option>
 								{types.map((type) => (
 									<option key={type} value={type}>
@@ -75,7 +77,7 @@ export default async function EventsAdminPage({ searchParams }: { searchParams: 
 									</option>
 								))}
 							</Select>
-						</label>
+						</Field>
 					) : null}
 					<Button type="submit" variant="secondary">
 						<Search className="size-4" />
@@ -91,54 +93,54 @@ export default async function EventsAdminPage({ searchParams }: { searchParams: 
 						Swipe the table to see attendance{showFeedback ? ", points and feedback" : " and points"}.
 					</p>
 				<Card className="min-w-0">
-					<CardContent className="overflow-x-auto p-0">
-						<table className={`w-full text-left text-sm ${showFeedback ? "min-w-[1080px]" : "min-w-[760px]"}`}>
-							<thead className="border-b border-border text-xs uppercase tracking-[0.08em] text-muted-foreground">
-								<tr>
-									<th className="px-4 py-2.5 font-semibold">Event</th>
-									<th className="px-4 py-2.5 font-semibold">Date</th>
-									<th className="px-4 py-2.5 font-semibold">Type</th>
-									<th className="px-4 py-2.5 font-semibold">Status</th>
-									<th className="px-4 py-2.5 text-right font-semibold">Attended</th>
-									<th className="px-4 py-2.5 text-right font-semibold">Late</th>
-									<th className="px-4 py-2.5 text-right font-semibold">Absent</th>
-									<th className="px-4 py-2.5 text-right font-semibold">Points issued</th>
+				<CardContent className="p-0">
+					<Table aria-label="Events and attendance" className={`text-left ${showFeedback ? "min-w-[1080px]" : "min-w-[760px]"}`}>
+						<TableHeader>
+							<TableRow>
+								<TableHead>Event</TableHead>
+								<TableHead>Date</TableHead>
+								<TableHead>Type</TableHead>
+								<TableHead>Status</TableHead>
+								<TableHead className="text-right">Attended</TableHead>
+								<TableHead className="text-right">Late</TableHead>
+								<TableHead className="text-right">Absent</TableHead>
+								<TableHead className="text-right">Points issued</TableHead>
 									{showFeedback ? (
 										<>
-											<th className="px-4 py-2.5 text-right font-semibold">Top-2 overall</th>
-											<th className="px-4 py-2.5 text-right font-semibold">Responses</th>
-											<th className="px-4 py-2.5 text-right font-semibold">Response rate</th>
-											<th className="px-4 py-2.5 text-center font-semibold">Debrief</th>
+										<TableHead className="text-right">Top-2 overall</TableHead>
+										<TableHead className="text-right">Responses</TableHead>
+										<TableHead className="text-right">Response rate</TableHead>
+										<TableHead className="text-center">Debrief</TableHead>
 										</>
 									) : null}
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-border">
+							</TableRow>
+						</TableHeader>
+						<TableBody>
 								{filtered.length === 0 ? (
-									<tr>
-										<td className="px-4 py-2.5 text-muted-foreground" colSpan={showFeedback ? 12 : 8}>No events match. Clear the search or type to see all events.</td>
-									</tr>
+								<TableRow>
+									<TableCell className="text-muted-foreground" colSpan={showFeedback ? 12 : 8}>No events match. Clear the search or type to see all events.</TableCell>
+								</TableRow>
 								) : (
 									lines.map(({ row, cells }) => (
-										<tr key={row.eventId}>
-											<td className="min-w-0 px-4 py-2.5 font-medium">
+									<TableRow key={row.eventId}>
+										<TableCell className="min-w-0 font-medium">
 												<Link href={`/portal/admin/data/events/${row.eventId}`} className="text-primary underline-offset-4 hover:underline [overflow-wrap:anywhere]">
 													{row.title}
 												</Link>
-											</td>
-											<td className="px-4 py-2.5 tabular-nums text-muted-foreground">{formatDate(row.startsAt)}</td>
-											<td className="px-4 py-2.5 capitalize">{row.type}</td>
-											<td className="px-4 py-2.5 capitalize">{row.status}</td>
-											<td className="px-4 py-2.5 text-right tabular-nums">{row.attendedCount}</td>
-											<td className="px-4 py-2.5 text-right tabular-nums">{row.lateCount}</td>
-											<td className="px-4 py-2.5 text-right tabular-nums">{row.absentCount}</td>
-											<td className="px-4 py-2.5 text-right tabular-nums">{row.pointsIssued}</td>
+										</TableCell>
+										<TableCell className="tabular-nums text-muted-foreground">{formatDate(row.startsAt)}</TableCell>
+										<TableCell className="capitalize">{row.type}</TableCell>
+										<TableCell className="capitalize">{row.status}</TableCell>
+										<TableCell className="text-right tabular-nums">{row.attendedCount}</TableCell>
+										<TableCell className="text-right tabular-nums">{row.lateCount}</TableCell>
+										<TableCell className="text-right tabular-nums">{row.absentCount}</TableCell>
+										<TableCell className="text-right tabular-nums">{row.pointsIssued}</TableCell>
 											{showFeedback ? (
 												<>
-													<td className="px-4 py-2.5 text-right tabular-nums">{cells.topTwo}</td>
-													<td className="px-4 py-2.5 text-right tabular-nums">{cells.responses}</td>
-													<td className="px-4 py-2.5 text-right tabular-nums">{cells.rate}</td>
-													<td className="px-4 py-2.5 text-center">
+											<TableCell className="text-right tabular-nums">{cells.topTwo}</TableCell>
+											<TableCell className="text-right tabular-nums">{cells.responses}</TableCell>
+											<TableCell className="text-right tabular-nums">{cells.rate}</TableCell>
+											<TableCell className="text-center">
 														{cells.debrief ? (
 															<>
 																<Check className="mx-auto size-4 text-primary" aria-hidden />
@@ -147,14 +149,14 @@ export default async function EventsAdminPage({ searchParams }: { searchParams: 
 														) : (
 															"—"
 														)}
-													</td>
+											</TableCell>
 												</>
 											) : null}
-										</tr>
+									</TableRow>
 									))
 								)}
-							</tbody>
-						</table>
+						</TableBody>
+					</Table>
 					</CardContent>
 				</Card>
 			</section>

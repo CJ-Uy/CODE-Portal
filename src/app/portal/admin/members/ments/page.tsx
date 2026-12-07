@@ -2,7 +2,7 @@ import Link from "next/link";
 import { GitBranch } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { getRepositories } from "@/db";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 import { requireActor } from "@/server/auth/actor";
 import { can } from "@/server/auth/permissions";
 import { isFeatureEnabled } from "@/server/features";

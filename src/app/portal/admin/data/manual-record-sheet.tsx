@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 import {
 	Sheet,
 	SheetContent,
@@ -9,7 +9,7 @@ import {
 	SheetHeader,
 	SheetTitle,
 	SheetTrigger,
-} from "@/components/ui/sheet";
+} from "@/components/codeponents/sheet";
 import { RetentionForm } from "./retention/retention-form";
 import type { EventOption } from "./retention/event-picker";
 import type { MemberOption } from "./retention/member-checklist";
@@ -35,7 +35,7 @@ export function ManualRecordSheet({
 			</SheetTrigger>
 			<SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
 				<SheetHeader className="sticky top-0 z-20 border-b border-border bg-background px-5 py-4">
-					<SheetTitle className="font-heading text-2xl">Add manual record</SheetTitle>
+					<SheetTitle>Add manual record</SheetTitle>
 					<SheetDescription>
 						Add points, deductions, or a non-scan attendance note for one or more members.
 					</SheetDescription>

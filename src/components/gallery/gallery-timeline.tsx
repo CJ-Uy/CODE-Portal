@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, ImageOff, Play } from "lucide-react";
+import { Button } from "@/components/codeponents/button";
 import { formatDuration, galleryThumbUrl } from "@/lib/gallery/view";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,7 @@ export function GalleryTimeline<T extends GalleryTileItem>({
 	onTile,
 	badge,
 	stickyTop = "top-[var(--gallery-sticky-top,0px)]",
+	codeponents = false,
 }: {
 	groups: GalleryGroup<T>[];
 	/** Present while choosing photos: tiles become checkboxes. */
@@ -39,6 +41,8 @@ export function GalleryTimeline<T extends GalleryTileItem>({
 	/** A short label in a tile's corner (Recently deleted shows the days left). */
 	badge?: (item: T) => string;
 	stickyTop?: string;
+	/** Portal callers opt into the Codeponents button while public gallery keeps its original tile control. */
+	codeponents?: boolean;
 }) {
 	return (
 		<div className="grid gap-6">
@@ -48,13 +52,13 @@ export function GalleryTimeline<T extends GalleryTileItem>({
 						id={`day-${group.key}`}
 						className={cn("sticky z-10 -mx-1 flex flex-wrap items-baseline gap-x-3 bg-background/95 px-1 py-2.5 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80", stickyTop)}
 					>
-						<span className="font-heading text-xl leading-tight">{group.label}</span>
+						<span className="font-sans text-xl leading-tight">{group.label}</span>
 						<span className="font-sans text-sm text-muted-foreground">{group.detail ?? `${group.items.length} ${group.items.length === 1 ? "item" : "items"}`}</span>
 					</h2>
 					<ul className="grid grid-cols-3 gap-0.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
 						{group.items.map((item) => (
 							<li key={item.id} className="min-w-0">
-								<Tile item={item} selecting={selecting} selected={selected?.has(item.id) ?? false} badge={badge?.(item)} onClick={() => onTile(item)} />
+								<Tile item={item} selecting={selecting} selected={selected?.has(item.id) ?? false} badge={badge?.(item)} onClick={() => onTile(item)} codeponents={codeponents} />
 							</li>
 						))}
 					</ul>
@@ -64,21 +68,17 @@ export function GalleryTimeline<T extends GalleryTileItem>({
 	);
 }
 
-function Tile({ item, selecting, selected, badge, onClick }: { item: GalleryTileItem; selecting: boolean; selected: boolean; badge?: string; onClick(): void }) {
+function Tile({ item, selecting, selected, badge, onClick, codeponents }: { item: GalleryTileItem; selecting: boolean; selected: boolean; badge?: string; onClick(): void; codeponents: boolean }) {
 	const [failed, setFailed] = useState(false);
 	const src = galleryThumbUrl(item);
 	const label = item.caption || item.originalName || (item.kind === "video" ? "Video" : "Photo");
-	return (
-		<button
-			type="button"
-			onClick={onClick}
-			aria-pressed={selecting ? selected : undefined}
-			aria-label={selecting ? `${selected ? "Deselect" : "Select"} ${label}` : `Open ${label}`}
-			className={cn(
-				"group relative block aspect-square w-full overflow-hidden bg-muted outline-none transition-colors focus-visible:z-[1] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-				selected && "bg-secondary",
-			)}
-		>
+	const className = cn(
+		"group relative block aspect-square w-full overflow-hidden bg-muted outline-none transition-colors focus-visible:z-[1] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+		codeponents && "h-auto rounded-none p-0",
+		selected && "bg-secondary",
+	);
+	const content = (
+		<>
 			{src && !failed ? (
 				// eslint-disable-next-line @next/next/no-img-element -- served by the access-checked storage proxy, which already resizes
 				<img
@@ -117,6 +117,21 @@ function Tile({ item, selecting, selected, badge, onClick }: { item: GalleryTile
 					<Check className="size-3.5" strokeWidth={3} />
 				</span>
 			) : null}
+		</>
+	);
+	const buttonProps = {
+		type: "button" as const,
+		onClick,
+		"aria-pressed": selecting ? selected : undefined,
+		"aria-label": selecting ? `${selected ? "Deselect" : "Select"} ${label}` : `Open ${label}`,
+	};
+	return codeponents ? (
+		<Button {...buttonProps} variant="ghost" className={className}>
+			{content}
+		</Button>
+	) : (
+		<button {...buttonProps} className={className}>
+			{content}
 		</button>
 	);
 }

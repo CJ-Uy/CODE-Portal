@@ -1,31 +1,15 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { Lock } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import type { PreferenceRow } from "@/db/repositories/email-member";
-import { useToast } from "@/components/ui/toast";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/codeponents/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/codeponents/item";
+import { Switch } from "@/components/codeponents/switch";
+import { useToast } from "@/components/codeponents/toast";
 import { setOptOutAction } from "../actions";
-
-function Switch({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange?: (next: boolean) => void; label: string }) {
-	return (
-		<button
-			type="button"
-			role="switch"
-			aria-checked={checked}
-			aria-label={label}
-			disabled={disabled}
-			onClick={() => onChange?.(!checked)}
-			className={cn(
-				"relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed",
-				checked ? "bg-primary" : "bg-[#AAAFB5]",
-				disabled && "opacity-60",
-			)}
-		>
-			<span className={cn("inline-block size-5 rounded-full bg-white shadow transition-transform duration-200 motion-reduce:transition-none", checked ? "translate-x-5" : "translate-x-0.5")} />
-		</button>
-	);
-}
 
 export function PreferencesList({ rows }: { rows: PreferenceRow[] }) {
 	const toast = useToast();
@@ -48,44 +32,65 @@ export function PreferencesList({ rows }: { rows: PreferenceRow[] }) {
 			});
 		});
 
-	if (optimistic.length === 0) return <p className="text-sm text-muted-foreground">There are no email categories yet.</p>;
+	if (optimistic.length === 0) {
+		return (
+			<EmptyState className="rounded-2xl border border-dashed border-code-line/40">
+				<EmptyStateIcon><Mail aria-hidden="true" /></EmptyStateIcon>
+				<EmptyStateTitle>No email categories yet</EmptyStateTitle>
+				<EmptyStateDescription>There are no preferences to change right now.</EmptyStateDescription>
+			</EmptyState>
+		);
+	}
 
 	return (
-		<div className="grid gap-5">
+		<div className="grid min-w-0 gap-4">
 			{required.length > 0 ? (
-				<section className="grid gap-2">
-					<h2 className="font-sans text-sm font-semibold text-muted-foreground">Always sent</h2>
-					<ul className="grid divide-y divide-border rounded-xl border border-border bg-card">
+				<Card className="min-w-0 border border-code-line/25">
+					<CardHeader>
+						<CardTitle>Always sent</CardTitle>
+						<CardDescription>Official notices stay on while you are a member.</CardDescription>
+					</CardHeader>
+					<CardContent>
+					<ItemGroup className="gap-2">
 						{required.map((row) => (
-							<li key={row.id} className="flex min-w-0 items-center gap-4 px-4 py-3">
-								<div className="grid min-w-0 flex-1 gap-0.5">
-									<span className="flex min-w-0 items-center gap-1.5 font-medium">
-										<Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-										<span className="min-w-0 [overflow-wrap:anywhere]">{row.name}</span>
-									</span>
-									<span className="min-w-0 [overflow-wrap:anywhere] text-sm text-muted-foreground">{row.description || "Official notices for members."} Required while you are a member.</span>
-								</div>
-								<Switch checked disabled label={`${row.name} is required`} />
-							</li>
+							<Item key={row.id} variant="outline" className="min-h-16 gap-3 px-3 py-3">
+								<ItemContent className="gap-1">
+									<ItemTitle className="whitespace-normal [overflow-wrap:anywhere]">
+										<span className="inline-flex items-center gap-1.5"><Lock aria-hidden="true" className="size-3.5 text-code-muted" />{row.name}</span>
+									</ItemTitle>
+									<ItemDescription>{row.description || "Official notices for members."}</ItemDescription>
+								</ItemContent>
+								<ItemActions>
+									<Badge tone="neutral" appearance="minimal">Required</Badge>
+									<Switch checked disabled aria-label={`${row.name} is required`} />
+								</ItemActions>
+							</Item>
 						))}
-					</ul>
-				</section>
+					</ItemGroup>
+					</CardContent>
+				</Card>
 			) : null}
 			{optional.length > 0 ? (
-				<section className="grid gap-2">
-					<h2 className="font-sans text-sm font-semibold text-muted-foreground">Your choice</h2>
-					<ul className="grid divide-y divide-border rounded-xl border border-border bg-card">
+				<Card className="min-w-0 border border-code-line/25">
+					<CardHeader>
+						<CardTitle>Your choice</CardTitle>
+					</CardHeader>
+					<CardContent>
+					<ItemGroup className="gap-2">
 						{optional.map((row) => (
-							<li key={row.id} className="flex min-w-0 items-center gap-4 px-4 py-3">
-								<div className="grid min-w-0 flex-1 gap-0.5">
-									<span className="min-w-0 [overflow-wrap:anywhere] font-medium">{row.name}</span>
-									{row.description ? <span className="min-w-0 [overflow-wrap:anywhere] text-sm text-muted-foreground">{row.description}</span> : null}
-								</div>
-								<Switch checked={!row.optedOut} onChange={(on) => toggle(row, !on)} label={row.name} />
-							</li>
+							<Item key={row.id} variant="outline" className="min-h-16 gap-3 px-3 py-3">
+								<ItemContent className="gap-1">
+									<ItemTitle className="whitespace-normal [overflow-wrap:anywhere]">{row.name}</ItemTitle>
+									{row.description ? <ItemDescription>{row.description}</ItemDescription> : null}
+								</ItemContent>
+								<ItemActions>
+									<Switch checked={!row.optedOut} onCheckedChange={(on) => toggle(row, !on)} aria-label={row.name} />
+								</ItemActions>
+							</Item>
 						))}
-					</ul>
-				</section>
+					</ItemGroup>
+					</CardContent>
+				</Card>
 			) : null}
 		</div>
 	);

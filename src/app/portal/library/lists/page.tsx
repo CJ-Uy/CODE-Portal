@@ -5,8 +5,9 @@ import { Bookmark, Layers, ListPlus, Users } from "lucide-react";
 import { getRepositories } from "@/db";
 import type { LibraryListSummary } from "@/db/repositories/library-lists";
 import { LibraryHeader } from "@/components/library/library-header";
-import { EmptyState } from "@/components/portal/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/codeponents/badge";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/codeponents/item";
 import { getActor } from "@/server/auth/actor";
 import { isFeatureEnabled } from "@/server/features";
 import { NewListForm } from "./new-list-form";
@@ -16,15 +17,13 @@ export const dynamic = "force-dynamic";
 function ListRow({ list }: { list: LibraryListSummary }) {
 	return (
 		<li className="min-w-0">
-			<Link
-				href={`/portal/library/lists/${list.id}`}
-				className="flex min-w-0 items-start gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-			>
-				<span className="mt-1 size-4 shrink-0 rounded-full" style={{ backgroundColor: list.color }} aria-hidden />
-				<div className="grid min-w-0 flex-1 gap-1">
-					<p className="min-w-0 [overflow-wrap:anywhere] font-medium">{list.name}</p>
-					{list.description.trim() ? <p className="line-clamp-2 min-w-0 text-sm text-muted-foreground [overflow-wrap:anywhere]">{list.description}</p> : null}
-					<div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+			<Item asChild variant="outline" interactive className="items-start rounded-xl p-3 transition-colors hover:border-accent focus-visible:ring-ring">
+				<Link href={`/portal/library/lists/${list.id}`}>
+					<ItemMedia className="mt-1 size-4 rounded-full" style={{ backgroundColor: list.color }} aria-hidden />
+					<ItemContent className="gap-1">
+						<ItemTitle className="whitespace-normal [overflow-wrap:anywhere]">{list.name}</ItemTitle>
+						{list.description.trim() ? <ItemDescription className="line-clamp-2 text-sm [overflow-wrap:anywhere]">{list.description}</ItemDescription> : null}
+						<div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
 						<span>
 							{list.itemCount} {list.itemCount === 1 ? "item" : "items"}
 						</span>
@@ -32,8 +31,9 @@ function ListRow({ list }: { list: LibraryListSummary }) {
 						{list.takenDownAt ? <Badge variant="warn">Taken down</Badge> : list.shared && !list.pinned ? <Badge variant="secondary">Shared</Badge> : null}
 						{list.pinned && !list.takenDownAt ? <Badge variant="info">Collection</Badge> : null}
 					</div>
-				</div>
-			</Link>
+					</ItemContent>
+				</Link>
+			</Item>
 		</li>
 	);
 }
@@ -59,16 +59,21 @@ export default async function LibraryListsPage() {
 			</div>
 
 			<section aria-labelledby="my-lists-title" className="grid min-w-0 gap-3">
-				<h2 id="my-lists-title" className="flex items-center gap-2 font-heading text-xl">
+				<h2 id="my-lists-title" className="flex items-center gap-2 font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 					<Bookmark className="size-5 text-accent" aria-hidden />
 					My lists
 				</h2>
 				<NewListForm />
 				<ul className="grid gap-2 sm:grid-cols-2">
 					{!hasSaved ? (
-						<li className="min-w-0 rounded-xl border border-dashed border-border p-3">
-							<p className="font-medium">Saved</p>
-							<p className="text-sm text-muted-foreground">Nothing saved yet. Tap Save on any library item and it will be here.</p>
+						<li className="min-w-0">
+							<Item variant="outline" className="min-h-0 items-start border-dashed p-3">
+								<ItemMedia className="mt-0.5 size-4"><Bookmark className="size-4" aria-hidden /></ItemMedia>
+								<ItemContent>
+									<ItemTitle>Saved</ItemTitle>
+									<ItemDescription>Nothing saved yet. Tap Save on any library item and it will be here.</ItemDescription>
+								</ItemContent>
+							</Item>
 						</li>
 					) : null}
 					{owned.map((list) => (
@@ -78,12 +83,16 @@ export default async function LibraryListsPage() {
 			</section>
 
 			<section aria-labelledby="shared-lists-title" className="grid min-w-0 gap-3">
-				<h2 id="shared-lists-title" className="flex items-center gap-2 font-heading text-xl">
+				<h2 id="shared-lists-title" className="flex items-center gap-2 font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 					<Users className="size-5 text-accent" aria-hidden />
 					Shared with me
 				</h2>
 				{editable.length === 0 ? (
-					<EmptyState icon={ListPlus} title="No shared lists yet" description="When a member makes you an editor of their list, it shows up here." />
+					<EmptyState>
+						<EmptyStateIcon><ListPlus /></EmptyStateIcon>
+						<EmptyStateTitle>No shared lists yet</EmptyStateTitle>
+						<EmptyStateDescription>When a member makes you an editor of their list, it shows up here.</EmptyStateDescription>
+					</EmptyState>
 				) : (
 					<ul className="grid gap-2 sm:grid-cols-2">
 						{editable.map((list) => (
@@ -94,12 +103,16 @@ export default async function LibraryListsPage() {
 			</section>
 
 			<section aria-labelledby="collections-title" className="grid min-w-0 gap-3">
-				<h2 id="collections-title" className="flex items-center gap-2 font-heading text-xl">
+				<h2 id="collections-title" className="flex items-center gap-2 font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 					<Layers className="size-5 text-accent" aria-hidden />
 					Collections
 				</h2>
 				{collections.length === 0 ? (
-					<EmptyState icon={Layers} title="No collections yet" description="Library moderators pin shared lists here as collections." />
+					<EmptyState>
+						<EmptyStateIcon><Layers /></EmptyStateIcon>
+						<EmptyStateTitle>No collections yet</EmptyStateTitle>
+						<EmptyStateDescription>Library moderators pin shared lists here as collections.</EmptyStateDescription>
+					</EmptyState>
 				) : (
 					<ul className="grid gap-2 sm:grid-cols-2">
 						{collections.map((list) => (

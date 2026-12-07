@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/codeponents/badge";
 import { attendanceStatus, minutesLate } from "@/lib/attendance-status";
 
 export function AttendanceStatusCell({
@@ -13,7 +13,7 @@ export function AttendanceStatusCell({
 	if (!scannedAt) return <span className="text-xs text-muted-foreground">Absent</span>;
 	if (attendanceStatus(scannedAt, startsAt, graceMinutes) === "on_time") return null;
 	return (
-		<Badge variant="warn" className="tabular-nums">
+		<Badge variant="warn" dot className="tabular-nums">
 			+{minutesLate(scannedAt, startsAt, graceMinutes)} min
 		</Badge>
 	);

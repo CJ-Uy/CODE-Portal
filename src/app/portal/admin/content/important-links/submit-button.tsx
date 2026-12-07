@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useFormStatus } from "react-dom";
-import { Button, type ButtonProps } from "@/components/ui/button";
+import { Button, type ButtonProps } from "@/components/codeponents/button";
 
 /** A form's submit button that disables itself and swaps its icon for a spinner while the action runs. */
 export function SubmitButton({ icon, children, disabled, ...props }: ButtonProps & { icon?: React.ReactNode }) {

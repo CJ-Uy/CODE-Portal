@@ -3,8 +3,8 @@ import { Heart, ImageOff, Search, Tag } from "lucide-react";
 import type { GallerySort } from "@/db/repositories/gallery";
 import { FolderCards } from "@/components/gallery/folder-cards";
 import { GalleryBrowser } from "@/components/gallery/gallery-browser";
-import { EmptyState } from "@/components/portal/empty-state";
-import { Input } from "@/components/ui/input";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Input } from "@/components/codeponents/input";
 import { countLabel } from "@/lib/gallery/view";
 import { cn } from "@/lib/utils";
 import { loadGalleryContext } from "../load";
@@ -59,11 +59,13 @@ export default async function PhotosPage({ searchParams }: { searchParams: Promi
 			grouping={sort === "recent" ? "day" : "none"}
 			empty={
 				view.albums.length ? null : (
-					<EmptyState
-						icon={searching ? Search : sort === "loved" ? Heart : sort === "tagged" ? Tag : ImageOff}
-						title={searching ? "Nothing matches" : EMPTY[sort].title}
-						description={searching ? "Try a name, an event or a word from a caption." : EMPTY[sort].description}
-					/>
+					<EmptyState className="gap-3">
+						<EmptyStateIcon className="size-12 rounded-full bg-code-accent-soft text-code-accent [&_svg]:size-6">
+							{searching ? <Search /> : sort === "loved" ? <Heart /> : sort === "tagged" ? <Tag /> : <ImageOff />}
+						</EmptyStateIcon>
+						<EmptyStateTitle>{searching ? "Nothing matches" : EMPTY[sort].title}</EmptyStateTitle>
+						<EmptyStateDescription>{searching ? "Try a name, an event or a word from a caption." : EMPTY[sort].description}</EmptyStateDescription>
+					</EmptyState>
 				)
 			}
 		>
@@ -73,29 +75,29 @@ export default async function PhotosPage({ searchParams }: { searchParams: Promi
 					<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
 					<Input name="q" type="search" defaultValue={q} placeholder="Search people, events, captions or albums" aria-label="Search the gallery" className="h-11 pl-9 text-base sm:text-sm" />
 				</form>
-				<nav aria-label="Order" className="flex flex-wrap gap-2">
+				<nav aria-label="Order" className="flex min-w-0 flex-wrap border-b border-code-line/35">
 					{SORTS.map((option) => (
 						<Link
 							key={option.sort}
 							href={href(option.sort)}
 							aria-current={option.sort === sort ? "page" : undefined}
 							className={cn(
-								"inline-flex h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-								option.sort === sort ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-secondary",
+								"inline-flex min-h-10 items-center rounded-none border-b-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-code-ring/60",
+								option.sort === sort ? "border-code-accent text-code-ink" : "border-transparent text-code-muted hover:text-code-ink",
 							)}
 						>
 							{option.label}
 						</Link>
 					))}
 					{params.person ? (
-						<Link href={href(sort, false)} className="inline-flex h-9 items-center rounded-full px-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+						<Link href={href(sort, false)} className="ml-auto inline-flex min-h-10 items-center rounded-none border-b-2 border-transparent px-3 py-2 text-sm text-code-muted underline-offset-4 hover:text-code-ink hover:underline">
 							Everyone
 						</Link>
 					) : null}
 				</nav>
 				{view.albums.length ? (
 					<section aria-label="Albums" className="grid gap-3">
-						<h2 className="font-heading text-xl">Albums</h2>
+						<h2 className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">Albums</h2>
 						<FolderCards folders={view.albums} hrefFor={(id) => `/portal/gallery/${id}`} layout="strip" showDate />
 					</section>
 				) : null}

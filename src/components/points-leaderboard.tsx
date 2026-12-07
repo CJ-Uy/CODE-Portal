@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { ArrowUp, Crown, Sparkles, Trophy } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/portal/empty-state";
-import { MemberAvatar } from "@/components/portal/member-avatar";
+import { Avatar, AvatarFallback } from "@/components/codeponents/avatar";
+import { Card, CardContent } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@/components/codeponents/item";
 import type { LeaderboardRow } from "@/db/repositories/retention";
 import { formatPoints } from "@/lib/points";
 import { competitionRanks, shownThroughRank } from "@/lib/leaderboard";
@@ -12,6 +13,16 @@ import { cn } from "@/lib/utils";
 function initialsFrom(name: string): string {
 	const parts = name.trim().split(/\s+/).slice(0, 2);
 	return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "M";
+}
+
+function PointsAvatar({ initials, className }: { initials: string; className?: string }) {
+	return (
+		<Avatar className={cn("bg-code-accent-soft text-code-accent", className)}>
+			<AvatarFallback delayMs={0} className="bg-transparent font-semibold text-inherit">
+				{initials}
+			</AvatarFallback>
+		</Avatar>
+	);
 }
 
 const fullNameOf = (row: LeaderboardRow) => row.fullName ?? row.name ?? "Member";
@@ -33,16 +44,16 @@ function RankZero() {
 			<Sparkles className="absolute top-2 right-3 size-4 animate-pulse text-amber-500" aria-hidden />
 			<Sparkles className="absolute bottom-2 left-1/2 size-3 animate-pulse text-amber-400 [animation-delay:700ms]" aria-hidden />
 			<div className="flex items-center gap-3">
-				<span className="w-8 text-center font-heading text-2xl">0</span>
+				<span className="w-8 text-center font-sans text-2xl">0</span>
 				<span className="relative">
 					<Crown className="absolute -top-3.5 left-1/2 size-4 -translate-x-1/2 -rotate-12 text-amber-500" aria-hidden />
-					<MemberAvatar initials="CU" className="size-10 bg-amber-500 text-white ring-2 ring-amber-300" />
+					<PointsAvatar initials="CU" className="size-10 bg-amber-500 text-white ring-2 ring-amber-300" />
 				</span>
 				<div className="min-w-0 flex-1">
 					<p className="truncate font-semibold">Charles Joshua T. Uy</p>
 					<p className="text-xs opacity-80">Built the Portal. Currently running for S7.5</p>
 				</div>
-				<span className="font-heading text-3xl leading-none" aria-label="infinite points">
+				<span className="font-sans text-3xl leading-none" aria-label="infinite points">
 					∞
 				</span>
 			</div>
@@ -67,7 +78,7 @@ function PodiumSpot({
 		<div className={cn("flex min-w-0 flex-col items-center gap-1.5 text-center", place === 1 ? "order-2" : place === 2 ? "order-1" : "order-3")}>
 			<span className="relative">
 				{place === 1 ? <Crown className="absolute -top-4 left-1/2 size-5 -translate-x-1/2 text-amber-500" aria-hidden /> : null}
-				<MemberAvatar
+				<PointsAvatar
 					initials={initialsFrom(fullNameOf(row))}
 					className={cn(
 						place === 1 ? "size-16 text-lg ring-4 ring-amber-400" : "size-12 ring-2",
@@ -88,10 +99,10 @@ function PodiumSpot({
 					</p>
 				) : null}
 			</div>
-			<p className="font-heading text-lg tabular-nums leading-none">{formatPoints(row.totalPoints)}</p>
+			<p className="font-sans text-lg tabular-nums leading-none">{formatPoints(row.totalPoints)}</p>
 			<div
 				className={cn(
-					"grid w-full place-items-start justify-center rounded-t-lg pt-2 font-heading text-xl",
+					"grid w-full place-items-start justify-center rounded-t-lg pt-2 font-sans text-xl",
 					place === 1 ? "h-20 bg-accent text-accent-foreground" : place === 2 ? "h-14 bg-accent/60 text-accent-foreground" : "h-10 bg-accent/35",
 				)}
 			>
@@ -104,7 +115,7 @@ function PodiumSpot({
 function Stat({ label, value }: { label: string; value: string }) {
 	return (
 		<div className="min-w-0 bg-card px-3 py-2 text-center">
-			<p className="font-heading text-xl tabular-nums">{value}</p>
+			<p className="font-sans text-xl tabular-nums">{value}</p>
 			<p className="truncate text-[11px] text-muted-foreground">{label}</p>
 		</div>
 	);
@@ -115,7 +126,11 @@ export function PointsLeaderboard({ rows, meId }: { rows: LeaderboardRow[]; meId
 		return (
 			<div className="grid gap-4">
 				<RankZero />
-				<EmptyState icon={Trophy} title="No points yet this semester" description="Attend events to climb the leaderboard." />
+				<EmptyState className="rounded-2xl border border-dashed border-code-line/40">
+					<EmptyStateIcon><Trophy aria-hidden="true" /></EmptyStateIcon>
+					<EmptyStateTitle>No points yet this semester</EmptyStateTitle>
+					<EmptyStateDescription>Attend events to climb the leaderboard.</EmptyStateDescription>
+				</EmptyState>
 			</div>
 		);
 	}
@@ -145,7 +160,7 @@ export function PointsLeaderboard({ rows, meId }: { rows: LeaderboardRow[]; meId
 			<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
 				<div>
 					<p className="text-xs text-muted-foreground">Your rank</p>
-					<p className="font-heading text-4xl tabular-nums leading-none">
+					<p className="font-sans text-4xl tabular-nums leading-none">
 						#{myRank}
 						<span className="ml-1 text-base text-muted-foreground">of {rows.length}</span>
 					</p>
@@ -216,28 +231,25 @@ export function PointsLeaderboard({ rows, meId }: { rows: LeaderboardRow[]; meId
 								const sub = subName(row);
 								const isMe = row.memberId === meId;
 								return (
-									<li key={row.memberId}>
-										<div className={cn("flex min-w-0 items-center gap-3 px-4 py-3", isMe && "bg-secondary/50")}>
-											<span className="w-7 shrink-0 text-center font-heading text-lg tabular-nums text-muted-foreground">
-												{ranks[index]}
-											</span>
-											<MemberAvatar initials={initialsFrom(fullNameOf(row))} className={cn("size-8 text-xs", isMe && "ring-2 ring-accent")} />
-											<div className="grid min-w-0 flex-1 gap-1">
-												<span className="min-w-0 truncate text-sm font-medium">
-													{name}
-													{sub ? <span className="ml-2 text-xs font-normal text-muted-foreground">{sub}</span> : null}
-													{isMe ? <span className="ml-2 text-xs text-accent">You</span> : null}
-												</span>
-												<span className="h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-													<span
-														className="block h-full rounded-full bg-accent/60"
-														style={{ width: `${Math.max(2, (row.totalPoints / leader) * 100)}%` }}
-													/>
-												</span>
+										<li key={row.memberId}>
+									<Item className={cn("min-h-16 px-3 py-3", isMe && "bg-code-accent-soft/45")} size="sm">
+										<ItemMedia className="size-7 font-sans text-lg tabular-nums text-code-muted">{ranks[index]}</ItemMedia>
+										<ItemMedia variant="avatar" className="size-8 bg-transparent p-0">
+											<PointsAvatar initials={initialsFrom(fullNameOf(row))} className={cn("size-8 text-xs", isMe && "ring-2 ring-code-accent")} />
+										</ItemMedia>
+										<ItemContent className="gap-1">
+											<ItemTitle className="whitespace-normal text-sm [overflow-wrap:anywhere]">
+												{name}
+												{sub ? <span className="ml-2 text-xs font-normal text-code-muted">{sub}</span> : null}
+												{isMe ? <span className="ml-2 text-xs text-code-accent">You</span> : null}
+											</ItemTitle>
+											<div className="h-1 overflow-hidden rounded-full bg-code-quiet" aria-hidden>
+												<div className="block h-full rounded-full bg-code-accent/60" style={{ width: `${Math.max(2, (row.totalPoints / leader) * 100)}%` }} />
 											</div>
-											<span className="shrink-0 font-heading text-lg tabular-nums">{formatPoints(row.totalPoints)}</span>
-										</div>
-									</li>
+										</ItemContent>
+										<ItemActions className="font-sans text-lg tabular-nums text-code-ink">{formatPoints(row.totalPoints)}</ItemActions>
+									</Item>
+										</li>
 								);
 							})}
 						</ol>

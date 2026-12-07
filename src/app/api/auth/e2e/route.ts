@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { crsEvents, memberRoles, members, roles, seedEventTypes, sessions, terms } from "@/db/schema";
+import { getAppConfig } from "@/server/env";
 
 const SEEDED = {
 	"admin@example.com": { id: "mem_demo_admin", name: "Demo Admin", role: "super" },
@@ -8,7 +9,7 @@ const SEEDED = {
 } as const;
 
 export async function POST(request: Request): Promise<Response> {
-	if (process.env.APP_ENV !== "local" || process.env.E2E_AUTH_BYPASS !== "1") {
+	if (process.env.NODE_ENV !== "development" || getAppConfig().APP_ENV !== "local") {
 		return new Response("Not found", { status: 404 });
 	}
 

@@ -73,9 +73,9 @@ export const LibraryBlockView = memo(function LibraryBlockView({ block, embeds }
 		case "heading": {
 			const text = <InlineText text={block.props.text} />;
 			return block.props.level === 2 ? (
-				<h2 className={cn(PROSE, "pt-3 text-2xl font-semibold tracking-tight")}>{text}</h2>
+				<h2 className={cn(PROSE, "pt-3 text-2xl font-semibold tracking-normal")}>{text}</h2>
 			) : (
-				<h3 className={cn(PROSE, "pt-1 text-lg font-semibold tracking-tight")}>{text}</h3>
+				<h3 className={cn(PROSE, "pt-1 text-lg font-semibold tracking-normal")}>{text}</h3>
 			);
 		}
 		case "text":
@@ -117,7 +117,7 @@ export const LibraryBlockView = memo(function LibraryBlockView({ block, embeds }
 				<div role="note" className={cn("flex min-w-0 gap-3 rounded-xl border p-4", tip ? "border-accent bg-accent/10" : "border-border bg-secondary")}>
 					<Icon className="mt-1 size-4 shrink-0" aria-hidden />
 					<div className="min-w-0 flex-1 space-y-2">
-						<div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tip ? "Tip" : "Note"}</div>
+						<div className="text-sm font-semibold text-muted-foreground">{tip ? "Tip" : "Note"}</div>
 						<Paragraphs text={block.props.text} />
 					</div>
 				</div>

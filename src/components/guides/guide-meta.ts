@@ -1,5 +1,5 @@
 import { Award, CalendarCheck, CalendarPlus, ChartColumn, ClipboardList, MessageSquareText, QrCode, ScanLine, Send, Smartphone, type LucideIcon } from "lucide-react";
-import type { BadgeProps } from "@/components/ui/badge";
+import type { BadgeProps } from "@/components/codeponents/badge";
 import type { GuideAudience, GuideIcon } from "@/lib/guides/content";
 
 export const GUIDE_ICONS: Record<GuideIcon, LucideIcon> = {
@@ -15,8 +15,8 @@ export const GUIDE_ICONS: Record<GuideIcon, LucideIcon> = {
 	smartphone: Smartphone,
 };
 
-export const AUDIENCE_BADGE: Record<GuideAudience, BadgeProps["variant"]> = {
-	member: "secondary",
+export const AUDIENCE_TONE: Record<GuideAudience, NonNullable<BadgeProps["tone"]>> = {
+	member: "neutral",
 	organizer: "info",
-	admin: "warn",
+	admin: "warning",
 };

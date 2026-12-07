@@ -2,9 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowUpRight, Plus, Search } from "lucide-react";
 import { AdminIntro } from "@/components/portal/admin-intro";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Field, FieldLabel } from "@/components/codeponents/field";
 import { getRepositories } from "@/db";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/codeponents/input";
 import { htmlBodyOf } from "@/lib/email/html";
 import { SAMPLE_MERGE_VALUES } from "@/lib/email/merge";
 import { renderEmail, valueResolver } from "@/lib/email/render";
@@ -33,9 +36,12 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
 		<div className="grid gap-6">
 			<AdminIntro title="Email templates" whoFor="Start with a CODE design or reuse one of your saved templates" effect="Every starter opens as editable content. Customize the details and audience before sending" />
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<form className="relative w-full sm:w-64">
+				<form className="w-full sm:w-64">
+					<Field className="relative">
+					<FieldLabel htmlFor="email-template-search" className="sr-only">Search templates</FieldLabel>
 					<Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden />
-					<Input type="search" name="q" defaultValue={q} placeholder="Search templates" className="pl-8" aria-label="Search templates" />
+					<Input id="email-template-search" type="search" name="q" defaultValue={q} placeholder="Search templates" className="pl-8" />
+					</Field>
 				</form>
 				<Button asChild variant="outline"><Link href="/portal/admin/email/templates/new"><Plus />New template</Link></Button>
 			</div>
@@ -52,7 +58,8 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
 						footer: { categoryName: t.categoryName ?? "CODE", required: true, archiveUrl: null, preferencesUrl: "#", unsubscribeUrl: null },
 					});
 					return (
-						<li key={`${t.builtIn ? "starter" : "saved"}:${t.id}`} className="grid min-w-0 content-start overflow-hidden rounded-xl border border-border bg-card">
+						<li key={`${t.builtIn ? "starter" : "saved"}:${t.id}`}>
+							<Card className="min-w-0 gap-0 overflow-hidden p-0">
 								<div className="pointer-events-none relative h-44 overflow-hidden bg-[#F5F5F6]" inert>
 									{framed ? (
 										<iframe title={`${t.name} preview`} sandbox="" srcDoc={html} tabIndex={-1} className="absolute left-1/2 top-0 h-[44rem] w-[600px] origin-top -translate-x-1/2 scale-[0.5] border-0 bg-white" />
@@ -60,16 +67,17 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
 										<div className="absolute left-1/2 top-3 w-[600px] origin-top -translate-x-1/2 scale-[0.5]" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
 									)}
 								</div>
-								<div className="grid gap-2 border-t border-border p-4">
-									<h2 className="font-heading text-xl">{t.name}</h2>
+								<CardContent className="grid gap-2 border-t border-border p-4">
+									<h2 className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">{t.name}</h2>
 									<p className="text-sm text-muted-foreground">{t.meta}</p>
 									<div className="mt-1 flex flex-wrap items-center justify-between gap-2"><Button asChild size="sm"><Link href={t.useHref}>Use template<ArrowUpRight /></Link></Button><Link href={t.href} className="rounded-sm text-sm text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{t.builtIn ? "Customize & save" : "Edit template"}</Link></div>
-								</div>
+								</CardContent>
+							</Card>
 						</li>
 					);
 				})}
 			</ul>
-			{items.length === 0 ? <p className="text-sm text-muted-foreground">No templates match &quot;{q}&quot;. <Link href="/portal/admin/email/templates" className="text-accent underline">Clear search</Link></p> : null}
+			{items.length === 0 ? <EmptyState className="rounded-xl border border-dashed"><EmptyStateIcon><Search /></EmptyStateIcon><EmptyStateTitle>No matching templates</EmptyStateTitle><EmptyStateDescription>No templates match &quot;{q}&quot;. <Link href="/portal/admin/email/templates" className="text-accent underline">Clear search</Link></EmptyStateDescription></EmptyState> : null}
 		</div>
 	);
 }

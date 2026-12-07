@@ -1,18 +1,25 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Flag } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/codeponents/button";
+import { DialogTitle } from "@/components/codeponents/dialog";
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/codeponents/field";
+import { RadioGroup, RadioGroupItem } from "@/components/codeponents/radio-group";
+import { Textarea } from "@/components/codeponents/textarea";
+import { useToast } from "@/components/codeponents/toast";
 import { actionErrorMessage } from "@/app/portal/library/editor-input";
 import { reportAction } from "@/app/portal/library/item-actions";
 import { REPORT_REASONS, REPORT_REASON_OPTIONS, type ReportReason } from "@/lib/library/taxonomy";
+import { cn } from "@/lib/utils";
 import { Modal } from "./modal";
 
 /** Tells the library moderators about an item (or a shared list). A reason from a fixed list, plus optional words. */
 export function ReportButton({ itemId, listId }: { itemId?: string; listId?: string }) {
 	const toast = useToast();
+	const titleId = useId();
+	const detailsId = useId();
+	const reasonId = useId();
 	const [open, setOpen] = useState(false);
 	const [reason, setReason] = useState<ReportReason | null>(null);
 	const [details, setDetails] = useState("");
@@ -40,31 +47,33 @@ export function ReportButton({ itemId, listId }: { itemId?: string; listId?: str
 				<Flag aria-hidden />
 				Report
 			</Button>
-			<Modal open={open} onOpenChange={setOpen} locked={pending} labelledBy="report-title">
+			<Modal open={open} onOpenChange={setOpen} locked={pending} labelledBy={titleId}>
 				<div className="grid gap-4 p-5">
-					<h2 id="report-title" className="font-heading text-2xl">
+					<DialogTitle id={titleId}>
 						Report this {listId ? "list" : "item"}
-					</h2>
-					<fieldset className="grid gap-2">
-						<legend className="mb-1 text-sm font-medium">What is wrong?</legend>
-						{REPORT_REASONS.map((value) => (
-							<label
-								key={value}
-								className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-secondary/50"
-							>
-								<input type="radio" name="report-reason" checked={reason === value} disabled={pending} onChange={() => setReason(value)} className="shrink-0 accent-[#06192F]" />
-								{REPORT_REASON_OPTIONS[value]}
-							</label>
-						))}
-					</fieldset>
-					<label className="grid gap-1 text-sm font-medium">
-						Details (optional)
-						<Textarea value={details} onChange={(event) => setDetails(event.target.value)} maxLength={1000} rows={3} disabled={pending} className="font-normal" />
-					</label>
+					</DialogTitle>
+					<FieldSet className="gap-2">
+						<FieldLegend>What is wrong?</FieldLegend>
+						<RadioGroup value={reason ?? ""} onValueChange={(value) => setReason(value as ReportReason)} disabled={pending} className="gap-2">
+							{REPORT_REASONS.map((value) => (
+								<div
+									key={value}
+									className={cn("flex min-h-11 items-center gap-3 rounded-lg border border-border p-3 text-sm", reason === value && "border-primary bg-secondary/50")}
+								>
+									<RadioGroupItem id={`${reasonId}-${value}`} value={value} />
+									<FieldLabel htmlFor={`${reasonId}-${value}`} className="cursor-pointer font-normal">{REPORT_REASON_OPTIONS[value]}</FieldLabel>
+								</div>
+							))}
+						</RadioGroup>
+					</FieldSet>
+					<Field className="gap-1">
+						<FieldLabel htmlFor={detailsId}>Details (optional)</FieldLabel>
+						<Textarea id={detailsId} value={details} onChange={(event) => setDetails(event.target.value)} maxLength={1000} rows={3} disabled={pending} />
+					</Field>
 					{error ? (
-						<p role="alert" className="text-sm text-destructive [overflow-wrap:anywhere]">
+						<FieldError role="alert" className="[overflow-wrap:anywhere]">
 							{error}
-						</p>
+						</FieldError>
 					) : null}
 					<div className="flex flex-wrap justify-end gap-2">
 						<Button type="button" variant="outline" disabled={pending} onClick={() => setOpen(false)}>

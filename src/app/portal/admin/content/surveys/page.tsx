@@ -3,10 +3,12 @@ import { loadEventList } from "@/app/portal/calendar/load-events";
 import { AdminIntro } from "@/components/portal/admin-intro";
 import { notFound, redirect } from "next/navigation";
 import { signInPath } from "@/server/auth/sign-in";
-import { ChevronRight, ListChecks } from "lucide-react";
+import { ChevronRight, ClipboardList, ListChecks } from "lucide-react";
 import { getRepositories } from "@/db";
 import { FormStatusBadge } from "@/components/feedback/results";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/codeponents/item";
 import type { EventFeedbackRow } from "@/db/types";
 import { formatUtc8DateTime, toLocalDate } from "@/lib/date-slots";
 import { formatEstimate } from "@/lib/feedback/editor-input";
@@ -88,7 +90,7 @@ export default async function AdminSurveysPage() {
 				</div>
 
 				<section aria-labelledby="new-form" className="grid min-w-0 gap-4 rounded-xl border border-border/60 bg-card p-5">
-					<h2 id="new-form" className="text-xl font-semibold text-primary">
+					<h2 id="new-form" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 						New form
 					</h2>
 					<NewForm
@@ -101,11 +103,13 @@ export default async function AdminSurveysPage() {
 				</section>
 
 				<section aria-labelledby="existing-surveys" className="grid gap-4">
-					<h2 id="existing-surveys" className="text-xl font-semibold text-primary">Existing forms</h2>
+					<h2 id="existing-surveys" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">Existing forms</h2>
 					{surveys.length === 0 ? (
-						<p className="rounded-xl border border-border/60 bg-card px-4 py-5 text-sm text-muted-foreground">
-							No forms yet. Start one above, or tick Attach a feedback form when you create an event.
-						</p>
+						<EmptyState className="min-h-40 rounded-xl border border-dashed">
+							<EmptyStateIcon><ClipboardList /></EmptyStateIcon>
+							<EmptyStateTitle>No forms yet</EmptyStateTitle>
+							<EmptyStateDescription>Start one above, or attach a feedback form when you create an event.</EmptyStateDescription>
+						</EmptyState>
 					) : null}
 					{/* Grouped by what needs doing: drafts wait to be sent, open forms are collecting, closed ones are for reading. */}
 					{FORM_GROUPS.map(({ status: groupStatus, heading }) => {
@@ -113,30 +117,27 @@ export default async function AdminSurveysPage() {
 						if (group.length === 0) return null;
 						return (
 							<div key={groupStatus} className="grid min-w-0 gap-2">
-								<h3 className="text-sm font-semibold text-muted-foreground">
+								<h3 className="font-heading text-lg font-normal leading-snug text-code-muted tracking-normal">
 									{heading} <span className="tabular-nums">({group.length})</span>
 								</h3>
-								<div className="divide-y divide-border/50 rounded-xl border border-border/60 bg-card">
+				<ItemGroup>
 									{group.map((survey) => {
 										const status = groupStatus;
 										const responses = survey.eventId ? (eventFeedback.get(survey.eventId)?.responses ?? 0) : generalResponses.get(survey.id);
 										return (
-											<Link
-												key={survey.id}
-												href={`/portal/admin/content/surveys/${survey.id}`}
-												className="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-4 text-sm first:rounded-t-xl last:rounded-b-xl hover:bg-secondary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-4"
-											>
-												<span className="grid min-w-0 gap-1">
-													<span className="min-w-0 font-medium [overflow-wrap:anywhere]">{survey.title}</span>
-													<span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
+							<Item key={survey.id} asChild variant="outline" className="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-4 text-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-4">
+								<Link href={`/portal/admin/content/surveys/${survey.id}`}>
+									<ItemContent className="gap-1">
+										<ItemTitle className="min-w-0 overflow-visible text-clip whitespace-normal [overflow-wrap:anywhere]">{survey.title}</ItemTitle>
+										<ItemDescription className="min-w-0 [overflow-wrap:anywhere]">
 														{survey.eventId ? (eventTitles.get(survey.eventId) ?? "Event no longer listed") : "General form"}
-													</span>
-												</span>
+										</ItemDescription>
+									</ItemContent>
 												<ChevronRight
 													aria-hidden="true"
 													className="col-start-2 row-span-2 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:col-start-3 sm:row-span-1"
 												/>
-												<span className="col-start-1 row-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground sm:col-start-2 sm:row-start-1">
+								<ItemActions className="col-start-1 row-start-2 ml-0 flex-wrap text-muted-foreground sm:col-start-2 sm:row-start-1">
 													<FormStatusBadge status={status} />
 													{status === "draft" ? null : (
 														<>
@@ -150,11 +151,12 @@ export default async function AdminSurveysPage() {
 															) : null}
 														</>
 													)}
-												</span>
-											</Link>
+								</ItemActions>
+								</Link>
+							</Item>
 										);
 									})}
-								</div>
+				</ItemGroup>
 							</div>
 						);
 					})}

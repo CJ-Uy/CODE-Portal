@@ -45,7 +45,7 @@ export function ArticleFeedback({ slug }: { slug: string }) {
 
 	return (
 		<form onSubmit={submit} className="grid gap-3 rounded-2xl border border-border p-6">
-			<p className="font-heading text-lg">Was this helpful?</p>
+			<p className="font-sans text-lg">Was this helpful?</p>
 			<div className="flex gap-1">
 				{[1, 2, 3, 4, 5].map((value) => (
 					<button

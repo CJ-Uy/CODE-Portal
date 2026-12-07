@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Bookmark, Pencil, Plus } from "lucide-react";
-import { EmptyState } from "@/components/portal/empty-state";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
+import { EmptyState, EmptyStateAction, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { PageHeader } from "@/components/portal/page-header";
 import { getRepositories } from "@/db";
 import type { ImportantLink } from "@/db/repositories/important-links";
 import { linkHost, linkKindOf } from "@/lib/link-kinds";
@@ -42,37 +43,26 @@ export default async function ImportantLinksPage() {
 
 	return (
 		<div className="grid min-w-0 gap-8">
-			<header className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-border/60 pb-5">
-				<div className="min-w-0">
-					<h1 className="text-3xl font-semibold text-primary sm:text-4xl">Important links</h1>
-					<p className="mt-2 max-w-3xl text-pretty text-base leading-6 text-muted-foreground">CODE&apos;s shared sheets, folders and forms, kept current by the admins.</p>
-				</div>
-				{canEdit && sections.length > 0 ? (
+			<PageHeader
+				title="Important links"
+				description="CODE&apos;s shared sheets, folders and forms, kept current by the admins."
+				actions={canEdit && sections.length > 0 ? (
 					<Button asChild variant="outline" className="min-h-10">
 						<Link href={EDITOR_PATH}>
 							<Pencil aria-hidden />
 							Edit links
 						</Link>
 					</Button>
-				) : null}
-			</header>
+				) : undefined}
+			/>
 
 			{sections.length === 0 ? (
-				<EmptyState
-					icon={Bookmark}
-					title="No important links yet"
-					description={canEdit ? "Add the masterfile, shared folders and forms, grouped into categories." : "The admins will post shared sheets, folders and forms here."}
-					action={
-						canEdit ? (
-							<Button asChild>
-								<Link href={EDITOR_PATH}>
-									<Plus aria-hidden />
-									Add the first link
-								</Link>
-							</Button>
-						) : null
-					}
-				/>
+				<EmptyState className="gap-3">
+					<EmptyStateIcon className="size-12 rounded-full bg-code-accent-soft text-code-accent [&_svg]:size-6"><Bookmark /></EmptyStateIcon>
+					<EmptyStateTitle>No important links yet</EmptyStateTitle>
+					<EmptyStateDescription>{canEdit ? "Add the masterfile, shared folders and forms, grouped into categories." : "The admins will post shared sheets, folders and forms here."}</EmptyStateDescription>
+					{canEdit ? <EmptyStateAction><Button asChild><Link href={EDITOR_PATH}><Plus aria-hidden />Add the first link</Link></Button></EmptyStateAction> : null}
+				</EmptyState>
 			) : (
 				<DirectoryView sections={sections} />
 			)}

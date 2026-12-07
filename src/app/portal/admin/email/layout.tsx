@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { ToastProvider } from "@/components/ui/toast";
+import { ToastProvider } from "@/components/codeponents/toast";
 import { requireActor } from "@/server/auth/actor";
 import { can } from "@/server/auth/permissions";
 import { isFeatureEnabled } from "@/server/features";

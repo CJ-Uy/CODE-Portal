@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { LayoutTemplate, Search, SearchX } from "lucide-react";
+import { LayoutTemplate, SearchX } from "lucide-react";
 import { EmailPreview } from "@/components/email/email-preview";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/codeponents/button";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/codeponents/item";
+import { ListToolbar } from "@/components/codeponents/list-toolbar";
 import { SAMPLE_MERGE_VALUES } from "@/lib/email/merge";
 import { renderEmail, valueResolver, type FooterInput } from "@/lib/email/render";
 import { searchTemplates, type PickerTemplate } from "@/lib/email/template-search";
-import { cn } from "@/lib/utils";
 
 /**
  * A searchable list beside a live preview, replacing a wall of name chips where same-named starters and
@@ -44,17 +45,11 @@ export function TemplatePicker({ templates, baseUrl, footer, onPick }: { templat
 					<LayoutTemplate className="size-4 text-muted-foreground" aria-hidden />
 					Start from a template
 				</h2>
-				<div role="search" className="relative min-w-0 flex-[1_1_14rem] sm:max-w-xs">
-					<Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-					<Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search templates" aria-label="Search templates" className="h-9 pl-8" />
-				</div>
+				<ListToolbar aria-label="Search email templates" className="min-w-0 flex-[1_1_14rem] sm:max-w-xs" search={{ value: q, onValueChange: setQ, label: "Search email templates", placeholder: "Search templates" }} />
 			</div>
 
 			{shown.length === 0 ? (
-				<p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-					<SearchX className="size-4" aria-hidden />
-					No templates match “{q}”.
-				</p>
+				<EmptyState className="min-h-36 rounded-lg border border-dashed"><EmptyStateIcon><SearchX /></EmptyStateIcon><EmptyStateTitle>No matching templates</EmptyStateTitle><EmptyStateDescription>No templates match “{q}”.</EmptyStateDescription></EmptyState>
 			) : (
 				<div className="grid min-w-0 gap-3 @2xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
 					<div className="grid max-h-56 min-w-0 content-start gap-3 overflow-y-auto overscroll-contain @2xl:max-h-[30rem]">
@@ -64,19 +59,16 @@ export function TemplatePicker({ templates, baseUrl, footer, onPick }: { templat
 								{group.items.map((t) => {
 									const active = t.id === selected?.id;
 									return (
-										<button
+										<Item
 											key={t.id}
-											type="button"
+											variant={active ? "muted" : "default"}
+											size="sm"
+											className="rounded-md"
 											aria-pressed={active}
 											onClick={() => setSelectedId(t.id)}
-											className={cn(
-												"grid min-w-0 gap-0.5 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-												active ? "bg-secondary" : "hover:bg-secondary/60",
-											)}
 										>
-											<span className="truncate text-sm font-medium">{t.name}</span>
-											<span className="truncate text-xs text-muted-foreground">{t.description || t.subject || "No subject"}</span>
-										</button>
+											<ItemContent><ItemTitle>{t.name}</ItemTitle><ItemDescription className="truncate">{t.description || t.subject || "No subject"}</ItemDescription></ItemContent>
+										</Item>
 									);
 								})}
 							</div>

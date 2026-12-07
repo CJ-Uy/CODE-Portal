@@ -10,7 +10,7 @@ export function PageHero({ eyebrow, children, description }: { eyebrow: string; 
 			<div className="absolute inset-0 -z-20 bg-[radial-gradient(110%_90%_at_10%_0%,rgba(144,180,204,0.28),transparent_58%)]" />
 			<div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
 				<p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#90B4CC]">{eyebrow}</p>
-				<h1 className="mt-4 max-w-4xl text-balance font-heading text-4xl leading-[1.08] text-white sm:text-5xl lg:text-6xl">{children}</h1>
+				<h1 className="mt-4 max-w-4xl text-balance font-serif text-4xl leading-[1.08] text-white sm:text-5xl lg:text-6xl tracking-normal">{children}</h1>
 				{description ? <p className="mt-5 max-w-2xl text-lg leading-8 text-white/75">{description}</p> : null}
 			</div>
 		</header>
@@ -27,7 +27,7 @@ export function ArticleCard({ article }: { article: Article }) {
 					<span aria-hidden="true">·</span>
 					<span className="inline-flex items-center gap-1"><Clock className="size-3" />{article.read}</span>
 				</div>
-				<h2 className="mt-3 text-balance font-heading text-2xl leading-tight transition-colors group-hover:text-accent">{article.title}</h2>
+				<h2 className="mt-3 text-balance font-sans font-semibold text-2xl leading-snug transition-colors group-hover:text-accent">{article.title}</h2>
 				<p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">{article.dek}</p>
 				<span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-accent">Read article <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></span>
 			</div>

@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { setSmartSearchAction } from "@/app/portal/library/actions";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/codeponents/field";
+import { ListToolbar } from "@/components/codeponents/list-toolbar";
+import { NativeSelect } from "@/components/codeponents/native-select";
+import { Switch } from "@/components/codeponents/switch";
 import type { LibrarySearchInput } from "@/db/repositories/library";
 import { applySearchChange, effectiveSort, facetsFor, hasActiveSearch, SORT_LABELS, SORTS, toggleValue, toLibrarySearchParams } from "@/lib/library/search-params";
 import type { ParsedLibrarySearch } from "@/lib/library/search-params";
@@ -68,48 +69,48 @@ export function useSearchPending(): boolean {
 	return useSearch().pending;
 }
 
-function Chip({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: React.ReactNode }) {
+function FilterOption({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: React.ReactNode }) {
 	return (
-		<button
+		<Button
 			type="button"
+			variant={pressed ? "default" : "outline"}
+			size="sm"
 			aria-pressed={pressed}
 			onClick={onClick}
-			className={cn(
-				"min-h-10 min-w-0 max-w-full shrink-0 [overflow-wrap:anywhere] rounded-full border px-3 py-1 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-				pressed ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:border-accent hover:text-foreground",
-			)}
+			className="h-auto min-h-10 min-w-0 max-w-full shrink-0 whitespace-normal rounded-md px-3 py-1 text-left text-sm [overflow-wrap:anywhere]"
 		>
 			{children}
-		</button>
+		</Button>
 	);
 }
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
 	return (
-		<fieldset className="grid min-w-0 gap-2">
-			<legend className="mb-1 text-sm font-medium">{title}</legend>
+		<FieldSet className="gap-2">
+			<FieldLegend className="mb-1">{title}</FieldLegend>
 			<div className="flex min-w-0 flex-wrap gap-1.5">{children}</div>
-		</fieldset>
+		</FieldSet>
 	);
 }
 
 function FacetSelect({ label, value, options, onChange }: { label: string; value: string | undefined; options: readonly string[]; onChange: (value: string | undefined) => void }) {
+	const id = useId();
 	return (
-		<label className="grid min-w-0 gap-1 text-sm font-medium">
-			{label}
-			<Select value={value ?? ""} onChange={(event) => onChange(event.target.value || undefined)} className="font-normal">
+		<Field className="gap-1">
+			<FieldLabel htmlFor={id}>{label}</FieldLabel>
+			<NativeSelect id={id} value={value ?? ""} onChange={(event) => onChange(event.target.value || undefined)} className="font-normal">
 				<option value="">Any</option>
 				{options.map((option) => (
 					<option key={option} value={option}>
 						{option}
 					</option>
 				))}
-			</Select>
-		</label>
+			</NativeSelect>
+		</Field>
 	);
 }
 
-/** Filters that live behind More filters (everything but the type chips), so the button can say how many are on. */
+/** Filters that live behind More filters, so the button can say how many are on. */
 function hiddenFilterCount(value: LibrarySearchInput): number {
 	return (value.sources?.length ?? 0) + (value.tagIds?.length ?? 0) + [value.subtype, value.formatDetail, value.engagementType].filter(Boolean).length;
 }
@@ -156,7 +157,7 @@ function SmartSearchSwitch({ on }: { on: boolean }) {
 	);
 }
 
-/** Everything behind More filters. Type stays out in the open as chips; these are the finer cuts. */
+/** Everything behind More filters. Type stays out in the open; these are the finer cuts. */
 function MoreFilterFields({ tags, smart }: { tags: FilterTag[]; smart: boolean | null }) {
 	const { query, change } = useSearch();
 	const facets = facetsFor(query);
@@ -182,9 +183,9 @@ function MoreFilterFields({ tags, smart }: { tags: FilterTag[]; smart: boolean |
 
 			<Group title="Source">
 				{LIBRARY_SOURCES.map((source) => (
-					<Chip key={source} pressed={Boolean(query.sources?.includes(source))} onClick={() => change((now) => ({ sources: toggleValue(now.sources, source) }))}>
+					<FilterOption key={source} pressed={Boolean(query.sources?.includes(source))} onClick={() => change((now) => ({ sources: toggleValue(now.sources, source) }))}>
 						{SOURCE_LABELS[source]}
-					</Chip>
+					</FilterOption>
 				))}
 			</Group>
 
@@ -200,9 +201,9 @@ function MoreFilterFields({ tags, smart }: { tags: FilterTag[]; smart: boolean |
 								</summary>
 								<div className="flex min-w-0 flex-wrap gap-1.5 pb-2 pt-1">
 									{groupTags.map((tag) => (
-										<Chip key={tag.id} pressed={Boolean(query.tagIds?.includes(tag.id))} onClick={() => change((now) => ({ tagIds: toggleValue(now.tagIds, tag.id) }))}>
+										<FilterOption key={tag.id} pressed={Boolean(query.tagIds?.includes(tag.id))} onClick={() => change((now) => ({ tagIds: toggleValue(now.tagIds, tag.id) }))}>
 											{tag.name}
-										</Chip>
+										</FilterOption>
 									))}
 								</div>
 							</details>
@@ -218,21 +219,23 @@ function MoreFilterFields({ tags, smart }: { tags: FilterTag[]; smart: boolean |
 function AppliedFilter({ label, onRemove }: { label: string; onRemove: () => void }) {
 	return (
 		<li className="min-w-0">
-			<button
+			<Button
 				type="button"
+				variant="secondary"
+				size="sm"
 				onClick={onRemove}
-				className="inline-flex min-h-9 min-w-0 max-w-full items-center gap-1.5 rounded-full bg-secondary px-3 text-sm text-secondary-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="h-auto min-h-9 min-w-0 max-w-full whitespace-normal rounded-md px-3 text-left text-sm [overflow-wrap:anywhere]"
 			>
 				<span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
 				<X className="size-3.5 shrink-0" aria-hidden />
 				<span className="sr-only">, remove this filter</span>
-			</button>
+			</Button>
 		</li>
 	);
 }
 
 /**
- * The filters: type chips out in the open (one row that scrolls sideways on a phone), the rest behind More filters, and
+ * The filters: type options out in the open (one row that scrolls sideways on a phone), the rest behind More filters, and
  * every hidden filter that is on listed underneath with a way to take it off, so nothing narrows the list out of sight.
  * `kinds` are the types with something to find (all of them when unknown); one already in the URL always shows, so it can be cleared.
  * `smart` is whether smart search is on for this member, or null when it is not available at all (then there is no switch).
@@ -254,19 +257,19 @@ export function FilterBar({ tags, kinds = LIBRARY_KINDS, smart = null }: { tags:
 	return (
 		<div className="grid min-w-0 gap-3">
 			<div className="flex min-w-0 items-start gap-2">
-				{/* On a phone the chips scroll sideways; the fade at the right edge says there are more. */}
+				{/* On a phone the type filters scroll sideways; the fade at the edge hints that more are available. */}
 				<div
 					role="group"
 					aria-label="Type"
 					className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:[mask-image:none]"
 				>
-					<Chip pressed={!query.kinds?.length} onClick={() => query.kinds?.length && change({ kinds: undefined })}>
+					<FilterOption pressed={!query.kinds?.length} onClick={() => query.kinds?.length && change({ kinds: undefined })}>
 						All types
-					</Chip>
+					</FilterOption>
 					{LIBRARY_KINDS.filter((kind) => kinds.includes(kind) || query.kinds?.includes(kind)).map((kind) => (
-						<Chip key={kind} pressed={Boolean(query.kinds?.includes(kind))} onClick={() => change((now) => ({ kinds: toggleValue(now.kinds, kind) }))}>
+						<FilterOption key={kind} pressed={Boolean(query.kinds?.includes(kind))} onClick={() => change((now) => ({ kinds: toggleValue(now.kinds, kind) }))}>
 							{KIND_LABELS[kind]}
-						</Chip>
+						</FilterOption>
 					))}
 				</div>
 				<Button type="button" variant="outline" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)} className="min-h-10 shrink-0">
@@ -274,7 +277,7 @@ export function FilterBar({ tags, kinds = LIBRARY_KINDS, smart = null }: { tags:
 					<span className="hidden sm:inline">More filters</span>
 					<span className="sm:hidden">Filters</span>
 					{hidden > 0 ? (
-						<span className="rounded-full bg-primary px-1.5 text-xs leading-5 text-primary-foreground">
+						<span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-sm bg-primary px-1 text-xs leading-none text-primary-foreground">
 							<span aria-hidden>{hidden}</span>
 							<span className="sr-only">, {hidden} on</span>
 						</span>
@@ -320,26 +323,42 @@ export function FilterBar({ tags, kinds = LIBRARY_KINDS, smart = null }: { tags:
 /** The search box. A search keeps the filters and starts again from the first page. */
 export function SearchBar() {
 	const { query, pending, change } = useSearch();
+	const [draft, setDraft] = useState(query.q ?? "");
+	const [previousQuery, setPreviousQuery] = useState(query.q);
+	if (previousQuery !== query.q) {
+		setPreviousQuery(query.q);
+		setDraft(query.q ?? "");
+	}
+	const submit = () => {
+		// A new search restores filters removed from the previous search.
+		change({ q: draft.trim() || undefined, without: undefined }, "push");
+	};
 	return (
 		<form
 			role="search"
 			action="/portal/library"
-			className="flex min-w-0 items-center gap-2"
+			className="min-w-0"
 			onSubmit={(event) => {
 				event.preventDefault();
-				const q = new FormData(event.currentTarget).get("q");
-				// A new search gets new chips, so the ones removed from the last search come back into play.
-				change({ q: typeof q === "string" && q.trim() ? q.trim() : undefined, without: undefined }, "push");
+				submit();
 			}}
 		>
-			<div className="relative min-w-0 flex-1">
-				<Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-				{/* key: a navigation that changes q (a clear, or the back button) replaces what is typed. */}
-				<Input key={query.q ?? ""} name="q" type="search" enterKeyHint="search" defaultValue={query.q ?? ""} maxLength={200} placeholder="Search by title, topic, author or tag" aria-label="Search the library" className="h-11 pl-9" />
-			</div>
-			<Button type="submit" variant="secondary" className="h-11" disabled={pending}>
-				Search
-			</Button>
+			{/* ListToolbar's input is controlled and intentionally unnamed, so keep the library's q field in the form contract. */}
+			<input type="hidden" name="q" value={draft} />
+			<ListToolbar
+				aria-label="Library search"
+				search={{
+					value: draft,
+					onValueChange: setDraft,
+					label: "Search the library",
+					placeholder: "Search by title, topic, author or tag",
+				}}
+				actions={
+					<Button type="submit" variant="secondary" className="min-h-10" disabled={pending}>
+						Search
+					</Button>
+				}
+			/>
 		</form>
 	);
 }
@@ -368,19 +387,20 @@ export function SortHeading({ label, ascending, descending, className }: { label
 
 export function SortSelect() {
 	const { query, change } = useSearch();
+	const id = useId();
 	// Relevance only means something while there is a query to rank against, and the select shows the sort the results really use.
 	const options = SORTS.filter((sort) => sort !== "relevance" || query.q);
 	return (
-		<label className="flex min-w-0 shrink-0 items-center gap-2 text-sm text-muted-foreground">
-			Sort
+		<Field className="flex min-w-0 shrink-0 flex-row items-center gap-2">
+			<FieldLabel htmlFor={id} className="text-sm font-normal text-muted-foreground">Sort</FieldLabel>
 			{/* A new order of the same list, so it replaces the history entry instead of adding one. */}
-			<Select value={effectiveSort(query)} onChange={(event) => change({ sort: event.target.value as (typeof SORTS)[number] }, "replace")} className="h-10 w-auto text-foreground">
+			<NativeSelect id={id} value={effectiveSort(query)} onChange={(event) => change({ sort: event.target.value as (typeof SORTS)[number] }, "replace")} className="h-10 w-auto min-w-[8rem] text-foreground">
 				{options.map((sort) => (
 					<option key={sort} value={sort}>
 						{SORT_LABELS[sort]}
 					</option>
 				))}
-			</Select>
-		</label>
+			</NativeSelect>
+		</Field>
 	);
 }

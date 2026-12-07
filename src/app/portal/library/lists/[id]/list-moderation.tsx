@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Pin, PinOff } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/codeponents/button";
+import { Card } from "@/components/codeponents/card";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Textarea } from "@/components/codeponents/textarea";
+import { useToast } from "@/components/codeponents/toast";
 import { actionErrorMessage } from "../../editor-input";
 import { restoreListAction, setPinnedAction, takeDownListAction } from "../../list-actions";
 import { REASON_MAX } from "../../list-input";
@@ -21,6 +23,8 @@ export function ListModeration({ listId, shared, pinned, pinOrder, takenDown, ca
 	const [seen, setSeen] = useState(`${pinned}:${pinOrder}`);
 	const [error, setError] = useState("");
 	const [pending, startTransition] = useTransition();
+	const orderId = useId();
+	const reasonId = useId();
 
 	// A pin or an order that just landed (a new pin goes last) fills the field, so it shows the real position.
 	if (seen !== `${pinned}:${pinOrder}`) {
@@ -51,8 +55,9 @@ export function ListModeration({ listId, shared, pinned, pinOrder, takenDown, ca
 		);
 
 	return (
-		<section aria-labelledby={`list-mod-${listId}`} className="grid min-w-0 gap-4 rounded-xl border border-border bg-secondary/40 p-4">
-			<h2 id={`list-mod-${listId}`} className="font-heading text-xl">
+		<section aria-labelledby={`list-mod-${listId}`} className="min-w-0">
+		<Card className="grid min-w-0 gap-4 border border-border bg-secondary/40 p-4 shadow-none">
+			<h2 id={`list-mod-${listId}`} className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 				Moderator controls
 			</h2>
 
@@ -60,9 +65,10 @@ export function ListModeration({ listId, shared, pinned, pinOrder, takenDown, ca
 				<div className="grid min-w-0 gap-2">
 					{shared ? (
 						<div className="flex flex-wrap items-end gap-2">
-							<label className="grid gap-1 text-sm font-medium">
-								Pin order
+							<Field className="gap-1">
+								<FieldLabel htmlFor={orderId}>Pin order</FieldLabel>
 								<Input
+									id={orderId}
 									type="number"
 									inputMode="numeric"
 									step={1}
@@ -72,7 +78,7 @@ export function ListModeration({ listId, shared, pinned, pinOrder, takenDown, ca
 									onChange={(event) => setOrder(event.target.value)}
 									className="w-28"
 								/>
-							</label>
+							</Field>
 							{pinned ? (
 								<>
 									<Button type="button" variant="outline" disabled={pending || orderInvalid || parsedOrder === undefined} onClick={() => pin(true, parsedOrder)}>
@@ -117,10 +123,10 @@ export function ListModeration({ listId, shared, pinned, pinOrder, takenDown, ca
 					</div>
 					{asking ? (
 						<div className="grid min-w-0 gap-2">
-							<label className="grid gap-1 text-sm font-medium">
-								Reason (the owner and editors will see it)
-								<Textarea value={reason} rows={3} maxLength={REASON_MAX} autoFocus disabled={pending} onChange={(event) => setReason(event.target.value)} className="font-normal" />
-							</label>
+							<Field className="gap-1">
+								<FieldLabel htmlFor={reasonId}>Reason (the owner and editors will see it)</FieldLabel>
+								<Textarea id={reasonId} value={reason} rows={3} maxLength={REASON_MAX} autoFocus disabled={pending} onChange={(event) => setReason(event.target.value)} className="font-normal" />
+							</Field>
 							<div className="flex flex-wrap gap-2">
 								<Button
 									type="button"
@@ -153,6 +159,7 @@ export function ListModeration({ listId, shared, pinned, pinOrder, takenDown, ca
 					{error}
 				</p>
 			) : null}
+		</Card>
 		</section>
 	);
 }

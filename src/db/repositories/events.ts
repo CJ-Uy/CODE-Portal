@@ -71,6 +71,7 @@ export type UpdateEventInput = Partial<{
 }>;
 
 export type ListEventsInput = { limit?: number; offset?: number };
+export type ListUpcomingEventsInput = { limit?: number; now?: Date };
 export type SetRsvpInput = { eventId: string; state: RsvpState; answers?: EventSignupAnswers };
 export type RecordScanInput = { eventId: string; memberId: string; termId: string };
 export type UndoScanInput = { eventId: string; memberId: string };
@@ -122,6 +123,7 @@ export type EventsRepository = {
 	resolveShareCode(code: string): Promise<{ id: string } | null>;
 	create(actor: Actor, input: CreateEventInput): Promise<EventRecord>;
 	listPublished(actor: Actor, input?: ListEventsInput): Promise<EventRecord[]>;
+	listUpcomingPublished(actor: Actor, input?: ListUpcomingEventsInput): Promise<EventRecord[]>;
 	listPending(actor: Actor, input?: ListEventsInput): Promise<EventRecord[]>;
 	getById(actor: Actor, id: string): Promise<EventRecord | null>;
 	update(actor: Actor, eventId: string, patch: UpdateEventInput): Promise<EventRecord>;
@@ -377,6 +379,44 @@ export function createEventsRepository(db: Db, audit: AuditRepository): EventsRe
 				]);
 			const staffRoles = new Map(staffRows.map((row) => [row.eventId, row.role]));
 			// Same precedence as resolveCapability: owner, then moderator, then staff role.
+			return rows.map((row) =>
+				withCapabilities(
+					actor,
+					row.event,
+					row.event.createdBy === actor.memberId ? "owner" : moderator ? "admin" : (staffRoles.get(row.event.id) ?? null),
+					row.scannedCount,
+				),
+			);
+		},
+
+		async listUpcomingPublished(actor, input) {
+			if (!actor) throw new Error("Authentication required.");
+			const moderator = can(actor, "event:moderate");
+			const now = input?.now ?? new Date();
+			const [rows, staffRows]: [Array<{ event: BaseEventRecord; scannedCount: number }>, Array<{ eventId: string; role: "admin" | "scanner" }>] =
+				await Promise.all([
+					db
+						.select({
+							event: getTableColumns(crsEvents),
+							scannedCount: count(crsAttendance.memberId),
+						})
+						.from(crsEvents)
+						.leftJoin(crsAttendance, eq(crsAttendance.eventId, crsEvents.id))
+						.where(
+							and(
+								isNull(crsEvents.deletedAt),
+								eq(crsEvents.status, "approved"),
+								or(gte(crsEvents.endsAt, now), and(isNull(crsEvents.endsAt), gte(crsEvents.startsAt, now))),
+							),
+						)
+						.groupBy(crsEvents.id)
+						.orderBy(asc(crsEvents.startsAt))
+						.limit(Math.min(input?.limit ?? 3, 100)),
+						moderator
+							? Promise.resolve([])
+							: db.select({ eventId: eventStaff.eventId, role: eventStaff.role }).from(eventStaff).where(eq(eventStaff.memberId, actor.memberId)),
+				]);
+			const staffRoles = new Map(staffRows.map((row) => [row.eventId, row.role]));
 			return rows.map((row) =>
 				withCapabilities(
 					actor,

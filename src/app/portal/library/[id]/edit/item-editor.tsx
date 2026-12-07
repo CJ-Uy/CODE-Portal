@@ -1,15 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { cloneElement, isValidElement, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { ReactElement } from "react";
 import { ExternalLink, FileText, Plus, X } from "lucide-react";
 import { LibraryBlockEditor } from "@/components/library/library-block-editor";
 import { LibraryCrumbs } from "@/components/library/library-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/components/ui/toast";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/codeponents/card";
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/codeponents/item";
+import { NativeSelect } from "@/components/codeponents/native-select";
+import { Textarea } from "@/components/codeponents/textarea";
+import { useToast } from "@/components/codeponents/toast";
 import { isBlankBlock } from "@/lib/library/block-view";
 import type { LibraryBlock } from "@/lib/library/blocks";
 import {
@@ -72,7 +77,7 @@ export type EditorItem = {
 type TagOption = { id: string; name: string; groupName: string };
 type ItemOption = { id: string; title: string };
 
-const SELECT_CLASS = "h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm";
+const SELECT_CLASS = "font-normal";
 const ENGAGEMENT_KINDS = new Set<LibraryKind>(["code_document", "template", "case_study"]);
 const YEAR_KINDS = new Set<LibraryKind>(["code_document", "template", "case_study", "reading"]);
 const FILE_LABELS: Record<string, string> = { pdf: "PDF", docx: "Word", pptx: "PowerPoint", xlsx: "Excel" };
@@ -85,29 +90,35 @@ const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(r
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
 	return (
-		<section className="grid min-w-0 gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
-			<div>
-				<h2 className="font-heading text-xl">{title}</h2>
-				{hint ? <p className="mt-1 text-sm text-muted-foreground">{hint}</p> : null}
-			</div>
-			{children}
+		<section aria-label={title} className="min-w-0">
+			<Card className="grid min-w-0 gap-4 border border-border bg-card p-4 shadow-none sm:p-5">
+				<CardHeader className="gap-1 p-0">
+					<h2 className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">{title}</h2>
+					{hint ? <CardDescription className="mt-0 text-sm">{hint}</CardDescription> : null}
+				</CardHeader>
+				<CardContent className="grid min-w-0 gap-4 p-0">{children}</CardContent>
+			</Card>
 		</section>
 	);
 }
 
-function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: React.ReactNode }) {
+
+function EditorField({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: React.ReactNode }) {
+	const id = useId();
+	const messageId = hint || error ? `${id}-message` : undefined;
+	const control = isValidElement(children)
+		? cloneElement(children as ReactElement<{ id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean }>, {
+				id,
+				"aria-describedby": messageId,
+				"aria-invalid": error ? true : undefined,
+			})
+		: children;
 	return (
-		<label className="grid min-w-0 gap-2 text-sm font-medium">
-			{label}
-			{children}
-			{error ? (
-				<span role="alert" className="text-xs font-normal text-destructive [overflow-wrap:anywhere]">
-					{error}
-				</span>
-			) : hint ? (
-				<span className="text-xs font-normal text-muted-foreground">{hint}</span>
-			) : null}
-		</label>
+		<Field className="min-w-0 gap-2" data-invalid={Boolean(error) || undefined}>
+			<FieldLabel htmlFor={id}>{label}</FieldLabel>
+			{control}
+			{error ? <FieldError id={messageId}>{error}</FieldError> : hint ? <FieldDescription id={messageId}>{hint}</FieldDescription> : null}
+		</Field>
 	);
 }
 
@@ -137,7 +148,7 @@ function AuthorPicker({ disabled, onAdd }: { disabled: boolean; onAdd: (author: 
 
 	return (
 		<div className="grid min-w-0 gap-2">
-			<Field label="Add an author" hint="Type a name. Pick a CODE member to link their profile, or add the name as written.">
+			<EditorField label="Add an author" hint="Type a name. Pick a CODE member to link their profile, or add the name as written.">
 				<Input
 					value={query}
 					maxLength={120}
@@ -151,26 +162,26 @@ function AuthorPicker({ disabled, onAdd }: { disabled: boolean; onAdd: (author: 
 						if (term) add({ name: term });
 					}}
 				/>
-			</Field>
+			</EditorField>
 			{term ? (
 				<ul className="grid min-w-0 gap-1 rounded-lg border border-border p-1">
 					{(term.length >= 2 ? found : []).map((member) => (
 						<li key={member.id} className="min-w-0">
-							<button
-								type="button"
-								onClick={() => add({ name: member.name, memberId: member.id })}
-								className="flex w-full min-w-0 items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-secondary"
-							>
-								<span className="min-w-0 [overflow-wrap:anywhere]">{member.name}</span>
-								<span className="shrink-0 text-xs text-muted-foreground">CODE member</span>
+						<Item asChild interactive size="sm" className="rounded-md hover:bg-secondary">
+							<button type="button" onClick={() => add({ name: member.name, memberId: member.id })}>
+								<ItemContent><ItemTitle className="whitespace-normal [overflow-wrap:anywhere]">{member.name}</ItemTitle></ItemContent>
+								<ItemActions><ItemDescription className="shrink-0">CODE member</ItemDescription></ItemActions>
 							</button>
+						</Item>
 						</li>
 					))}
 					<li className="min-w-0">
-						<button type="button" onClick={() => add({ name: term })} className="flex w-full min-w-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-secondary">
+					<Item asChild interactive size="sm" className="rounded-md hover:bg-secondary">
+						<button type="button" onClick={() => add({ name: term })}>
 							<Plus className="size-4 shrink-0" aria-hidden />
-							<span className="min-w-0 [overflow-wrap:anywhere]">Add &ldquo;{term}&rdquo; as written</span>
+							<ItemContent><ItemTitle className="whitespace-normal [overflow-wrap:anywhere]">Add &ldquo;{term}&rdquo; as written</ItemTitle></ItemContent>
 						</button>
+					</Item>
 					</li>
 				</ul>
 			) : null}
@@ -217,31 +228,31 @@ function TagPicker({ options, selected, onChange, onCreated }: { options: TagOpt
 				{selected.length} of {MAX_TAGS} chosen
 			</p>
 			{[...groups].map(([group, tags]) => (
-				<fieldset key={group} className="grid min-w-0 gap-2">
-					<legend className="mb-1 text-sm font-medium text-muted-foreground">{group}</legend>
-					<div className="flex flex-wrap gap-2">
+				<FieldSet key={group} className="min-w-0 gap-2">
+					<FieldLegend className="mb-1 text-sm font-medium text-muted-foreground">{group}</FieldLegend>
+					<div className="grid min-w-0 gap-2 sm:grid-cols-2">
 						{tags.map((tag) => {
 							const on = chosen.has(tag.id);
 							return (
-								<button
+								<Button
 									key={tag.id}
 									type="button"
+								variant="outline"
+									size="sm"
 									aria-pressed={on}
 									disabled={!on && full}
 									onClick={() => toggle(tag.id)}
-									className="max-w-full [overflow-wrap:anywhere] rounded-full border border-border px-3 py-1.5 text-left text-sm transition-colors hover:border-accent disabled:opacity-50 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+								className={`h-auto min-h-11 max-w-full justify-start whitespace-normal rounded-md border px-3 py-2 text-left [overflow-wrap:anywhere] ${on ? "border-code-accent/60 bg-code-accent/5" : "border-code-line/35"}`}
 								>
 									{tag.name}
-								</button>
+								</Button>
 							);
 						})}
 					</div>
-				</fieldset>
+				</FieldSet>
 			))}
-			<div className="grid min-w-0 gap-2">
-				<label htmlFor={inputId} className="text-sm font-medium">
-					Create a tag
-				</label>
+			<Field className="min-w-0 gap-2">
+				<FieldLabel htmlFor={inputId}>Create a tag</FieldLabel>
 				<div className="flex min-w-0 gap-2">
 					<Input
 						id={inputId}
@@ -260,13 +271,11 @@ function TagPicker({ options, selected, onChange, onCreated }: { options: TagOpt
 					</Button>
 				</div>
 				{error ? (
-					<p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
-						{error}
-					</p>
+					<FieldError role="alert">{error}</FieldError>
 				) : (
-					<p className="text-xs text-muted-foreground">It goes live at once for everyone. Check the list first so it is not a duplicate.</p>
+					<FieldDescription>It goes live at once for everyone. Check the list first so it is not a duplicate.</FieldDescription>
 				)}
-			</div>
+			</Field>
 		</div>
 	);
 }
@@ -446,7 +455,7 @@ export function ItemEditor({ item, tags, itemPicker, isOwner }: { item: EditorIt
 				]}
 			/>
 
-			<h1 className="font-heading text-3xl">Edit {KIND_LABELS[kind]}</h1>
+			<h1 className="font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink">Edit {KIND_LABELS[kind]}</h1>
 			{/* Stays under the app bar (64px, 68px on wide screens) through the long form, so whether the work is saved, and the way to publish, never scroll out of sight. */}
 			<div className="sticky top-16 z-20 -mx-4 flex min-w-0 flex-wrap items-center gap-2 border-b border-border bg-background px-4 py-2 sm:-mx-6 sm:px-6 lg:top-[68px] lg:-mx-8 lg:px-8">
 				<Badge variant={status.variant}>{status.label}</Badge>
@@ -475,32 +484,32 @@ export function ItemEditor({ item, tags, itemPicker, isOwner }: { item: EditorIt
 
 			<div className="grid max-w-3xl min-w-0 gap-5">
 				<Section title="The basics">
-					<Field label="Title" error={shown("title")}>
+					<EditorField label="Title" error={shown("title")}>
 						<Input value={title} maxLength={200} aria-invalid={Boolean(shown("title"))} onChange={(event) => setTitle(event.target.value)} onBlur={() => touch("title")} />
-					</Field>
+					</EditorField>
 					<div className="grid gap-4 sm:grid-cols-2">
-						<Field label="Type">
-							<select value={kind} onChange={(event) => changeKind(event.target.value as LibraryKind)} className={SELECT_CLASS}>
+						<EditorField label="Type">
+							<NativeSelect value={kind} onChange={(event) => changeKind(event.target.value as LibraryKind)} className={SELECT_CLASS}>
 								{kinds.map((candidate) => (
 									<option key={candidate} value={candidate}>
 										{KIND_LABELS[candidate]}
 									</option>
 								))}
-							</select>
-						</Field>
-						<Field label="Source">
-							<select value={source} onChange={(event) => setSource(event.target.value as LibrarySource)} className={SELECT_CLASS}>
+							</NativeSelect>
+						</EditorField>
+						<EditorField label="Source">
+							<NativeSelect value={source} onChange={(event) => setSource(event.target.value as LibrarySource)} className={SELECT_CLASS}>
 								{(Object.keys(SOURCE_LABELS) as LibrarySource[]).map((candidate) => (
 									<option key={candidate} value={candidate}>
 										{SOURCE_LABELS[candidate]}
 									</option>
 								))}
-							</select>
-						</Field>
+							</NativeSelect>
+						</EditorField>
 					</div>
-					<Field label="Summary" hint="One or two sentences that tell a reader what they get. Shown on the card.">
+					<EditorField label="Summary" hint="One or two sentences that tell a reader what they get. Shown on the card.">
 						<Textarea value={dek} maxLength={500} rows={3} onChange={(event) => setDek(event.target.value)} />
-					</Field>
+					</EditorField>
 				</Section>
 			</div>
 
@@ -526,7 +535,7 @@ export function ItemEditor({ item, tags, itemPicker, isOwner }: { item: EditorIt
 						) : (
 							<p className="text-sm text-muted-foreground">No file yet.</p>
 						)}
-						<Field label={fileUploading ? "Uploading... keep this page open" : file ? "Replace the file" : "Choose a file"} error={fileError}>
+						<EditorField label={fileUploading ? "Uploading... keep this page open" : file ? "Replace the file" : "Choose a file"} error={fileError}>
 							<Input
 								type="file"
 								accept={FILE_ACCEPT}
@@ -537,7 +546,7 @@ export function ItemEditor({ item, tags, itemPicker, isOwner }: { item: EditorIt
 									event.target.value = "";
 								}}
 							/>
-						</Field>
+						</EditorField>
 					</div>
 				</Section>
 			) : null}
@@ -545,7 +554,7 @@ export function ItemEditor({ item, tags, itemPicker, isOwner }: { item: EditorIt
 			{item.format === "link" ? (
 				<Section title="The link" hint="Readers get a card that opens this address in a new tab.">
 					<div className="grid max-w-3xl min-w-0 gap-4">
-						<Field label="Address" error={shown("url")} hint="Starts with https://">
+						<EditorField label="Address" error={shown("url")} hint="Starts with https://">
 							<Input
 								inputMode="url"
 								maxLength={2000}
@@ -555,7 +564,7 @@ export function ItemEditor({ item, tags, itemPicker, isOwner }: { item: EditorIt
 								onChange={(event) => setUrl(event.target.value)}
 								onBlur={() => touch("url")}
 							/>
-						</Field>
+						</EditorField>
 						{url.trim() && !errors.url ? (
 							<a href={url.trim()} target="_blank" rel="noreferrer noopener" className="inline-flex w-fit max-w-full items-center gap-1 text-sm text-accent underline">
 								<span className="min-w-0 [overflow-wrap:anywhere]">Check the link</span>
@@ -609,8 +618,8 @@ export function ItemEditor({ item, tags, itemPicker, isOwner }: { item: EditorIt
 					<Section title="Details" hint="These are the filters people use to find it.">
 						<div className="grid gap-4 sm:grid-cols-2">
 							{subtypes ? (
-								<Field label="Kind of document">
-									<select
+								<EditorField label="Kind of document">
+									<NativeSelect
 										value={subtype ?? ""}
 										onChange={(event) => {
 											const next = event.target.value || null;
@@ -625,35 +634,35 @@ export function ItemEditor({ item, tags, itemPicker, isOwner }: { item: EditorIt
 												{option}
 											</option>
 										))}
-									</select>
-								</Field>
+									</NativeSelect>
+								</EditorField>
 							) : null}
 							{showFormatDetail ? (
-								<Field label="Module format">
-									<select value={formatDetail ?? ""} onChange={(event) => setFormatDetail(event.target.value || null)} className={SELECT_CLASS}>
+								<EditorField label="Module format">
+									<NativeSelect value={formatDetail ?? ""} onChange={(event) => setFormatDetail(event.target.value || null)} className={SELECT_CLASS}>
 										<option value="">Not set</option>
 										{FORMAT_DETAILS.map((option) => (
 											<option key={option} value={option}>
 												{option}
 											</option>
 										))}
-									</select>
-								</Field>
+									</NativeSelect>
+								</EditorField>
 							) : null}
 							{ENGAGEMENT_KINDS.has(kind) ? (
-								<Field label="Engagement type">
-									<select value={engagementType ?? ""} onChange={(event) => setEngagementType(event.target.value || null)} className={SELECT_CLASS}>
+								<EditorField label="Engagement type">
+									<NativeSelect value={engagementType ?? ""} onChange={(event) => setEngagementType(event.target.value || null)} className={SELECT_CLASS}>
 										<option value="">Not set</option>
 										{ENGAGEMENT_TYPES.map((option) => (
 											<option key={option} value={option}>
 												{option}
 											</option>
 										))}
-									</select>
-								</Field>
+									</NativeSelect>
+								</EditorField>
 							) : null}
 							{YEAR_KINDS.has(kind) ? (
-								<Field label="Year" error={shown("year")} hint="The year it was written.">
+								<EditorField label="Year" error={shown("year")} hint="The year it was written.">
 									<Input
 										inputMode="numeric"
 										maxLength={4}
@@ -662,7 +671,7 @@ export function ItemEditor({ item, tags, itemPicker, isOwner }: { item: EditorIt
 										onChange={(event) => setYear(event.target.value.replace(/\D/g, ""))}
 										onBlur={() => touch("year")}
 									/>
-								</Field>
+								</EditorField>
 							) : null}
 						</div>
 					</Section>

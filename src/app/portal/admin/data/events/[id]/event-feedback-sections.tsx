@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent } from "@/components/codeponents/card";
 import { DebriefForm } from "@/components/feedback/debrief-form";
 import { FormStatusBadge, ResultsHeader, ScaleResult } from "@/components/feedback/results";
 import { StartFormCards, type TemplateCard } from "@/components/feedback/start-form-cards";
@@ -123,7 +123,7 @@ function FeedbackBody({ eventId, feedback }: { eventId: string; feedback: EventF
 							{tracked.map((question) => (
 								<li key={question.questionId} className="grid min-w-0 content-start gap-3 rounded-xl border border-border/60 bg-card p-4">
 									<div className="grid min-w-0 gap-0.5">
-										<h3 className="text-base font-semibold text-primary">{metricLabel(question.metricKey)}</h3>
+										<h3 className="font-heading font-normal text-code-compact leading-snug tracking-normal text-code-ink text-balance">{metricLabel(question.metricKey)}</h3>
 										<p className="min-w-0 text-sm text-muted-foreground [overflow-wrap:anywhere]">{question.prompt}</p>
 									</div>
 									<ScaleResult question={question} eventType={results.eventType} />

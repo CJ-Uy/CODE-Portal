@@ -4,6 +4,10 @@ import { PartyPopper } from "lucide-react";
 import { getRepositories } from "@/db";
 import { PointsLeaderboard } from "@/components/points-leaderboard";
 import { RetentionHistory } from "@/components/retention-history";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent } from "@/components/codeponents/card";
+import { PageHeader } from "@/components/portal/page-header";
+import { PortalPage } from "@/components/portal/page-layout";
 import { requireActor } from "@/server/auth/actor";
 import { isFeatureEnabled } from "@/server/features";
 
@@ -53,30 +57,16 @@ export default async function RetentionHistoryPage({
 	];
 
 	return (
-		<div className="grid min-w-0 grid-cols-1 gap-5">
-			<div>
-				<h1 className="font-heading text-3xl">Retention</h1>
-				<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-					What you still need to stay a member this school year.
-				</p>
-			</div>
+		<PortalPage className="gap-5">
+			<PageHeader title="Retention" description="What you still need to stay a member this school year." />
 
-			<div className="flex gap-2 border-b border-border">
+			<nav aria-label="Retention views" className="flex flex-wrap gap-2">
 				{tabs.map((tab) => (
-					<Link
-						key={tab.id}
-						href={tab.href}
-						aria-current={view === tab.id ? "page" : undefined}
-						className={
-							view === tab.id
-								? "-mb-px border-b-2 border-accent px-3 py-2 text-sm font-semibold text-foreground"
-								: "-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-						}
-					>
-						{tab.label}
-					</Link>
+					<Button key={tab.id} asChild variant={view === tab.id ? "secondary" : "outline"} size="lg" className="min-h-11">
+						<Link href={tab.href} aria-current={view === tab.id ? "page" : undefined}>{tab.label}</Link>
+					</Button>
 				))}
-			</div>
+			</nav>
 
 			{view === "history" ? (
 				<RetentionHistory
@@ -91,21 +81,23 @@ export default async function RetentionHistoryPage({
 				/>
 			) : (
 				<>
-					<aside className="flex items-start gap-3 rounded-xl border border-accent/25 bg-gradient-to-r from-accent/10 via-accent/5 to-transparent p-4">
-						<span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent/15 text-accent" aria-hidden>
-							<PartyPopper className="size-4" />
-						</span>
-						<div className="grid min-w-0 gap-0.5 text-sm">
-							<p className="font-semibold">Just for fun</p>
-							<p className="text-muted-foreground">
-								Everyone&apos;s points this semester, every category added up, including points that don&apos;t count toward retention. It shows
-								who&apos;s been the most active, not who&apos;s on track to stay a member.
-							</p>
-						</div>
-					</aside>
+					<Card className="min-w-0 border border-code-line/25">
+						<CardContent className="flex min-w-0 items-start gap-3 p-4">
+							<span className="grid size-9 shrink-0 place-items-center rounded-lg bg-code-accent-soft text-code-accent" aria-hidden="true">
+								<PartyPopper className="size-4" />
+							</span>
+							<div className="grid min-w-0 gap-0.5 text-sm">
+								<p className="font-medium text-code-ink">Leaderboard points</p>
+								<p className="text-code-muted">
+									Everyone&apos;s points this semester, every category added up, including points that don&apos;t count toward retention. It shows
+									who&apos;s been the most active, not who&apos;s on track to stay a member.
+								</p>
+							</div>
+					</CardContent>
+					</Card>
 					<PointsLeaderboard rows={leaderboard} meId={actor.memberId} />
 				</>
 			)}
-		</div>
+		</PortalPage>
 	);
 }

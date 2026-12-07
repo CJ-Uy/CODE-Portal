@@ -3,9 +3,11 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent } from "@/components/codeponents/card";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/codeponents/table";
 import { getRepositories } from "@/db";
 import { sourceLabel } from "@/lib/retention-categories";
 import { requireActor } from "@/server/auth/actor";
@@ -47,7 +49,7 @@ export default async function LedgerAdminPage({ searchParams }: { searchParams: 
 	return (
 		<div className="grid gap-5">
 			<header className="border-b border-border pb-5">
-				<h1 className="font-heading text-3xl tracking-tight text-primary sm:text-4xl">Ledger</h1>
+				<h1 className="font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink">Ledger</h1>
 				<p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">Where every point came from.</p>
 			</header>
 
@@ -55,10 +57,10 @@ export default async function LedgerAdminPage({ searchParams }: { searchParams: 
 				{selectedTerm ? <TermSelector terms={pickers.terms} selectedTermId={selectedTerm.id} hidden={{ q: params.q }} /> : null}
 				<Form action="" className="flex flex-wrap items-end gap-2">
 					<input type="hidden" name="termId" value={selectedTerm?.id ?? ""} />
-					<label className="grid min-w-56 gap-1 text-sm font-medium">
-						Search
-						<Input name="q" defaultValue={params.q ?? ""} />
-					</label>
+					<Field className="min-w-56 gap-1">
+						<FieldLabel htmlFor="ledger-search">Search</FieldLabel>
+						<Input id="ledger-search" name="q" defaultValue={params.q ?? ""} />
+					</Field>
 					<Button type="submit" variant="secondary"><Search className="size-4" />Find</Button>
 					{params.q ? <Button asChild variant="ghost"><Link href={`/portal/admin/data/ledger?termId=${selectedTerm?.id ?? ""}`}>Clear</Link></Button> : null}
 				</Form>
@@ -67,33 +69,33 @@ export default async function LedgerAdminPage({ searchParams }: { searchParams: 
 			<section className="grid gap-3">
 				{sectionTitle("Point records")}
 				<Card>
-					<CardContent className="overflow-x-auto p-0">
-						<table className="w-full min-w-[860px] text-left text-sm">
-							<thead className="border-b border-border text-xs uppercase tracking-[0.08em] text-muted-foreground">
-								<tr>
-									<th className="px-4 py-2.5 font-semibold">Recorded</th>
-									<th className="px-4 py-2.5 font-semibold">Member</th>
-									<th className="px-4 py-2.5 font-semibold">Point type</th>
-									<th className="px-4 py-2.5 font-semibold">Source</th>
-									<th className="px-4 py-2.5 font-semibold">Reason</th>
-									<th className="px-4 py-2.5 text-right font-semibold">Points</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-border">
+					<CardContent className="p-0">
+					<Table aria-label="Point records" className="min-w-[860px] text-left">
+						<TableHeader>
+							<TableRow>
+								<TableHead>Recorded</TableHead>
+								<TableHead>Member</TableHead>
+								<TableHead>Point type</TableHead>
+								<TableHead>Source</TableHead>
+								<TableHead>Reason</TableHead>
+								<TableHead className="text-right">Points</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
 								{rows.length === 0 ? (
-									<tr><td className="px-4 py-2.5 text-muted-foreground" colSpan={6}>{params.q ? "No records match that search. Clear the search to see the ledger." : "No point records yet. Add a manual record or scan attendance to populate the ledger."}</td></tr>
+								<TableRow><TableCell className="text-muted-foreground" colSpan={6}>{params.q ? "No records match that search. Clear the search to see the ledger." : "No point records yet. Add a manual record or scan attendance to populate the ledger."}</TableCell></TableRow>
 								) : rows.map((row) => (
-									<tr key={row.recordId}>
-										<td className="px-4 py-2.5 tabular-nums text-muted-foreground">{formatDateTime(row.recordedAt)}</td>
-										<td className="min-w-0 px-4 py-2.5"><Link href={`/portal/admin/members/${row.memberId}?termId=${selectedTerm?.id ?? ""}`} className="break-all font-medium text-primary underline-offset-4 hover:underline">{row.memberName ?? "Member"}</Link></td>
-										<td className="min-w-0 break-all px-4 py-2.5">{row.pointTypeLabel}</td>
-										<td className="px-4 py-2.5">{sourceLabel(row.source)}</td>
-										<td className="min-w-0 break-all px-4 py-2.5">{row.eventTitle ?? row.reason}</td>
-										<td className="px-4 py-2.5 text-right tabular-nums">{row.points ?? 0}</td>
-									</tr>
+								<TableRow key={row.recordId}>
+									<TableCell className="tabular-nums text-muted-foreground">{formatDateTime(row.recordedAt)}</TableCell>
+									<TableCell className="min-w-0"><Link href={`/portal/admin/members/${row.memberId}?termId=${selectedTerm?.id ?? ""}`} className="break-all font-medium text-primary underline-offset-4 hover:underline">{row.memberName ?? "Member"}</Link></TableCell>
+									<TableCell className="min-w-0 break-all">{row.pointTypeLabel}</TableCell>
+									<TableCell>{sourceLabel(row.source)}</TableCell>
+									<TableCell className="min-w-0 break-all">{row.eventTitle ?? row.reason}</TableCell>
+									<TableCell className="text-right tabular-nums">{row.points ?? 0}</TableCell>
+								</TableRow>
 								))}
-							</tbody>
-						</table>
+						</TableBody>
+					</Table>
 					</CardContent>
 				</Card>
 				<Pager basePath="/portal/admin/data/ledger" params={urlParams} page={params.page} hasNext={rows.length === PAGE_SIZE} />

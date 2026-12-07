@@ -3,9 +3,9 @@
 import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import { setAnswerHiddenAction } from "@/app/portal/admin/content/surveys/actions";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Input } from "@/components/codeponents/input";
 import { chipSteps, commentsLabel, filterAnswers, NAME_NOT_RECORDED } from "@/lib/feedback/results-view";
 import { cn } from "@/lib/utils";
 

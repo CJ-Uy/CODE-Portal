@@ -2,40 +2,27 @@
 
 import { useActionState } from "react";
 import { CalendarRange, Plus, Save } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Field, FieldDescription, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
 import type { TermAdminRow } from "@/db/repositories/retention";
 import { toLocalDate } from "@/lib/date-slots";
 import { semesterBoundary } from "@/lib/retention-parts";
 import { upsertTermAction } from "./actions";
 
 function TermFields({ row }: { row?: TermAdminRow }) {
+	const idPrefix = row?.id ?? "new-school-year";
 	return (
 		<>
-			<label className="grid gap-1.5 text-sm">
-				<span className="font-medium">Name</span>
-				<Input name="name" required maxLength={80} defaultValue={row?.name} placeholder="SY 2026-2027" />
-			</label>
+			<Field><FieldLabel htmlFor={`${idPrefix}-name`}>Name</FieldLabel><Input id={`${idPrefix}-name`} name="name" required maxLength={80} defaultValue={row?.name} placeholder="SY 2026-2027" /></Field>
 			<div className="grid gap-4 sm:grid-cols-2">
-				<label className="grid gap-1.5 text-sm">
-					<span className="font-medium">First day</span>
-					<Input type="date" name="startsOn" required defaultValue={row && toLocalDate(row.startsAt)} />
-				</label>
-				<label className="grid gap-1.5 text-sm">
-					<span className="font-medium">Last day</span>
-					<Input type="date" name="endsOn" required defaultValue={row && toLocalDate(row.endsAt)} />
-					<span className="text-xs text-muted-foreground">Inclusive: the year runs to 11:59 PM on this day.</span>
-				</label>
+				<Field><FieldLabel htmlFor={`${idPrefix}-starts`}>First day</FieldLabel><Input id={`${idPrefix}-starts`} type="date" name="startsOn" required defaultValue={row && toLocalDate(row.startsAt)} /></Field>
+				<Field><FieldLabel htmlFor={`${idPrefix}-ends`}>Last day</FieldLabel><Input id={`${idPrefix}-ends`} type="date" name="endsOn" required defaultValue={row && toLocalDate(row.endsAt)} /><FieldDescription>Inclusive: the year runs to 11:59 PM on this day.</FieldDescription></Field>
 			</div>
-			<label className="grid gap-1.5 text-sm sm:max-w-[calc(50%-0.5rem)]">
-				<span className="font-medium">2nd semester starts</span>
-				<Input type="date" name="secondSemesterStartsOn" required defaultValue={row && toLocalDate(semesterBoundary(row))} />
-				<span className="text-xs text-muted-foreground">
-					Semester parts need a point before this day and another from it on. Intersession counts as 1st semester.
-				</span>
-			</label>
+			<Field className="sm:max-w-[calc(50%-0.5rem)]"><FieldLabel htmlFor={`${idPrefix}-semester-start`}>2nd semester starts</FieldLabel><Input id={`${idPrefix}-semester-start`} type="date" name="secondSemesterStartsOn" required defaultValue={row && toLocalDate(semesterBoundary(row))} /><FieldDescription>Semester parts need a point before this day and another from it on. Intersession counts as 1st semester.</FieldDescription></Field>
 		</>
 	);
 }
@@ -84,17 +71,15 @@ export function SchoolYearsManager({ rows }: { rows: TermAdminRow[] }) {
 				</CardHeader>
 				<CardContent>
 					{rows.length === 0 ? (
-						<p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
-							No school years yet. Add the first one below.
-						</p>
+						<EmptyState className="min-h-36 rounded-lg border border-dashed"><EmptyStateIcon><CalendarRange /></EmptyStateIcon><EmptyStateTitle>No school years yet</EmptyStateTitle><EmptyStateDescription>Add the first one below.</EmptyStateDescription></EmptyState>
 					) : (
-						<ul className="grid gap-4">
+						<ul className="divide-y divide-border/60">
 							{rows.map((row) => (
-								<li key={row.id} className="grid gap-4 rounded-lg border border-border p-4">
+								<li key={row.id} className="grid gap-4 py-5 first:pt-0 last:pb-0">
 									<div className="flex min-w-0 flex-wrap items-center gap-2">
 										<CalendarRange className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-										<p className="min-w-0 break-all font-semibold">{row.name}</p>
-										{row.isCurrent ? <Badge variant="success">Current</Badge> : null}
+										<h3 className="min-w-0 break-all text-lg font-normal tracking-normal">{row.name}</h3>
+										{row.isCurrent ? <Badge tone="positive" dot>Current</Badge> : null}
 									</div>
 									<TermForm row={row} />
 								</li>

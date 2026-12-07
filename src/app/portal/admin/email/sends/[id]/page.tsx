@@ -4,8 +4,11 @@ import { ArrowLeft, Search } from "lucide-react";
 import { getRepositories } from "@/db";
 import { EmailPreview } from "@/components/email/email-preview";
 import { SendProgress } from "@/components/email/send-progress";
-import { StatusPill } from "@/components/email/status-pill";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/codeponents/badge";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/codeponents/item";
 import { SAMPLE_MERGE_VALUES } from "@/lib/email/merge";
 import { renderEmail, valueResolver } from "@/lib/email/render";
 import type { EmailDeliveryStatus } from "@/lib/email/types";
@@ -13,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { requireActor } from "@/server/auth/actor";
 import { emailConfigFromEnv } from "@/server/email/db";
 import { formatManila } from "../../campaign-row";
+import { EmailStatus } from "../../email-status";
 import { ReportActions } from "./report-actions";
 
 export const dynamic = "force-dynamic";
@@ -71,8 +75,8 @@ export default async function SendReportPage({
 
 			<header className="grid gap-3">
 				<div className="flex min-w-0 flex-wrap items-center gap-3">
-					<h1 className="min-w-0 break-all font-heading text-3xl">{campaign.subject || "Untitled email"}</h1>
-					<StatusPill status={campaign.status} />
+					<h1 className="min-w-0 break-all font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink text-balance">{campaign.subject || "Untitled email"}</h1>
+					<EmailStatus status={campaign.status} />
 				</div>
 				<p className="min-w-0 break-all text-sm text-muted-foreground">
 					From {campaign.senderName ?? "no sender"} · {campaign.categoryName ?? "no category"}
@@ -83,19 +87,16 @@ export default async function SendReportPage({
 			</header>
 
 			<section className="grid gap-4 rounded-xl border border-border bg-card p-4">
-				<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+				<div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
 					{STRIP.map((item) => (
 						<Link
 							key={item.status}
 							href={href({ status: status === item.status ? undefined : item.status, tab: "recipients" })}
 							aria-current={status === item.status ? "true" : undefined}
-							className={cn(
-								"grid gap-0.5 rounded-lg border border-border p-3 transition-colors hover:border-accent",
-								status === item.status && "border-primary bg-secondary/60",
-							)}
+							className={cn("grid gap-0.5 border-b-2 border-transparent pb-2 text-left transition-colors hover:text-accent aria-[current=true]:border-primary", status === item.status && "font-medium")}
 						>
 							<span className="text-sm text-muted-foreground">{item.label}</span>
-							<span className="font-heading text-2xl tabular-nums">{counts[item.status]}</span>
+							<span className="font-sans font-semibold text-2xl tabular-nums">{counts[item.status]}</span>
 						</Link>
 					))}
 				</div>
@@ -129,28 +130,27 @@ export default async function SendReportPage({
 				<EmailPreview email={preview} />
 			) : (
 				<section className="grid gap-3">
-					<form className="relative w-full sm:w-72">
+					<form className="w-full sm:w-72">
+						<Field className="relative">
+						<FieldLabel htmlFor="recipient-search" className="sr-only">Search recipients</FieldLabel>
 						<Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden />
 						{status ? <input type="hidden" name="status" value={status} /> : null}
-						<Input name="q" defaultValue={q} placeholder="Search recipients" aria-label="Search recipients" className="pl-8" />
+						<Input id="recipient-search" name="q" defaultValue={q} placeholder="Search recipients" className="pl-8" />
+						</Field>
 					</form>
 					{deliveries.length === 0 ? (
-						<p className="text-sm text-muted-foreground">{campaign.status === "draft" || campaign.status === "scheduled" ? "Recipients are listed once sending starts." : "No recipients match."}</p>
+						<EmptyState className="min-h-36 rounded-xl border border-dashed"><EmptyStateIcon><Search /></EmptyStateIcon><EmptyStateTitle>{campaign.status === "draft" || campaign.status === "scheduled" ? "No recipients yet" : "No matching recipients"}</EmptyStateTitle><EmptyStateDescription>{campaign.status === "draft" || campaign.status === "scheduled" ? "Recipients are listed once sending starts." : "Try another name or email."}</EmptyStateDescription></EmptyState>
 					) : (
 						<ul className="grid divide-y divide-border rounded-xl border border-border bg-card">
 							{deliveries.map((d) => (
-								<li key={d.id} className="flex min-w-0 flex-wrap items-center gap-3 px-4 py-3">
-									<div className="grid min-w-0 flex-1">
-										<span className="flex min-w-0 items-center gap-2">
-											<span className="min-w-0 break-all font-medium">{d.name}</span>
-											{d.external ? <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">Outside</span> : null}
-										</span>
-										<span className="min-w-0 break-all text-sm text-muted-foreground">{d.email}</span>
-										{d.error ? <span className="min-w-0 break-all text-sm text-[#343B41] dark:text-[#D7DFE9]">{d.error}</span> : null}
-									</div>
-									<span className="text-sm tabular-nums text-muted-foreground">{d.sentAt ? formatManila(d.sentAt) : d.attempts ? `${d.attempts} tries` : ""}</span>
-									<StatusPill status={d.status} />
-								</li>
+								<li key={d.id}><Item variant="default" className="rounded-none flex-wrap sm:flex-nowrap">
+									<ItemContent>
+										<ItemTitle className="flex flex-wrap items-center gap-2 overflow-visible text-clip whitespace-normal"><span className="break-all">{d.name}</span>{d.external ? <Badge tone="neutral" appearance="minimal">Outside</Badge> : null}</ItemTitle>
+										<ItemDescription className="break-all">{d.email}</ItemDescription>
+										{d.error ? <ItemDescription className="break-all text-[#343B41] dark:text-[#D7DFE9]">{d.error}</ItemDescription> : null}
+									</ItemContent>
+									<ItemActions className="ml-0 w-full justify-between sm:ml-auto sm:w-auto sm:justify-end"><span className="text-sm tabular-nums text-muted-foreground">{d.sentAt ? formatManila(d.sentAt) : d.attempts ? `${d.attempts} tries` : ""}</span><EmailStatus status={d.status} /></ItemActions>
+								</Item></li>
 							))}
 						</ul>
 					)}

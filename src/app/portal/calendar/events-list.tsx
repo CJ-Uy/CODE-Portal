@@ -1,17 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, CalendarX2, ChevronRight, Search, SearchX } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { DateTile } from "@/components/portal/date-tile";
-import { EmptyState } from "@/components/portal/empty-state";
+import { ArrowRight, CalendarX2, ChevronRight, SearchX, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/codeponents/button";
+import { Card } from "@/components/codeponents/card";
+import { EmptyState as CodeEmptyState, EmptyStateAction, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { EventListItem as CodeEventListItem } from "@/components/codeponents/event-list-item";
+import { ListToolbar } from "@/components/codeponents/list-toolbar";
+import { NativeSelect } from "@/components/codeponents/native-select";
 import { type EventTypeRow, labelFor } from "@/db/repositories/eventTypeRules";
-import { colourClasses } from "@/lib/event-type-colours";
 import { formatEventRange, formatUtc8Time, toLocalDate } from "@/lib/date-slots";
 import { inclusiveEndDate } from "@/lib/calendar";
 import { cn } from "@/lib/utils";
@@ -49,64 +48,98 @@ function timeRange(start: Date, end: Date | null, allDay: boolean): string {
 	return end ? `${t(start)} - ${t(end)}` : t(start);
 }
 
+/** EventListItem formats with the browser's local zone. Give it a Date whose local fields are Manila time. */
+function asManilaWallTime(date: Date): Date {
+	const parts = new Intl.DateTimeFormat("en-CA", {
+		timeZone: "Asia/Manila",
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+		hour: "2-digit",
+		minute: "2-digit",
+		second: "2-digit",
+		hourCycle: "h23",
+	}).formatToParts(date);
+	const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((item) => item.type === type)?.value);
+	return new Date(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"), date.getMilliseconds());
+}
+
+function formatEventDay(iso: string): string {
+	const [year, month, day] = iso.split("-").map(Number);
+	return new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", timeZone: "UTC" }).format(
+		new Date(Date.UTC(year, month - 1, day, 12)),
+	);
+}
+
+function EventEmptyState({ icon: Icon, title, description, action }: { icon: LucideIcon; title: string; description: string; action?: ReactNode }) {
+	return (
+		<CodeEmptyState className="rounded-xl border border-code-line/30 bg-code-surface">
+			<EmptyStateIcon><Icon /></EmptyStateIcon>
+			<EmptyStateTitle>{title}</EmptyStateTitle>
+			<EmptyStateDescription>{description}</EmptyStateDescription>
+			{action ? <EmptyStateAction>{action}</EmptyStateAction> : null}
+		</CodeEmptyState>
+	);
+}
+
 function Row({ event, types }: { event: EventListItem; types: EventTypeRow[] }) {
 	const manage = event.myRole === "owner" || event.myRole === "admin" || event.canModerate;
-	const chip = colourClasses(types.find((t) => t.type === event.type)?.colour ?? "slate").chip;
+	const category = event.type === "official" ? undefined : labelFor(types, event.type);
+	const endDate = event.endsAt ? inclusiveEndDate(event.startsAt, event.endsAt) : toLocalDate(event.startsAt);
+	const spansDays = endDate > toLocalDate(event.startsAt);
+	const status = event.attended ? "Attended" : event.going ? "Going" : event.readOnly ? "Informational" : null;
+	const role = event.myRole ? ROLE_LABEL[event.myRole] : event.canModerate ? "Moderating" : null;
+	const supportingDetails = [
+		role,
+		status,
+		spansDays ? `Through ${formatEventDay(endDate)}` : null,
+	].filter(Boolean).join(" · ");
+	const action = (
+		<span className="flex items-center gap-1 text-[11px] font-medium text-code-muted">
+			{manage ? <span className="hidden sm:inline">Manage</span> : null}
+			<ArrowRight className="size-3.5" aria-hidden />
+		</span>
+	);
 	return (
 		<Link
 			href={`/portal/calendar/${event.id}`}
-			className="flex min-w-0 items-center gap-3 px-3 py-3 transition-colors hover:bg-secondary/40 active:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:gap-4 sm:px-4"
+			aria-label={`${event.title}, ${timeRange(event.startsAt, event.endsAt, event.allDay)}, ${event.place}`}
+			className="block rounded-lg outline-none transition-colors hover:bg-code-quiet/25 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-code-ring/60"
 		>
-			<DateTile date={event.startsAt} today={toLocalDate(event.startsAt) === toLocalDate(new Date())} />
-			<div className="min-w-0 flex-1">
-				<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-					<span className="min-w-0 font-medium [overflow-wrap:anywhere]">{event.title}</span>
-					{/* Official is the usual case, so only the other types earn a badge. */}
-					{event.type !== "official" ? <Badge className={cn("min-w-0 max-w-full truncate sm:max-w-32", chip)}>{labelFor(types, event.type)}</Badge> : null}
-					{event.myRole ? (
-						<Badge variant="secondary" className="shrink-0 text-[11px]">
-							{ROLE_LABEL[event.myRole]}
-						</Badge>
-					) : null}
-					{event.attended || event.going ? (
-						<Badge variant="secondary" className="shrink-0 text-[11px]">
-							{event.attended ? "Attended" : "Going"}
-						</Badge>
-					) : null}
-					{event.readOnly ? (
-						<Badge variant="secondary" className="shrink-0 text-[11px]">
-							Info
-						</Badge>
-					) : null}
-				</div>
-				<p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-					{timeRange(event.startsAt, event.endsAt, event.allDay)} · {event.place}
-				</p>
-			</div>
-			<span className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground">
-				{manage ? <span className="hidden sm:inline">Manage</span> : null}
-				<ArrowRight className="size-3.5" aria-hidden />
-			</span>
+			<CodeEventListItem
+				title={event.title}
+				start={asManilaWallTime(event.startsAt)}
+				end={event.endsAt ? asManilaWallTime(event.endsAt) : undefined}
+				date={asManilaWallTime(event.startsAt)}
+				allDay={event.allDay}
+				category={category}
+				location={event.place}
+				description={supportingDetails || undefined}
+				action={action}
+				className={cn("px-3 py-3", event.endsAt && inclusiveEndDate(event.startsAt, event.endsAt) < toLocalDate(new Date()) && "opacity-60")}
+			/>
 		</Link>
 	);
 }
 
 function Rows({ events, types }: { events: EventListItem[]; types: EventTypeRow[] }) {
 	return (
-		<ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-			{events.map((event) => (
-				<li key={event.id}>
-					<Row event={event} types={types} />
-				</li>
-			))}
-		</ul>
+		<Card className="overflow-hidden border border-code-line/25 p-1 shadow-none">
+			<ul className="divide-y divide-code-line/20">
+				{events.map((event) => (
+					<li key={event.id}>
+						<Row event={event} types={types} />
+					</li>
+				))}
+			</ul>
+		</Card>
 	);
 }
 
 function Section({ title, events, types, emptyMessage }: { title: string; events: EventListItem[]; types: EventTypeRow[]; emptyMessage: string }) {
 	return (
 		<section className="grid gap-2" aria-labelledby={`events-${title.toLowerCase()}`}>
-			<h2 id={`events-${title.toLowerCase()}`} className="font-sans text-sm font-semibold text-muted-foreground">{title}</h2>
+			<h2 id={`events-${title.toLowerCase()}`} className="font-heading font-normal text-code-compact leading-snug tracking-normal text-code-ink">{title}</h2>
 			{events.length ? <Rows events={events} types={types} /> : <p className="text-sm text-muted-foreground">{emptyMessage}</p>}
 		</section>
 	);
@@ -162,11 +195,11 @@ export function filterEvents(events: EventListItem[], filters: EventFilters, typ
 
 export function EventsList({ events, types, loadFailed = false }: { events: EventListItem[]; types: EventTypeRow[]; loadFailed?: boolean }) {
 	if (loadFailed) {
-		return <EmptyState icon={CalendarX2} title="Could not load events" description="Refresh the page to try again." />;
+		return <EventEmptyState icon={CalendarX2} title="Could not load events" description="Refresh the page to try again." />;
 	}
 	if (events.length === 0) {
 		return (
-			<EmptyState
+			<EventEmptyState
 				icon={CalendarX2}
 				title="No events yet"
 				description="Events will appear here when they are published."
@@ -207,56 +240,37 @@ function FilteredEvents({ events, types }: { events: EventListItem[]; types: Eve
 
 	return (
 		<div className="grid gap-5">
-			<div role="search" className="flex min-w-0 flex-wrap items-center gap-2">
-				<label htmlFor="event-search" className="sr-only">
-					Search events
-				</label>
-				<div className="relative min-w-0 flex-[1_1_14rem]">
-					<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-					<Input
-						id="event-search"
-						type="search"
-						value={filters.q}
-						onChange={(e) => update({ q: e.target.value })}
-						placeholder="Search by name or place"
-						className="h-11 pl-9"
-					/>
-				</div>
-				{typeOptions.length > 1 ? (
+			<ListToolbar
+				aria-label="Event filters"
+				search={{
+					value: filters.q,
+					label: "Search events",
+					placeholder: "Search by name or place",
+					onValueChange: (q) => update({ q }),
+				}}
+				filters={
 					<>
-						<label htmlFor="event-type" className="sr-only">
-							Event type
-						</label>
-						<Select id="event-type" value={filters.type} onChange={(e) => update({ type: e.target.value })} className="h-11 w-auto min-w-0 max-w-full flex-[0_1_auto]">
-							<option value="">All types</option>
-							{typeOptions.map((type) => (
-								<option key={type.type} value={type.type}>
-									{labelFor(types, type.type)}
-								</option>
+						{typeOptions.length > 1 ? (
+							<NativeSelect aria-label="Event type" id="event-type" value={filters.type} onChange={(e) => update({ type: e.target.value })} className="h-11 w-auto min-w-0 max-w-full">
+								<option value="">All types</option>
+								{typeOptions.map((type) => (
+									<option key={type.type} value={type.type}>{labelFor(types, type.type)}</option>
+								))}
+							</NativeSelect>
+						) : null}
+						<NativeSelect aria-label="Show events" id="event-show" value={filters.show} onChange={(e) => update({ show: parseShow(e.target.value) })} className="h-11 w-auto min-w-0 max-w-full">
+							{SHOW_OPTIONS.map((option) => (
+								<option key={option.value} value={option.value}>{option.label}</option>
 							))}
-						</Select>
+						</NativeSelect>
 					</>
-				) : null}
-				<label htmlFor="event-show" className="sr-only">
-					Show
-				</label>
-				<Select id="event-show" value={filters.show} onChange={(e) => update({ show: parseShow(e.target.value) })} className="h-11 w-auto min-w-0 max-w-full flex-[0_1_auto]">
-					{SHOW_OPTIONS.map((option) => (
-						<option key={option.value} value={option.value}>
-							{option.label}
-						</option>
-					))}
-				</Select>
-			</div>
-
-			{filtering ? (
-				<p className="-mt-2 text-sm text-muted-foreground" aria-live="polite">
-					{shown.length} {shown.length === 1 ? "event matches" : "events match"}
-				</p>
-			) : null}
+				}
+				activeFilters={filtering ? <span aria-live="polite">{shown.length} {shown.length === 1 ? "event matches" : "events match"}</span> : null}
+				onClearFilters={filtering ? () => update({ q: "", type: "", show: "" }) : undefined}
+			/>
 
 			{filtering && shown.length === 0 ? (
-				<EmptyState
+				<EventEmptyState
 					icon={SearchX}
 					title="No events match"
 					description="Try fewer words, another type, or All events."
@@ -288,7 +302,7 @@ function Sections({
 			{past.length ? (
 				// A search usually hunts for something already over, so matches in Past start open.
 				<details className="group grid gap-2" open={filtering}>
-					<summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-md text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+					<summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
 						<ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
 						Past events ({past.length})
 					</summary>

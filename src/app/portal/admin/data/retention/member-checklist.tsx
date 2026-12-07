@@ -1,8 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/codeponents/checkbox";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/codeponents/item";
+import { ListToolbar } from "@/components/codeponents/list-toolbar";
+import { Users } from "lucide-react";
 
 export type MemberOption = { id: string; label: string; sublabel: string };
 
@@ -29,30 +32,24 @@ export function MemberChecklist({ members }: { members: MemberOption[] }) {
 
 	return (
 		<div className="grid gap-3">
-			<Input
-				aria-label="Search members"
-				placeholder="Search members by name"
-				value={query}
-				onChange={(event) => setQuery(event.target.value)}
-			/>
+			<ListToolbar aria-label="Filter members" search={{ value: query, onValueChange: setQuery, label: "Search members", placeholder: "Search members by name or email" }} />
 			<p className="text-sm text-muted-foreground">{selected.size} selected</p>
-			<ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
+			<ul className="max-h-72 overflow-y-auto rounded-md border border-border p-2">
 				{filtered.map((member) => (
 					<li key={member.id}>
-						<label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm">
+						<label className="block cursor-pointer">
+							<Item variant={selected.has(member.id) ? "muted" : "default"} size="sm" className="rounded-lg">
 							<Checkbox
 								checked={selected.has(member.id)}
 								onCheckedChange={(value) => toggle(member.id, value === true)}
 							/>
-							<span className="grid">
-								<span className="font-medium">{member.label}</span>
-								<span className="text-xs text-muted-foreground">{member.sublabel}</span>
-							</span>
+							<ItemContent><ItemTitle className="overflow-visible text-clip whitespace-normal">{member.label}</ItemTitle><ItemDescription>{member.sublabel}</ItemDescription></ItemContent>
+							</Item>
 						</label>
 					</li>
 				))}
 				{filtered.length === 0 ? (
-					<li className="px-3 py-3 text-sm text-muted-foreground">No members match that search.</li>
+					<li><EmptyState className="min-h-32"><EmptyStateIcon><Users /></EmptyStateIcon><EmptyStateTitle>No members match</EmptyStateTitle><EmptyStateDescription>Try another name or email.</EmptyStateDescription></EmptyState></li>
 				) : null}
 			</ul>
 			{Array.from(selected).map((id) => (

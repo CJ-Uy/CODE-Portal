@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ChevronRight, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/portal/page-header";
 import { BackToLibrary } from "./back-to-library";
 
 const TABS = [
@@ -20,21 +21,18 @@ export type LibraryTab = (typeof TABS)[number]["key"];
 export function LibraryHeader({ current }: { current: LibraryTab }) {
 	return (
 		<header className="grid min-w-0 gap-4">
-			<div className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-3">
-				<div className="grid min-w-0 gap-1">
-					{/* Focusable so the list's Back to top can return focus here. */}
-					<h1 id="library-title" tabIndex={-1} className="font-heading text-3xl outline-none">
-						Library
-					</h1>
-					<p className="max-w-[70ch] text-sm text-muted-foreground">Modules, frameworks and guides that CODErs wrote. Look here before you write your next one.</p>
-				</div>
-				<Button asChild className="min-h-11">
-					<Link href="/portal/library/new">
-						<Plus aria-hidden />
-						Add to the library
-					</Link>
-				</Button>
-			</div>
+			{/* Focusable so the list's Back to top can return focus here. */}
+			<PageHeader
+				title="Library"
+				titleId="library-title"
+				titleTabIndex={-1}
+				description="Modules, frameworks and guides that CODErs wrote. Look here before you write your next one."
+				actions={
+					<Button asChild className="min-h-11">
+						<Link href="/portal/library/new"><Plus aria-hidden />Add to the library</Link>
+					</Button>
+				}
+			/>
 			<nav aria-label="Library" className="border-b border-border">
 				<ul className="flex flex-wrap gap-x-1">
 					{TABS.map((tab) => {

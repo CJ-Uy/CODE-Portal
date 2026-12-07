@@ -4,8 +4,10 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, GripVertical, MessageSquarePlus, Trash2 } from "lucide-react";
 import { LibraryItemCard } from "@/components/library/library-card";
 import type { LibraryCardFields } from "@/lib/library/card-fields";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/codeponents/button";
+import { Card } from "@/components/codeponents/card";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/codeponents/alert-dialog";
+import { Textarea } from "@/components/codeponents/textarea";
 import { cn } from "@/lib/utils";
 import { moveItem } from "@/lib/library/list-view";
 import { actionErrorMessage } from "../../editor-input";
@@ -111,10 +113,11 @@ export function ListEditor({ listId, rows, canEdit }: { listId: string; rows: Li
 	const [done, setDone] = useState(false);
 	const [announcement, setAnnouncement] = useState("");
 	const [error, setError] = useState("");
+	const [removeError, setRemoveError] = useState("");
 	const [saving, startSave] = useTransition();
 	const [removing, startRemove] = useTransition();
 	const root = useRef<HTMLOListElement>(null);
-	const refocus = useRef<{ id: string; dir: "up" | "down" | "remove" } | null>(null);
+	const refocus = useRef<{ id: string; dir: "up" | "down" } | null>(null);
 
 	// The server's list is the truth: when it changes (a removal, another editor, our own save coming back) the editor follows it.
 	if (serverKey !== seenKey) {
@@ -183,13 +186,13 @@ export function ListEditor({ listId, rows, canEdit }: { listId: string; rows: Li
 	};
 
 	const remove = (row: ListRow) => {
-		setError("");
+		setRemoveError("");
 		startRemove(async () => {
 			try {
 				await removeListItemAction({ listId, itemId: row.id });
 				setConfirming(null);
 			} catch (e) {
-				setError(actionErrorMessage(e, "Could not remove that item. Try again."));
+				setRemoveError(actionErrorMessage(e, "Could not remove that item. Try again."));
 			}
 		});
 	};
@@ -229,13 +232,14 @@ export function ListEditor({ listId, rows, canEdit }: { listId: string; rows: Li
 								if (drag.overId !== row.id || drag.after !== after) setDrag({ ...drag, overId: row.id, after });
 							}}
 							onDrop={(event) => drop(row, event)}
-							className={cn(
-								"min-w-0 rounded-xl border border-border bg-card p-3 transition-shadow sm:p-4",
+							className="min-w-0"
+						>
+							<Card className={cn(
+								"min-w-0 border border-border bg-card p-3 shadow-none transition-shadow sm:p-4",
 								drag?.id === row.id && "opacity-50",
 								dropAt === "before" && "shadow-[0_-3px_0_0_var(--color-ring)]",
 								dropAt === "after" && "shadow-[0_3px_0_0_var(--color-ring)]",
-							)}
-						>
+							)}>
 							<div className="flex min-w-0 gap-3">
 								<div className="flex w-6 shrink-0 flex-col items-center gap-1 pt-1 text-muted-foreground">
 									<span className="text-sm tabular-nums">{index + 1}</span>
@@ -262,7 +266,7 @@ export function ListEditor({ listId, rows, canEdit }: { listId: string; rows: Li
 									{row.available ? (
 										<>
 											{/* The row is already the box; the card inside it drops its own border so cards do not nest. */}
-											<LibraryItemCard card={row.card} className="rounded-lg border-0 bg-transparent p-0" />
+											<LibraryItemCard card={row.card} className="rounded-lg border-0 bg-transparent p-0 shadow-none" />
 											{canEdit ? (
 												<NoteField listId={listId} itemId={row.id} note={row.note} />
 											) : row.note ? (
@@ -318,27 +322,8 @@ export function ListEditor({ listId, rows, canEdit }: { listId: string; rows: Li
 													</Button>
 												</>
 											) : null}
-											{confirming === row.id ? (
-												<>
-													<span className="text-sm">Remove from list?</span>
-													<Button type="button" size="sm" variant="default" className="h-9" autoFocus disabled={removing} onClick={() => remove(row)}>
-														{removing ? "Removing..." : "Remove"}
-													</Button>
-													<Button
-														type="button"
-														size="sm"
-														variant="ghost"
-														className="h-9"
-														disabled={removing}
-														onClick={() => {
-															refocus.current = { id: row.id, dir: "remove" };
-															setConfirming(null);
-														}}
-													>
-														Keep
-													</Button>
-												</>
-											) : (
+										<AlertDialog open={confirming === row.id} onOpenChange={(open) => { setConfirming(open ? row.id : null); if (!open) setRemoveError(""); }}>
+											<AlertDialogTrigger asChild>
 												<Button
 													type="button"
 													size="sm"
@@ -347,16 +332,32 @@ export function ListEditor({ listId, rows, canEdit }: { listId: string; rows: Li
 													data-move="remove"
 													data-row={row.id}
 													aria-label={`Remove ${titleOf(row)} from this list`}
-													onClick={() => setConfirming(row.id)}
 												>
 													<Trash2 aria-hidden />
 													Remove
 												</Button>
-											)}
+											</AlertDialogTrigger>
+											<AlertDialogContent>
+												<AlertDialogHeader>
+													<AlertDialogTitle>Remove {titleOf(row)} from this list?</AlertDialogTitle>
+													<AlertDialogDescription>The item stays in the library. Its place and note in this list will be removed.</AlertDialogDescription>
+												</AlertDialogHeader>
+												{removeError ? <p role="alert" className="text-sm text-destructive [overflow-wrap:anywhere]">{removeError}</p> : null}
+												<AlertDialogFooter>
+													<AlertDialogCancel asChild>
+														<Button type="button" variant="outline" disabled={removing}>Keep</Button>
+													</AlertDialogCancel>
+													<Button type="button" variant="destructive" disabled={removing} onClick={() => remove(row)}>
+														{removing ? "Removing..." : "Remove"}
+													</Button>
+												</AlertDialogFooter>
+											</AlertDialogContent>
+										</AlertDialog>
 										</div>
 									) : null}
 								</div>
 							</div>
+						</Card>
 						</li>
 					);
 				})}

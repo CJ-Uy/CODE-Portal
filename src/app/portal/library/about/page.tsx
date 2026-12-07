@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { signInPath } from "@/server/auth/sign-in";
 import { getRepositories } from "@/db";
 import { LibraryHeader } from "@/components/library/library-header";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 import { formatHours } from "@/lib/library/activity";
 import { READINESS_LABELS } from "@/lib/library/taxonomy";
 import type { LibraryPublicReadiness } from "@/lib/library/taxonomy";
@@ -58,7 +58,7 @@ export default async function LibraryAboutPage() {
 			<LibraryHeader current="about" />
 			<article className="grid min-w-0 max-w-2xl gap-8">
 				<section aria-labelledby="ways-title" className="grid gap-3">
-					<h2 id="ways-title" className="font-heading text-2xl">
+					<h2 id="ways-title" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 						How the library works
 					</h2>
 					<dl className="grid gap-4">
@@ -76,14 +76,14 @@ export default async function LibraryAboutPage() {
 				</section>
 
 				<div className="grid gap-3">
-					<h2 className="font-heading text-2xl">Toward a public library</h2>
+					<h2 className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">Toward a public library</h2>
 					<p className="leading-7 text-muted-foreground">
 						CODE has spent years doing organization-development work with student organizations: working out what is stuck, then designing the modules and sessions that help. Most of what we learned sits in Intervention Design Forms (IDFs) and modules that one batch of CODErs wrote for one engagement. This library keeps that work where the next batch can find it.
 					</p>
 				</div>
 
 				<section aria-labelledby="why-title" className="grid gap-3">
-					<h3 id="why-title" className="font-heading text-xl">
+					<h3 id="why-title" className="font-heading font-normal text-code-compact leading-snug tracking-normal text-code-ink">
 						Why advice written for businesses often misses
 					</h3>
 					<p className="leading-7 text-muted-foreground">
@@ -99,7 +99,7 @@ export default async function LibraryAboutPage() {
 				</section>
 
 				<section aria-labelledby="hope-title" className="grid gap-3">
-					<h3 id="hope-title" className="font-heading text-xl">
+					<h3 id="hope-title" className="font-heading font-normal text-code-compact leading-snug tracking-normal text-code-ink">
 						What we hope it becomes
 					</h3>
 					<p className="leading-7 text-muted-foreground">
@@ -109,7 +109,7 @@ export default async function LibraryAboutPage() {
 				</section>
 
 				<section aria-labelledby="labels-title" className="grid gap-3">
-					<h3 id="labels-title" className="font-heading text-xl">
+					<h3 id="labels-title" className="font-heading font-normal text-code-compact leading-snug tracking-normal text-code-ink">
 						What the public-readiness labels mean
 					</h3>
 					<p className="leading-7 text-muted-foreground">
@@ -130,7 +130,7 @@ export default async function LibraryAboutPage() {
 				</section>
 
 				<section aria-labelledby="members-title" className="grid gap-3">
-					<h3 id="members-title" className="font-heading text-xl">
+					<h3 id="members-title" className="font-heading font-normal text-code-compact leading-snug tracking-normal text-code-ink">
 						Members only, for now
 					</h3>
 					<p className="leading-7 text-muted-foreground">
