@@ -356,6 +356,15 @@ export function createEventsRepository(db: Db, audit: AuditRepository): EventsRe
 		async listPublished(actor, input) {
 			if (!actor) throw new Error("Authentication required.");
 			const moderator = can(actor, "event:moderate");
+			// Select the existing event page first so attendance aggregation only visits rows for events this call returns.
+			const eventPage = db
+				.select({ id: crsEvents.id })
+				.from(crsEvents)
+				.where(isNull(crsEvents.deletedAt))
+				.orderBy(asc(crsEvents.startsAt), asc(crsEvents.id))
+				.limit(Math.min(input?.limit ?? 50, 100))
+				.offset(input?.offset ?? 0)
+				.as("event_page");
 			// One read of the viewer's staff rows instead of a staffRole lookup per listed event.
 			const [rows, staffRows]: [Array<{ event: BaseEventRecord; scannedCount: number }>, Array<{ eventId: string; role: "admin" | "scanner" }>] =
 				await Promise.all([
@@ -364,13 +373,11 @@ export function createEventsRepository(db: Db, audit: AuditRepository): EventsRe
 							event: getTableColumns(crsEvents),
 							scannedCount: count(crsAttendance.memberId),
 						})
-						.from(crsEvents)
+						.from(eventPage)
+						.innerJoin(crsEvents, eq(crsEvents.id, eventPage.id))
 						.leftJoin(crsAttendance, eq(crsAttendance.eventId, crsEvents.id))
-						.where(isNull(crsEvents.deletedAt))
 						.groupBy(crsEvents.id)
-						.orderBy(asc(crsEvents.startsAt))
-						.limit(Math.min(input?.limit ?? 50, 100))
-						.offset(input?.offset ?? 0),
+						.orderBy(asc(crsEvents.startsAt), asc(crsEvents.id)),
 					moderator
 						? Promise.resolve([])
 						: db.select({ eventId: eventStaff.eventId, role: eventStaff.role }).from(eventStaff).where(eq(eventStaff.memberId, actor.memberId)),

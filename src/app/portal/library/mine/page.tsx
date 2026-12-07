@@ -125,16 +125,9 @@ export default async function MyLibraryPage() {
 	const repositories = await getRepositories();
 	const items = await repositories.library.listMine(actor).catch(() => []);
 	const stats = await repositories.libraryActivity.statsFor(items.map((item) => item.id)).catch(() => new Map<string, LibraryItemStats>());
-	// A weekly row is one query per item, so only items somebody has opened get one.
-	const weekly = new Map<string, LibraryWeek[]>(
-		(
-			await Promise.all(
-				items
-					.filter((item) => item.status !== "draft" && (stats.get(item.id)?.opens ?? 0) > 0)
-					.map(async (item) => [item.id, await repositories.libraryActivity.weeklyForOwner(actor, item.id).catch(() => null)] as const),
-			)
-		).flatMap(([id, weeks]) => (weeks ? [[id, weeks] as const] : [])),
-	);
+	// Only opened, non-draft rows need a chart. The repository checks their access and aggregates their activity in batches.
+	const weeklyItemIds = items.filter((item) => item.status !== "draft" && (stats.get(item.id)?.opens ?? 0) > 0).map((item) => item.id);
+	const weekly = await repositories.libraryActivity.weeklyForOwnerBatch(actor, weeklyItemIds).catch(() => new Map<string, LibraryWeek[]>());
 	const zero: LibraryItemStats = { saves: 0, opens: 0, uniqueReaders: 0, activeSeconds: 0, downloads: 0 };
 
 	return (
