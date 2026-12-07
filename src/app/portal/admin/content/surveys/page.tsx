@@ -46,18 +46,11 @@ export default async function AdminSurveysPage() {
 
 	const eventTitles = new Map(events.map((event) => [event.id, event.title]));
 	const formEventIds = surveys.flatMap((survey) => (survey.eventId ? [survey.eventId] : []));
-	// Responses come from one grouped query for event forms. A general form has no event to group by, and a
-	// draft has none to count, so only the sent general ones ask for their own results.
+	// Event forms use their grouped feedback query. General forms need only their total response counts.
+	const generalSurveyIds = surveys.filter((survey) => !survey.eventId && survey.status !== "draft").map((survey) => survey.id);
 	const [eventFeedback, generalResponses] = await Promise.all([
 		repositories.surveyResults.feedbackForEvents(actor, formEventIds).catch(() => new Map<string, EventFeedbackRow>()),
-		Promise.all(
-			surveys
-				.filter((survey) => !survey.eventId && survey.status !== "draft")
-				.map(async (survey) => {
-					const results = await repositories.surveyResults.getResults(actor, survey.id, { filter: "all" }).catch(() => null);
-					return [survey.id, results?.responseCount ?? null] as const;
-				}),
-		).then((rows) => new Map(rows)),
+		repositories.surveyResults.countResponsesBySurveyIds(actor, generalSurveyIds).catch(() => new Map<string, number>()),
 	]);
 
 	// The current school year's events. With no current year set, the last six months, so the picker is never empty for want of a term.
