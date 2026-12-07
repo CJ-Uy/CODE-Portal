@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
 	ArrowLeftRight,
@@ -23,7 +24,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateTimePicker } from "@/components/date-time-picker";
-import { EventScanOverlay } from "@/components/event-scan-overlay";
 import type { EventTypeRow } from "@/db/repositories/eventTypeRules";
 import { formatUtc8Time, fromLocalInput, toLocalInput } from "@/lib/date-slots";
 import { answerLabel, type EventSignupAnswers, type EventSignupField } from "@/lib/event-signup-form";
@@ -50,6 +50,21 @@ import { EventSignupFormEditor } from "../event-signup-form-editor";
 
 const FIELD = "w-full rounded-lg border border-border bg-background p-2 text-sm";
 const CHECKIN_LEAD_MS = 30 * 60 * 1000;
+const EventScanOverlay = dynamic(
+	() => import("@/components/event-scan-overlay").then((module) => module.EventScanOverlay),
+	{
+		ssr: false,
+		loading: () => (
+			<div
+				role="status"
+				aria-live="polite"
+				className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 text-sm text-white"
+			>
+				Loading scanner...
+			</div>
+		),
+	},
+);
 // Matches the message markPresentAction() throws when no term is current, so the
 // camera path and the search path never disagree about why scanning can't proceed.
 const NO_ACTIVE_TERM_MESSAGE = "No active school year to record attendance against.";

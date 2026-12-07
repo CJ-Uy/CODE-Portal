@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { createElement, useRef, useState, type PointerEvent } from "react";
 import { CalendarPlus, ChevronLeft, ChevronRight, Link2, LogOut, Menu, Plus, X } from "lucide-react";
-import { MemberCodeCard } from "@/components/member-code-card";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,22 @@ import { adminNav, sectionFor, visiblePrimaryNav, visibleNavGroups, visibleMobil
 import type { FeatureFlags } from "@/server/features";
 import { navPinIconFor } from "./nav-pin-icons";
 import { crumbFor } from "@/app/portal/admin/nav";
+
+const MemberCodeCard = dynamic(
+	() => import("@/components/member-code-card").then((module) => module.MemberCodeCard),
+	{
+		ssr: false,
+		loading: () => (
+			<div
+				role="status"
+				aria-live="polite"
+				className="flex min-h-[160px] items-center justify-center rounded-xl border border-border bg-muted/30 p-4 text-sm text-muted-foreground"
+			>
+				Loading member pass...
+			</div>
+		),
+	},
+);
 
 export type AdminNavGroup = { segment: string; label: string; href: string; pages: { href: string; label: string }[] };
 
