@@ -3,7 +3,9 @@ import { AdminIntro } from "@/components/portal/admin-intro";
 import { Inbox, LayoutTemplate, PenLine } from "lucide-react";
 import { getRepositories } from "@/db";
 import { SendProgress } from "@/components/email/send-progress";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
+import { EmptyState, EmptyStateDescription } from "@/components/codeponents/empty-state";
+import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/codeponents/item";
 import { requireActor } from "@/server/auth/actor";
 import { can } from "@/server/auth/permissions";
 import { emailConfigFromEnv } from "@/server/email/db";
@@ -18,8 +20,8 @@ const MONTHLY_INCLUDED = 3000;
 function Section({ title, empty, children, count }: { title: string; empty: string; children: React.ReactNode; count: number }) {
 	return (
 		<section className="grid gap-2">
-			<h2 className="px-3 text-xl font-semibold text-primary">{title}</h2>
-			{count === 0 ? <p className="px-3 text-sm text-muted-foreground">{empty}</p> : <ul className="grid">{children}</ul>}
+			<h2 className="px-3 font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">{title}</h2>
+			{count === 0 ? <EmptyState className="min-h-24 px-3 py-3 text-left justify-items-start"><EmptyStateDescription>{empty}</EmptyStateDescription></EmptyState> : <ul className="grid">{children}</ul>}
 		</section>
 	);
 }
@@ -47,7 +49,7 @@ export default async function EmailHomePage() {
 					<Button asChild variant="outline">
 						<Link href="/portal/admin/email/inbox">
 							<Inbox />
-							Replies{unread > 0 ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">{unread}<span className="sr-only"> unread</span></span> : null}
+							Replies{unread > 0 ? <span className="ml-1 text-xs font-medium tabular-nums">{unread}<span className="sr-only"> unread</span></span> : null}
 						</Link>
 					</Button>
 					<Button asChild>
@@ -63,12 +65,14 @@ export default async function EmailHomePage() {
 				<div className="grid content-start gap-6">
 					{summary.sending.length > 0 ? (
 						<section className="grid gap-3 rounded-xl border border-[#4986AC] bg-card p-4">
-							<h2 className="text-sm font-semibold">Sending now</h2>
+							<h2 className="font-heading font-normal text-code-compact leading-snug tracking-normal text-code-ink">Sending now</h2>
 							{summary.sending.map((c) => (
-								<Link key={c.id} href={`/portal/admin/email/sends/${c.id}`} className="grid gap-2 rounded-lg p-2 transition-colors hover:bg-secondary/60">
-									<span className="min-w-0 truncate font-medium">{c.subject.trim() || "Untitled email"}</span>
+									<Item key={c.id} asChild variant="default" className="items-start flex-col rounded-lg sm:flex-row">
+										<Link href={`/portal/admin/email/sends/${c.id}`}>
+											<ItemContent><ItemTitle>{c.subject.trim() || "Untitled email"}</ItemTitle></ItemContent>
 									<SendProgress status={c.status} total={c.recipientCount} sent={c.sentCount} failed={c.failedCount} skipped={c.skippedCount} scheduledAt={c.scheduledAt} />
-								</Link>
+										</Link>
+									</Item>
 							))}
 						</section>
 					) : null}
@@ -96,7 +100,7 @@ export default async function EmailHomePage() {
 
 				<aside className="grid content-start gap-4">
 					<div className="grid gap-2 rounded-xl border border-border bg-card p-4">
-						<div className="flex items-start justify-between gap-2"><p className="text-sm"><span className="font-semibold tabular-nums">{summary.sentThisMonth.toLocaleString()}</span> emails sent this month<br /><span className="text-xs text-muted-foreground">{MONTHLY_INCLUDED.toLocaleString()} included per account billing cycle</span></p><EmailPricing quote={quote} /></div>
+						<div className="flex items-start justify-between gap-2"><p className="text-sm"><span className="font-medium tabular-nums">{summary.sentThisMonth.toLocaleString()}</span> emails sent this month<br /><span className="text-xs text-muted-foreground">{MONTHLY_INCLUDED.toLocaleString()} included per account billing cycle</span></p><EmailPricing quote={quote} /></div>
 						<div className="h-1.5 overflow-hidden rounded-full bg-secondary">
 							<div className="h-full bg-primary transition-[width] duration-300" style={{ width: `${monthPct}%` }} />
 						</div>
@@ -107,7 +111,7 @@ export default async function EmailHomePage() {
 					{availableTemplates.length > 0 ? (
 						<div className="grid gap-2 rounded-xl border border-border bg-card p-4">
 							<div className="flex items-center justify-between">
-								<h2 className="text-sm font-semibold">Start from a template</h2>
+								<h2 className="font-heading font-normal text-code-compact leading-snug tracking-normal text-code-ink">Start from a template</h2>
 								<Link href={can(actor, "email:configure") ? "/portal/admin/email/templates" : "/portal/admin/email/new"} className="text-sm text-accent underline-offset-2 hover:underline">
 									All
 								</Link>
@@ -115,13 +119,9 @@ export default async function EmailHomePage() {
 							<ul className="grid gap-1">
 								{availableTemplates.slice(0, 4).map((t) => (
 									<li key={t.id}>
-										<Link
-											href={t.href}
-											className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-secondary/60"
-										>
-											<LayoutTemplate className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-											<span className="min-w-0 truncate">{t.name}</span>
-										</Link>
+									<Item asChild variant="default" size="sm" className="rounded-md">
+										<Link href={t.href}><ItemMedia><LayoutTemplate className="size-4" aria-hidden /></ItemMedia><ItemContent><ItemTitle>{t.name}</ItemTitle></ItemContent></Link>
+									</Item>
 									</li>
 								))}
 							</ul>

@@ -8,9 +8,10 @@ import type { LibraryListView } from "@/db/repositories/library-lists";
 import { CopyLinkButton } from "@/components/library/copy-link-button";
 import { LibraryCrumbs } from "@/components/library/library-header";
 import { ReportButton } from "@/components/library/report-button";
-import { EmptyState } from "@/components/portal/empty-state";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Card } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
 import { toCardFields } from "@/lib/library/card-fields";
 import { fullStopFor, relativeAge } from "@/lib/library/list-view";
 import { getActor } from "@/server/auth/actor";
@@ -86,7 +87,7 @@ export default async function LibraryListPage({ params }: { params: Promise<{ id
 			<header className="grid min-w-0 gap-3">
 				<div className="flex min-w-0 items-start gap-3">
 					<span className="mt-3 size-4 shrink-0 rounded-full" style={{ backgroundColor: list.color }} aria-hidden />
-					<h1 className="min-w-0 [overflow-wrap:anywhere] font-heading text-3xl leading-tight">{list.name}</h1>
+					<h1 className="min-w-0 [overflow-wrap:anywhere] font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink text-balance">{list.name}</h1>
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
 					{list.isDefault && isOwner ? <Badge variant="outline">Your saved items</Badge> : null}
@@ -134,46 +135,44 @@ export default async function LibraryListPage({ params }: { params: Promise<{ id
 			{isOwner ? (
 				<div className="grid min-w-0 gap-3">
 					<ShareControl listId={list.id} shared={list.shared} takenDown={takenDown} />
-					<details className="min-w-0 rounded-xl border border-border bg-card">
+					<Card className="min-w-0 border border-border bg-card shadow-none">
+					<details className="min-w-0">
 						<summary className="cursor-pointer rounded-xl px-4 py-3 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">List settings</summary>
 						<div className="grid min-w-0 gap-6 border-t border-border p-4">
 							<section aria-labelledby="list-details-title" className="grid min-w-0 gap-3">
-								<h2 id="list-details-title" className="font-heading text-lg">
+								<h2 id="list-details-title" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 									Details
 								</h2>
 								<DetailsForm listId={list.id} name={list.name} description={list.description} color={list.color} />
 							</section>
 							<section aria-labelledby="list-editors-title" className="grid min-w-0 gap-3">
-								<h2 id="list-editors-title" className="font-heading text-lg">
+								<h2 id="list-editors-title" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 									Editors
 								</h2>
 								<ListEditors listId={list.id} ownerId={actor.memberId} editors={list.editors} />
 							</section>
 							<section aria-labelledby="list-delete-title" className="grid min-w-0 gap-3">
-								<h2 id="list-delete-title" className="font-heading text-lg">
+								<h2 id="list-delete-title" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 									Delete
 								</h2>
 								<DeleteListButton listId={list.id} isDefault={list.isDefault} />
 							</section>
 						</div>
 					</details>
+					</Card>
 				</div>
 			) : null}
 
 			<section aria-labelledby="list-items-title" className="grid min-w-0 gap-3">
-				<h2 id="list-items-title" className="font-heading text-xl">
+				<h2 id="list-items-title" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 					Items
 				</h2>
 				{rows.length === 0 ? (
-					<EmptyState
-						icon={ListPlus}
-						title="Nothing in this list yet"
-						description={
-							canEdit
-								? "Add a new item above, or open any library item and tap Save to put it here."
-								: "Nobody has added anything to this list yet."
-						}
-					/>
+					<EmptyState>
+						<EmptyStateIcon><ListPlus /></EmptyStateIcon>
+						<EmptyStateTitle>Nothing in this list yet</EmptyStateTitle>
+						<EmptyStateDescription>{canEdit ? "Add a new item above, or open any library item and tap Save to put it here." : "Nobody has added anything to this list yet."}</EmptyStateDescription>
+					</EmptyState>
 				) : (
 					<ListEditor listId={list.id} rows={rows} canEdit={canEdit} />
 				)}

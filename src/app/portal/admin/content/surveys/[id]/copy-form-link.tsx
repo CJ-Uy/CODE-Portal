@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/codeponents/button";
+import { Input } from "@/components/codeponents/input";
 
 /**
  * The member form's address, for pasting into a group chat. Members still sign in and the server still checks who may

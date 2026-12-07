@@ -1,12 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Bookmark, Plus } from "lucide-react";
 import type { LibraryListSummary } from "@/db/repositories/library-lists";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/codeponents/button";
+import { Checkbox } from "@/components/codeponents/checkbox";
+import { DialogTitle } from "@/components/codeponents/dialog";
+import { Field, FieldError, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Item } from "@/components/codeponents/item";
 import { actionErrorMessage } from "@/app/portal/library/editor-input";
 import { saveToNewListAction, toggleSaveAction } from "@/app/portal/library/item-actions";
+import { cn } from "@/lib/utils";
 import { Modal } from "./modal";
 
 type Entry = { id: string; name: string };
@@ -25,6 +30,8 @@ function entriesFor(lists: LibraryListSummary[]): Entry[] {
 
 /** The Save button and its list picker: one tap per list, "New list" at the bottom. An item can sit in several lists. */
 export function SavePicker({ itemId, lists, savedIn }: { itemId: string; lists: LibraryListSummary[]; savedIn: string[] }) {
+	const titleId = useId();
+	const nameInputId = useId();
 	const [open, setOpen] = useState(false);
 	const [saved, setSaved] = useState(() => {
 		const defaultId = lists.find(isOwnSaved)?.id;
@@ -92,43 +99,46 @@ export function SavePicker({ itemId, lists, savedIn }: { itemId: string; lists: 
 				<Bookmark className={anySaved ? "fill-current" : undefined} aria-hidden />
 				{anySaved ? "Saved" : "Save"}
 			</Button>
-			<Modal open={open} onOpenChange={setOpen} labelledBy="save-picker-title">
+			<Modal open={open} onOpenChange={setOpen} labelledBy={titleId}>
 				<div className="grid gap-4 p-5">
-					<h2 id="save-picker-title" className="font-heading text-2xl">
+					<DialogTitle id={titleId}>
 						Save to a list
-					</h2>
+					</DialogTitle>
 					<ul className="grid gap-2">
 						{entries.map((entry) => (
 							<li key={entry.id}>
-								<label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-secondary/50">
-									<input
-										type="checkbox"
-										checked={saved.has(entry.id)}
-										disabled={busy === entry.id}
-										onChange={() => toggle(entry)}
-										className="size-4 shrink-0 accent-[#06192F]"
-									/>
+								<Item
+									role="checkbox"
+									aria-checked={saved.has(entry.id)}
+									aria-disabled={busy === entry.id || undefined}
+									onClick={() => { if (busy !== entry.id) toggle(entry); }}
+									className={cn("min-h-11 cursor-pointer rounded-lg border border-border p-3 text-sm", saved.has(entry.id) && "border-primary bg-secondary/50")}
+								>
+									<Checkbox checked={saved.has(entry.id)} disabled aria-hidden tabIndex={-1} className="pointer-events-none" />
 									<span className="min-w-0 [overflow-wrap:anywhere]">{entry.name}</span>
-								</label>
+								</Item>
 							</li>
 						))}
 					</ul>
 					<form
-						className="flex gap-2"
+						className="flex items-end gap-2"
 						onSubmit={(event) => {
 							event.preventDefault();
 							create();
 						}}
 					>
-						<Input value={name} onChange={(event) => setName(event.target.value)} maxLength={100} placeholder="New list" aria-label="New list name" className="min-w-0" />
+						<Field className="min-w-0 flex-1 gap-1">
+							<FieldLabel htmlFor={nameInputId}>New list</FieldLabel>
+							<Input id={nameInputId} value={name} onChange={(event) => setName(event.target.value)} maxLength={100} placeholder="List name" className="min-w-0" />
+						</Field>
 						<Button type="submit" variant="secondary" disabled={!name.trim() || busy === "new"}>
 							<Plus aria-hidden />
 							Add
 						</Button>
 					</form>
-					<p aria-live="polite" className="min-h-5 text-sm text-destructive [overflow-wrap:anywhere]">
+					<FieldError className="[overflow-wrap:anywhere]">
 						{error}
-					</p>
+					</FieldError>
 					<div className="flex justify-end">
 						<Button type="button" onClick={() => setOpen(false)}>
 							Done

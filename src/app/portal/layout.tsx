@@ -1,17 +1,17 @@
 import type { Viewport } from "next";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { signInPath } from "@/server/auth/sign-in";
 import { getRepositories } from "@/db";
-import { NavigationProgress } from "@/components/portal/navigation-progress";
-import { NotificationBell } from "@/components/portal/notification-bell";
+import { NotificationBellFallback, PortalNotificationBell } from "@/components/portal/portal-notification-bell";
 import { OfflineNotice } from "@/components/portal/offline-notice";
+import { PortalPinnedLinks } from "@/components/portal/portal-pinned-links";
 import { PortalShell } from "@/components/portal/portal-shell";
 import { getActor } from "@/server/auth/actor";
 import { hasAnyAdminScope } from "@/server/auth/admin";
 import { getFeatureFlags } from "@/server/features";
 import { visibleGroups } from "./admin/nav";
 import { signOutAction } from "./actions";
-import { markAllNotificationsReadAction, markNotificationReadAction } from "./notifications/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -31,15 +31,7 @@ export default async function PortalLayout({ children }: { children: React.React
 
 	const repositories = await getRepositories();
 	const flags = getFeatureFlags();
-	// notifications is unavailable through the shared-dev adapter until a future
-	// phase wires an internal proxy route for it; degrade to an empty feed
-	// instead of crashing every authed page.
-	const [member, feed, unreadCount, navPins] = await Promise.all([
-		repositories.members.getById(actor, actor.memberId),
-		flags.notifications ? repositories.notifications.listFeed(actor, { limit: 10 }).catch(() => []) : Promise.resolve([]),
-		flags.notifications ? repositories.notifications.unreadCount(actor).catch(() => 0) : Promise.resolve(0),
-		repositories.navPins.list(actor).catch(() => []),
-	]);
+	const member = await repositories.members.getById(actor, actor.memberId);
 	if (!member) redirect(await signInPath());
 
 	const displayName = member.nickname ?? member.fullName ?? member.name ?? member.email;
@@ -55,27 +47,29 @@ export default async function PortalLayout({ children }: { children: React.React
 
 	return (
 		<>
-			<NavigationProgress />
 			<OfflineNotice />
 			<PortalShell
 				member={{ displayName, initials: initialsFrom(displayName), subtitle: member.email }}
 				memberId={actor.memberId}
-				navPins={navPins}
+				desktopPinnedLinks={
+					<Suspense fallback={null}>
+						<PortalPinnedLinks memberId={actor.memberId} variant="desktop" />
+					</Suspense>
+				}
+				mobilePinnedLinks={
+					<Suspense fallback={null}>
+						<PortalPinnedLinks memberId={actor.memberId} variant="mobile" />
+					</Suspense>
+				}
 				showAdmin={showAdmin}
 				adminGroups={adminGroups}
 				flags={flags}
 				signOutAction={signOutAction}
-				bell={
-					// The bell is the notifications surface in miniature, so it follows the same flag.
-					flags.notifications ? (
-						<NotificationBell
-							items={feed}
-							unreadCount={unreadCount}
-							onMarkRead={markNotificationReadAction}
-							onMarkAllRead={markAllNotificationsReadAction}
-						/>
-					) : null
-				}
+				bell={flags.notifications ? (
+					<Suspense fallback={<NotificationBellFallback />}>
+						<PortalNotificationBell memberId={actor.memberId} />
+					</Suspense>
+				) : null}
 			>
 				{children}
 			</PortalShell>

@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
-import { Modal } from "@/components/library/modal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/components/ui/toast";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/codeponents/alert-dialog";
+import { Button } from "@/components/codeponents/button";
+import { Card } from "@/components/codeponents/card";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { NativeSelect } from "@/components/codeponents/native-select";
+import { Textarea } from "@/components/codeponents/textarea";
+import { useToast } from "@/components/codeponents/toast";
 import { READINESS_LABELS, type LibraryPublicReadiness, type LibraryStatus } from "@/lib/library/taxonomy";
 import { actionErrorMessage } from "../editor-input";
 import { deleteItemAction, moderateItemAction, setConfidentialityAction, setPublicReadinessAction } from "../item-actions";
@@ -55,6 +57,10 @@ export function ModeratorPanel({ itemId, title, status, publicReadiness, confide
 	const [readiness, setReadiness] = useState<LibraryPublicReadiness | "">(publicReadiness ?? "");
 	const [visibleTo, setVisibleTo] = useState(confidentiality);
 	const [pending, startTransition] = useTransition();
+	const reasonId = useId();
+	const readinessId = useId();
+	const visibilityId = useId();
+	const titleId = useId();
 	const buttons = BUTTONS[status].filter(({ action }) => hasOwner || action !== "send_back");
 
 	const run = (task: () => Promise<void>, done?: string, fallback = "Could not do that. Reload the page and try again.", undo?: () => void) =>
@@ -85,8 +91,9 @@ export function ModeratorPanel({ itemId, title, status, publicReadiness, confide
 		);
 
 	return (
-		<section aria-labelledby="moderator-title" className="grid min-w-0 gap-4 rounded-xl border border-border bg-secondary/40 p-4">
-			<h2 id="moderator-title" className="font-heading text-xl">
+		<section aria-labelledby="moderator-title" className="min-w-0">
+		<Card className="grid min-w-0 gap-4 border border-border bg-secondary/40 p-4 shadow-none">
+			<h2 id="moderator-title" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 				Moderator controls
 			</h2>
 
@@ -107,11 +114,11 @@ export function ModeratorPanel({ itemId, title, status, publicReadiness, confide
 					</div>
 					{asking ? (
 						<div className="grid gap-2">
-							<label className="grid gap-1 text-sm font-medium">
-								Why? The owner will read this.
+						<Field className="gap-1">
+							<FieldLabel htmlFor={reasonId}>Why? The owner will read this.</FieldLabel>
 								{/* It only exists because the moderator just chose an action that needs a reason, so the cursor goes straight to it. */}
-								<Textarea autoFocus value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} rows={3} disabled={pending} className="font-normal" />
-							</label>
+							<Textarea id={reasonId} autoFocus value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} rows={3} disabled={pending} className="font-normal" />
+						</Field>
 							<div className="flex flex-wrap gap-2">
 								<Button type="button" disabled={pending || !reason.trim()} onClick={() => moderate(asking, reason)}>
 									{pending ? "Working..." : `Confirm: ${buttons.find((button) => button.action === asking)?.label.toLowerCase()}`}
@@ -127,9 +134,10 @@ export function ModeratorPanel({ itemId, title, status, publicReadiness, confide
 				<p className="text-sm text-muted-foreground">A draft. Only its owner and moderators can see it.</p>
 			)}
 
-			<label className="grid gap-1 text-sm font-medium">
-				Public readiness
-				<Select
+			<Field className="gap-1">
+				<FieldLabel htmlFor={readinessId}>Public readiness</FieldLabel>
+				<NativeSelect
+					id={readinessId}
 					value={readiness}
 					disabled={pending}
 					onChange={(event) => {
@@ -146,14 +154,15 @@ export function ModeratorPanel({ itemId, title, status, publicReadiness, confide
 							{READINESS_LABELS[value]}
 						</option>
 					))}
-				</Select>
-			</label>
+				</NativeSelect>
+			</Field>
 
 			{canManage ? (
 				<>
-					<label className="grid gap-1 text-sm font-medium">
-						Who can see it
-						<Select
+					<Field className="gap-1">
+						<FieldLabel htmlFor={visibilityId}>Who can see it</FieldLabel>
+						<NativeSelect
+							id={visibilityId}
 							value={visibleTo}
 							disabled={pending}
 							onChange={(event) => {
@@ -176,8 +185,8 @@ export function ModeratorPanel({ itemId, title, status, publicReadiness, confide
 							) : null}
 							<option value="members">Every CODE member</option>
 							<option value="confidential">Confidential: library admins and the owner</option>
-						</Select>
-					</label>
+						</NativeSelect>
+					</Field>
 					<div>
 						<Button type="button" variant="outline" className="border-destructive/40 text-destructive" disabled={pending} onClick={openDelete}>
 							<Trash2 aria-hidden />
@@ -194,48 +203,41 @@ export function ModeratorPanel({ itemId, title, status, publicReadiness, confide
 				</p>
 			) : null}
 
-			<Modal
+			<AlertDialog
 				open={deleteOpen}
 				onOpenChange={(next) => {
 					setDeleteOpen(next);
 					setError("");
 					if (!next) setTyped("");
 				}}
-				locked={pending}
-				labelledBy="delete-title"
 			>
-				<div className="grid gap-4 p-5">
-					<h2 id="delete-title" className="font-heading text-2xl">
-						Delete this item for good?
-					</h2>
-					<p className="text-sm">
-						This removes the item, its comments, its reading numbers and its place in every list, and deletes its files. It cannot be undone, and its owner is not told.
-					</p>
-					<label className="grid gap-1 text-sm font-medium">
-						Type the title to confirm
-						<span className="min-w-0 [overflow-wrap:anywhere] rounded-md bg-secondary px-2 py-1 font-normal">{title}</span>
-						<Input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" disabled={pending} className="font-normal" />
-					</label>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>Delete this item for good?</AlertDialogTitle>
+						<AlertDialogDescription>This removes the item, its comments, its reading numbers and its place in every list, and deletes its files. It cannot be undone, and its owner is not told.</AlertDialogDescription>
+					</AlertDialogHeader>
+					<Field className="gap-1">
+						<FieldLabel htmlFor={titleId}>Type the title to confirm</FieldLabel>
+						<p className="min-w-0 [overflow-wrap:anywhere] rounded-md bg-secondary px-2 py-1 text-sm font-normal">{title}</p>
+						<Input id={titleId} value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" disabled={pending} className="font-normal" />
+					</Field>
 					{error && deleteOpen ? (
-						<p role="alert" className="min-w-0 text-sm text-destructive [overflow-wrap:anywhere]">
-							{error}
-						</p>
+						<p role="alert" className="min-w-0 text-sm text-destructive [overflow-wrap:anywhere]">{error}</p>
 					) : null}
-					<div className="flex flex-wrap justify-end gap-2">
-						<Button type="button" variant="outline" disabled={pending} onClick={() => setDeleteOpen(false)}>
-							Cancel
-						</Button>
+					<AlertDialogFooter>
+						<AlertDialogCancel asChild><Button type="button" variant="outline" disabled={pending}>Cancel</Button></AlertDialogCancel>
 						<Button
 							type="button"
-							className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+							variant="destructive"
 							disabled={pending || typed.trim() !== title.trim()}
 							onClick={() => run(() => deleteItemAction({ itemId, confirmTitle: typed }), undefined, "Could not delete it. Reload the page and try again.")}
 						>
 							{pending ? "Deleting..." : "Delete for good"}
 						</Button>
-					</div>
-				</div>
-			</Modal>
+					</AlertDialogFooter>
+			</AlertDialogContent>
+			</AlertDialog>
+		</Card>
 		</section>
 	);
 }

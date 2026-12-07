@@ -4,10 +4,11 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { Eye, Send, TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { Button } from "@/components/codeponents/button";
+import { Checkbox } from "@/components/codeponents/checkbox";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Select } from "@/components/codeponents/select";
 import { sendSurveyAction } from "../actions";
 
 type InviteMode = "suggested" | "all" | "count";
@@ -94,7 +95,7 @@ export function SendPanel(props: SendPanelProps & { unsaved: boolean }) {
 	return (
 		<section aria-labelledby="send-heading" className="grid min-w-0 gap-5 rounded-xl border border-border/60 bg-card p-5">
 			<div className="grid min-w-0 gap-1">
-				<h2 id="send-heading" className="text-xl font-semibold text-primary">
+				<h2 id="send-heading" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 					2. Send
 				</h2>
 				<p className="min-w-0 text-sm text-muted-foreground">
@@ -124,8 +125,8 @@ export function SendPanel(props: SendPanelProps & { unsaved: boolean }) {
 				<form onSubmit={onSubmit} className="grid min-w-0 gap-5">
 					<input type="hidden" name="surveyId" value={surveyId} />
 
-					<fieldset className="grid min-w-0 gap-3 border-0 p-0">
-						<legend className="mb-1 text-sm font-medium">Who to invite</legend>
+					<FieldSet className="gap-3">
+						<FieldLegend>Who to invite</FieldLegend>
 						<label className="flex min-w-0 items-start gap-3 text-sm">
 							<input type="radio" name="invite" value="suggested" checked={invite === "suggested"} onChange={() => setInvite("suggested")} className={RADIO} />
 							<span className="min-w-0">
@@ -141,7 +142,8 @@ export function SendPanel(props: SendPanelProps & { unsaved: boolean }) {
 								<input type="radio" name="invite" value="count" checked={invite === "count"} onChange={() => setInvite("count")} className={RADIO} />
 								<span className="min-w-0">A number</span>
 							</label>
-							<Input
+							<Field className="w-28"><FieldLabel htmlFor="send-invite-count" className="sr-only">Number of people to invite</FieldLabel><Input
+								id="send-invite-count"
 								name="count"
 								type="number"
 								inputMode="numeric"
@@ -152,14 +154,13 @@ export function SendPanel(props: SendPanelProps & { unsaved: boolean }) {
 								onChange={(event) => setCount(event.target.value)}
 								disabled={invite !== "count"}
 								required
-								aria-label="Number of people to invite"
-								className="w-28"
-							/>
+								className="w-full"
+							/></Field>
 						</div>
-					</fieldset>
+					</FieldSet>
 
-					<fieldset className="grid min-w-0 gap-3 border-0 p-0">
-						<legend className="mb-1 text-sm font-medium">Options</legend>
+					<FieldSet className="gap-3">
+						<FieldLegend>Options</FieldLegend>
 						{hasEvent ? <CheckOption name="shareWithOrganizers" label="Share results with organizers" /> : null}
 						{email === "ready" ? <CheckOption name="emailInvitees" label="Also email invitees" /> : null}
 						{email === "no_sender" ? (
@@ -172,11 +173,9 @@ export function SendPanel(props: SendPanelProps & { unsaved: boolean }) {
 								Every attendee can answer, sampled or not. They got 75% of the event&apos;s points at check-in and get the other 25% when they answer.
 							</p>
 						) : (
-						<div className="grid min-w-0 gap-1.5 text-sm">
+							<Field className="grid min-w-0 gap-1.5 text-sm">
 							<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-								<label htmlFor="send-pointsAward" className="min-w-0">
-									Points for answering
-								</label>
+								<FieldLabel htmlFor="send-pointsAward" className="min-w-0">Points for answering</FieldLabel>
 								<Input
 									id="send-pointsAward"
 									name="pointsAward"
@@ -197,15 +196,12 @@ export function SendPanel(props: SendPanelProps & { unsaved: boolean }) {
 									))}
 								</Select>
 							</div>
-							<p className="min-w-0 text-xs text-muted-foreground">Everyone who answers gets them, whatever they answer. 0 turns them off.</p>
-						</div>
+							<FieldDescription className="text-xs">Everyone who answers gets them, whatever they answer. 0 turns them off.</FieldDescription>
+							</Field>
 						)}
-					</fieldset>
+					</FieldSet>
 
-					<label className="grid min-w-0 gap-2 text-sm font-medium sm:max-w-xs">
-						Closes at
-						<Input name="closesAt" type="datetime-local" defaultValue={closesAt} required />
-					</label>
+					<Field className="sm:max-w-xs"><FieldLabel htmlFor="survey-closes-at">Closes at</FieldLabel><Input id="survey-closes-at" name="closesAt" type="datetime-local" defaultValue={closesAt} required /></Field>
 
 					{error ? (
 						<p role="alert" className="min-w-0 text-sm text-destructive">
@@ -265,9 +261,9 @@ function CheckOption({ name, label }: { name: string; label: ReactNode }) {
 	return (
 		<div className="flex min-w-0 items-start gap-3 text-sm">
 			<Checkbox id={id} name={name} defaultChecked className="mt-0.5" />
-			<label htmlFor={id} className="min-w-0">
+			<FieldLabel htmlFor={id} className="min-w-0">
 				{label}
-			</label>
+			</FieldLabel>
 		</div>
 	);
 }

@@ -111,7 +111,7 @@ export function Lightbox<T extends GalleryTileItem>({
 										if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - start.y)) go(dx < 0 ? 1 : -1);
 									}}
 								>
-									<Stage key={item.id} item={item} />
+									<GalleryLightboxStage key={item.id} item={item} />
 									<button type="button" className={cn(stageButton, "absolute left-3 top-1/2 hidden -translate-y-1/2 sm:grid")} onClick={() => go(-1)} disabled={index <= 0} aria-label="Previous">
 										<ChevronLeft className="size-6" />
 									</button>
@@ -151,7 +151,7 @@ export function Lightbox<T extends GalleryTileItem>({
 	);
 }
 
-function Stage({ item }: { item: GalleryTileItem }) {
+export function GalleryLightboxStage({ item }: { item: GalleryTileItem }) {
 	const [loaded, setLoaded] = useState(false);
 	const thumb = galleryThumbUrl(item);
 	if (item.kind === "video") {

@@ -47,7 +47,7 @@ export default async function FeedbackTemplatePage({ params }: { params: Promise
 			<TemplateForm template={values} />
 			{values.id ? (
 				<section aria-labelledby="archive-template" className="grid min-w-0 gap-3 rounded-xl border border-border/60 bg-card p-5">
-					<h2 id="archive-template" className="text-xl font-semibold text-primary">
+					<h2 id="archive-template" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 						Archive
 					</h2>
 					<p className="max-w-2xl text-sm text-muted-foreground">

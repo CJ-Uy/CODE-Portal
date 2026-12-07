@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Dialog, DialogContent } from "@/components/codeponents/dialog";
 
-/** A native modal dialog driven by `open`. Esc and a tap on the backdrop close it unless `locked`. */
+/** A Codeponents modal driven by `open`. Esc and outside interaction close it unless `locked`. */
 export function Modal({
 	open,
 	onOpenChange,
@@ -16,28 +16,26 @@ export function Modal({
 	labelledBy: string;
 	children: React.ReactNode;
 }) {
-	const ref = useRef<HTMLDialogElement>(null);
-	useEffect(() => {
-		const dialog = ref.current;
-		if (!dialog) return;
-		if (open && !dialog.open) dialog.showModal();
-		if (!open && dialog.open) dialog.close();
-	}, [open]);
 	return (
-		<dialog
-			ref={ref}
-			aria-labelledby={labelledBy}
-			onClose={() => onOpenChange(false)}
-			onCancel={(event) => {
-				if (locked) event.preventDefault();
+		<Dialog
+			open={open}
+			onOpenChange={(next) => {
+				if (!locked || next) onOpenChange(next);
 			}}
-			// A tap on the backdrop lands on the dialog element itself, not on its content.
-			onClick={(event) => {
-				if (!locked && event.target === event.currentTarget) onOpenChange(false);
-			}}
-			className="email-dialog m-auto w-[min(92vw,30rem)] rounded-xl border border-border bg-card p-0 text-card-foreground shadow-xl"
 		>
-			{children}
-		</dialog>
+			<DialogContent
+				aria-labelledby={labelledBy}
+				showCloseButton={false}
+				className="w-[min(92vw,30rem)] p-0"
+				onEscapeKeyDown={(event) => {
+					if (locked) event.preventDefault();
+				}}
+				onInteractOutside={(event) => {
+					if (locked) event.preventDefault();
+				}}
+			>
+				{children}
+			</DialogContent>
+		</Dialog>
 	);
 }

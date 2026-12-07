@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { getRepositories } from "@/db";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/codeponents/card";
 import { ClicksOverTime, BucketBars, formatBucket } from "@/components/links/charts";
 import { LinkQrCustomizer } from "@/components/links/link-qr-customizer";
 import { shortLinkUrl } from "@/components/links/urls";
@@ -49,7 +49,7 @@ export default async function LinkAnalyticsPage({ params }: { params: Promise<{ 
 				</Link>
 				<div className="mt-2 flex flex-wrap items-end justify-between gap-3">
 					<div>
-						<h1 className="font-heading text-3xl">{stats.link.title}</h1>
+						<h1 className="min-w-0 [overflow-wrap:anywhere] font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink text-balance">{stats.link.title}</h1>
 						<a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-accent hover:underline">
 							/{stats.link.slug}
 							<ExternalLink className="size-3.5" />
@@ -62,7 +62,7 @@ export default async function LinkAnalyticsPage({ params }: { params: Promise<{ 
 				{tiles.map((tile) => (
 					<div key={tile.label} className="rounded-xl border border-border bg-card p-4">
 						<dt className="text-xs text-muted-foreground">{tile.label}</dt>
-						<dd className="mt-1 truncate font-heading text-2xl text-foreground">{tile.value}</dd>
+						<dd className="mt-1 truncate font-sans font-semibold text-2xl text-foreground">{tile.value}</dd>
 					</div>
 				))}
 			</dl>
@@ -81,7 +81,7 @@ export default async function LinkAnalyticsPage({ params }: { params: Promise<{ 
 					<div className="grid gap-5 sm:grid-cols-2">
 						<Card>
 							<CardHeader>
-								<CardTitle className="text-base">Traffic source</CardTitle>
+							<CardTitle>Traffic source</CardTitle>
 							</CardHeader>
 							<CardContent>
 								<BucketBars label="Traffic source" data={stats.referrers.map((row) => ({ ...row, bucket: formatBucket(row.bucket) }))} />
@@ -89,7 +89,7 @@ export default async function LinkAnalyticsPage({ params }: { params: Promise<{ 
 						</Card>
 						<Card>
 							<CardHeader>
-								<CardTitle className="text-base">Devices</CardTitle>
+							<CardTitle>Devices</CardTitle>
 							</CardHeader>
 							<CardContent>
 								<BucketBars label="Devices" data={stats.devices} />

@@ -4,8 +4,10 @@ import { unstable_rethrow } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { Save } from "lucide-react";
 import { QuestionEditor } from "@/components/feedback/question-editor";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/codeponents/card";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
 import type { SurveyQuestionInput } from "@/db/types";
 import { saveDraftAction } from "../actions";
 
@@ -61,16 +63,14 @@ export function DraftForm({ surveyId, title, questions, onDirtyChange }: DraftFo
 			className="grid min-w-0 gap-6"
 		>
 			<input type="hidden" name="surveyId" value={surveyId} />
-			<section aria-label="Form details" className="grid min-w-0 gap-4 rounded-xl border border-border/60 bg-card p-5">
-				<label className="grid min-w-0 gap-2 text-sm font-medium">
-					Title
-					<Input name="title" defaultValue={title} maxLength={200} required />
-				</label>
-			</section>
+			<Card aria-label="Form details" className="gap-0">
+				<CardHeader><CardTitle>Form details</CardTitle></CardHeader>
+				<CardContent><Field><FieldLabel htmlFor="survey-title">Title</FieldLabel><Input id="survey-title" name="title" defaultValue={title} maxLength={200} required /></Field></CardContent>
+			</Card>
 
 			<section aria-labelledby="draft-questions" className="grid min-w-0 gap-3">
 				<div className="grid min-w-0 gap-1">
-					<h2 id="draft-questions" className="text-xl font-semibold text-primary">
+					<h2 id="draft-questions" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 						1. Check the questions
 					</h2>
 					<p className="min-w-0 text-sm text-muted-foreground">Open a question to edit it. Save before you send.</p>

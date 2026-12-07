@@ -3,8 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Pencil, Save, Search, ShieldPlus, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Checkbox } from "@/components/codeponents/checkbox";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { ListToolbar } from "@/components/codeponents/list-toolbar";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/codeponents/table";
 import type { AdminEntry, AssignableRole, InvitedEntry } from "@/db/repositories/roles";
 import type { Member } from "@/db/types";
 import type { RoleKey } from "@/server/auth/permissions";
@@ -164,24 +169,19 @@ export function RolesManager({
 
 	return (
 		<div className="grid gap-4">
-			<div className="grid gap-2">
-				<div className="relative max-w-md">
-				<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-				<Input
-					value={filter}
-					onChange={(e) => setFilter(e.target.value)}
-					placeholder="Search anyone by name, email, or role"
-					className="h-11 bg-card pl-10"
+			<Field className="max-w-2xl">
+				<FieldLabel>Search admins and members</FieldLabel>
+				<ListToolbar
 					aria-label="Search admins and members"
+					search={{ value: filter, onValueChange: setFilter, label: "Search admins and members", placeholder: "Search by name, email, or role" }}
 				/>
-				</div>
 				<p className="text-xs text-muted-foreground">
 					Search for a member to grant access, or filter the current admins by role.
 				</p>
-			</div>
+			</Field>
 
 			{q.length >= 2 && (nonAdminResults.length > 0 || searching || searchFailed) ? (
-				<div className="grid gap-2 rounded-xl border border-border p-4">
+				<div className="grid gap-3 rounded-xl border border-border p-4">
 					<div className="flex items-center gap-2">
 						<p className="text-sm font-medium">Not an admin yet</p>
 						{searching ? <span className="text-xs text-muted-foreground">Searching…</span> : null}
@@ -191,23 +191,18 @@ export function RolesManager({
 					) : nonAdminResults.length === 0 && !searching ? (
 						<p className="text-sm text-muted-foreground">No other members match.</p>
 					) : (
-						<ul className="grid gap-1">
+						<div className="divide-y divide-border/60">
 							{nonAdminResults.map((m) => (
-								<li
-									key={m.id}
-									className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 px-3 py-3 last:border-0"
-								>
-									<span className="min-w-0 text-sm">
-										<span className="font-medium">{memberName(m)}</span>{" "}
-										<span className="break-all text-muted-foreground">{m.email}</span>
+								<div key={m.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+									<div className="min-w-0 flex-1">
+										<p className="break-words text-sm font-medium">{memberName(m)}</p>
+										<p className="break-all text-xs text-muted-foreground">{m.email}</p>
 										{/* Pending and inactive members are searchable here, so label them rather
 										    than leaving an admin to wonder why someone looks unfamiliar. */}
 										{m.status !== "active" ? (
-											<span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-xs capitalize text-muted-foreground">
-												{m.status}
-											</span>
+											<Badge className="mt-1 capitalize" tone={m.status === "pending" ? "warning" : "neutral"}>{m.status}</Badge>
 										) : null}
-									</span>
+									</div>
 									<Button
 										type="button"
 										size="sm"
@@ -218,9 +213,9 @@ export function RolesManager({
 									>
 										<ShieldPlus className="size-4" /> Add as admin
 									</Button>
-								</li>
+								</div>
 							))}
-						</ul>
+						</div>
 					)}
 				</div>
 			) : null}
@@ -233,24 +228,21 @@ export function RolesManager({
 							Roles granted here apply the first time they sign in, so they arrive able to do the job.
 						</p>
 					</div>
-					<ul className="grid gap-1">
+					<div className="divide-y divide-border/60">
 						{invited.map((entry) => (
-							<li
-								key={entry.email}
-								className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 px-3 py-3 last:border-0"
-							>
-								<span className="min-w-0 text-sm">
-									<span className="break-all font-medium">{entry.email}</span>
+							<div key={entry.email} className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+								<div className="min-w-0 flex-1">
+									<p className="break-all text-sm font-medium">{entry.email}</p>
 									{entry.roleKeys.length > 0 ? (
-										<span className="ml-2 inline-flex flex-wrap gap-1 align-middle">
+										<span className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
 											{entry.roleKeys.map((k) => (
-												<span key={k} className="rounded-full bg-secondary px-2 py-0.5 text-xs">
+												<Badge key={k} className="text-xs">
 													{labelOf.get(k) ?? k}
-												</span>
+												</Badge>
 											))}
 										</span>
 									) : null}
-								</span>
+								</div>
 								<Button
 									type="button"
 									size="sm"
@@ -261,9 +253,9 @@ export function RolesManager({
 								>
 									<ShieldPlus className="size-4" /> {entry.roleKeys.length > 0 ? "Edit waiting roles" : "Grant roles"}
 								</Button>
-							</li>
+							</div>
 						))}
-					</ul>
+					</div>
 				</div>
 			) : null}
 
@@ -282,12 +274,10 @@ export function RolesManager({
 							const disabled = !role.assignable || (role.key === "super" && !canGrantSuper);
 							return (
 								<label key={role.key} className="flex items-start gap-3 border-b border-border/40 py-2 text-sm last:border-0">
-									<input
-										type="checkbox"
-										className="mt-1 size-4 accent-primary"
+									<Checkbox
 										checked={editor.desired.has(role.key)}
 										disabled={disabled}
-										onChange={(e) => toggle(role.key, e.target.checked)}
+										onCheckedChange={(checked) => toggle(role.key, checked === true)}
 									/>
 									<span>
 										<span className="font-medium">{role.label}</span>
@@ -298,7 +288,7 @@ export function RolesManager({
 							);
 						})}
 					</div>
-						<div className="flex flex-wrap items-center gap-3">
+					<div className="flex flex-wrap items-center gap-3">
 						<Button type="button" onClick={save} disabled={pending}>
 							<Save className="size-4" /> Save changes
 						</Button>
@@ -313,53 +303,55 @@ export function RolesManager({
 			) : null}
 
 			<section aria-labelledby="current-admins" className="grid min-w-0 gap-3">
-				<h2 id="current-admins" className="text-xl font-semibold text-primary">Current admins <span className="ml-1 font-sans text-sm font-normal text-muted-foreground">({shown.length})</span></h2>
-			<div className="overflow-x-auto rounded-xl border border-border/60 bg-card">
-				<table className="w-full text-sm">
-					<thead className="bg-secondary/25 text-left text-sm text-muted-foreground">
-						<tr>
-							<th className="px-4 py-2 font-semibold">Member</th>
-							<th className="hidden px-4 py-2 font-semibold md:table-cell">Email</th>
-							<th className="px-4 py-2 font-semibold">Roles</th>
-							<th className="px-4 py-2 text-right font-semibold">Action</th>
-						</tr>
-					</thead>
-					<tbody>
-						{shown.length === 0 ? (
-							<tr>
-								<td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">
-									{admins.length === 0 ? "No admins yet — add one." : "No matches."}
-								</td>
-							</tr>
-						) : (
-							shown.map((a) => (
-								<tr key={a.memberId} className="border-t border-border">
-									<td className="max-w-40 px-3 py-3 font-medium sm:px-4">
-										{a.displayName}
-										{a.memberId === actorMemberId ? <span className="ml-1 text-xs text-muted-foreground">(you)</span> : null}
-										<span className="mt-1 block break-all text-xs font-normal text-muted-foreground md:hidden">{a.email}</span>
-									</td>
-									<td className="hidden px-4 py-2 text-muted-foreground md:table-cell">{a.email}</td>
-									<td className="px-2 py-2 sm:px-4">
-										<div className="flex flex-wrap gap-1">
-											{a.roleKeys.map((k) => (
-												<span key={k} className="rounded-full bg-secondary px-2 py-0.5 text-xs">
-													{labelOf.get(k) ?? k}
-												</span>
-											))}
-										</div>
-									</td>
-									<td className="px-2 py-2 text-right sm:px-4">
-										<Button type="button" size="sm" variant="outline" onClick={() => openEditor(a.memberId, a.displayName)}>
-											<Pencil className="size-4" /> Edit
-										</Button>
-									</td>
-								</tr>
-							))
-						)}
-					</tbody>
-				</table>
-			</div>
+				<h2 id="current-admins" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink text-balance">Current admins <span className="ml-1 font-sans text-sm font-normal text-muted-foreground">({shown.length})</span></h2>
+				<div className="min-w-0 rounded-xl border border-border/60 bg-card">
+					<Table aria-label="Current admins">
+						<TableHeader className="bg-secondary/25">
+							<TableRow>
+								<TableHead>Member</TableHead>
+								<TableHead className="hidden md:table-cell">Email</TableHead>
+								<TableHead>Roles</TableHead>
+								<TableHead className="text-right">Action</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{shown.length === 0 ? (
+								<TableRow>
+									<TableCell colSpan={4} className="p-0">
+										<EmptyState className="min-h-40 py-6">
+											<EmptyStateIcon><Search /></EmptyStateIcon>
+											<EmptyStateTitle>{admins.length === 0 ? "No admins yet" : "No matches"}</EmptyStateTitle>
+											<EmptyStateDescription>{admins.length === 0 ? "Search for a member above to grant access." : "Try another name, email, or role."}</EmptyStateDescription>
+										</EmptyState>
+									</TableCell>
+								</TableRow>
+							) : (
+								shown.map((a) => (
+									<TableRow key={a.memberId}>
+										<TableCell className="max-w-40 font-medium">
+											{a.displayName}
+											{a.memberId === actorMemberId ? <span className="ml-1 text-xs text-muted-foreground">(you)</span> : null}
+											<span className="mt-1 block break-all text-xs font-normal text-muted-foreground md:hidden">{a.email}</span>
+										</TableCell>
+										<TableCell className="hidden text-muted-foreground md:table-cell">{a.email}</TableCell>
+										<TableCell>
+											<div className="flex flex-wrap gap-x-3 gap-y-1">
+												{a.roleKeys.map((k) => (
+													<Badge key={k}>{labelOf.get(k) ?? k}</Badge>
+												))}
+											</div>
+										</TableCell>
+										<TableCell className="text-right">
+											<Button type="button" size="sm" variant="outline" onClick={() => openEditor(a.memberId, a.displayName)}>
+												<Pencil className="size-4" /> Edit
+											</Button>
+										</TableCell>
+									</TableRow>
+								))
+							)}
+						</TableBody>
+					</Table>
+				</div>
 			</section>
 		</div>
 	);

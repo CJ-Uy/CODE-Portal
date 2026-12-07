@@ -3,8 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { signInPath } from "@/server/auth/sign-in";
 import { ArchiveRestore, Flag, Inbox, SearchCheck } from "lucide-react";
 import { AdminIntro } from "@/components/portal/admin-intro";
-import { EmptyState } from "@/components/portal/empty-state";
-import { ToastProvider } from "@/components/ui/toast";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { ToastProvider } from "@/components/codeponents/toast";
 import { getRepositories } from "@/db";
 import { cn } from "@/lib/utils";
 import { getActor } from "@/server/auth/actor";
@@ -88,7 +88,7 @@ export default async function AdminLibraryModerationPage({ searchParams }: { sea
 										)}
 									>
 										{label}
-										{count ? <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">{count.toLocaleString("en-US")}</span> : null}
+										{count ? <span className="text-xs tabular-nums text-muted-foreground">{count.toLocaleString("en-US")}</span> : null}
 									</Link>
 								</li>
 							);
@@ -101,7 +101,7 @@ export default async function AdminLibraryModerationPage({ searchParams }: { sea
 
 					{tab === "waiting" ? (
 						queue.pending.length === 0 ? (
-							<EmptyState icon={Inbox} title="Nothing is waiting for approval" description="New submissions that need a look will show up here." />
+							<EmptyState className="rounded-xl border border-dashed"><EmptyStateIcon><Inbox /></EmptyStateIcon><EmptyStateTitle>Nothing is waiting for approval</EmptyStateTitle><EmptyStateDescription>New submissions that need a look will show up here.</EmptyStateDescription></EmptyState>
 						) : (
 							<ul className="grid min-w-0 gap-3">
 								{queue.pending.map((item) => (
@@ -113,7 +113,7 @@ export default async function AdminLibraryModerationPage({ searchParams }: { sea
 
 					{tab === "reports" ? (
 						queue.reports.length === 0 ? (
-							<EmptyState icon={Flag} title="No open reports" description="Reports from members show up here." />
+							<EmptyState className="rounded-xl border border-dashed"><EmptyStateIcon><Flag /></EmptyStateIcon><EmptyStateTitle>No open reports</EmptyStateTitle><EmptyStateDescription>Reports from members show up here.</EmptyStateDescription></EmptyState>
 						) : (
 							<ul className="grid min-w-0 gap-3">
 								{queue.reports.map((report) => (
@@ -125,11 +125,11 @@ export default async function AdminLibraryModerationPage({ searchParams }: { sea
 
 					{tab === "taken-down" ? (
 						queue.takenDown.length === 0 && queue.takenDownLists.length === 0 ? (
-							<EmptyState icon={ArchiveRestore} title="Nothing is taken down" description="Items and lists a moderator takes down show up here, ready to restore." />
+							<EmptyState className="rounded-xl border border-dashed"><EmptyStateIcon><ArchiveRestore /></EmptyStateIcon><EmptyStateTitle>Nothing is taken down</EmptyStateTitle><EmptyStateDescription>Items and lists a moderator takes down show up here, ready to restore.</EmptyStateDescription></EmptyState>
 						) : (
 							<div className="grid min-w-0 gap-6">
 								<div className="grid min-w-0 gap-2">
-									<h2 className="font-heading text-xl">Items</h2>
+									<h2 className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">Items</h2>
 									{queue.takenDown.length === 0 ? (
 										<p className="text-sm text-muted-foreground">No items are taken down.</p>
 									) : (
@@ -141,7 +141,7 @@ export default async function AdminLibraryModerationPage({ searchParams }: { sea
 									)}
 								</div>
 								<div className="grid min-w-0 gap-2">
-									<h2 className="font-heading text-xl">Lists</h2>
+									<h2 className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">Lists</h2>
 									{queue.takenDownLists.length === 0 ? (
 										<p className="text-sm text-muted-foreground">No lists are taken down.</p>
 									) : (

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { generateSummaryAction, type SummaryActionState } from "@/app/portal/admin/content/surveys/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 import type { SummaryView } from "@/lib/feedback/results-view";
 import { RESULTS_MIN_RESPONSES } from "@/lib/feedback/stats";
 

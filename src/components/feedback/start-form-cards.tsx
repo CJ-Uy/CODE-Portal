@@ -5,7 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { FilePlus2 } from "lucide-react";
 import { createFromTemplateAction } from "@/app/portal/admin/content/surveys/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 
 export type TemplateCard = { id: string; name: string; questionCount: number; estimate: string };
 

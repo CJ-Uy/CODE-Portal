@@ -2,16 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/codeponents/item";
 import { approveItemAction, closeReportAction, dismissReportAction, restoreItemAction, restoreListFromQueueAction, sendBackItemAction, takeDownReportAction } from "./actions";
 import { ReasonForm } from "./reason-form";
 import type { ItemRow, ListRow, ReportRow } from "./rows";
 import { RowError, useRun } from "./use-run";
 
 /** Every control here is checked again on the server; the row only decides what is worth offering. */
-
-const card = "grid min-w-0 gap-3 rounded-xl border border-border bg-card p-4";
 
 function Reason({ text }: { text: string | null }) {
 	return text ? (
@@ -23,18 +22,18 @@ function Reason({ text }: { text: string | null }) {
 
 function ItemSummary({ item, date }: { item: ItemRow; date: string }) {
 	return (
-		<div className="grid min-w-0 gap-1">
+		<ItemContent className="gap-1">
 			<div className="flex min-w-0 flex-wrap items-center gap-2">
-				<Link href={`/portal/library/${item.id}`} className="min-w-0 [overflow-wrap:anywhere] font-medium hover:underline">
+				<ItemTitle className="min-w-0 overflow-visible text-clip whitespace-normal [overflow-wrap:anywhere]"><Link href={`/portal/library/${item.id}`} className="hover:underline">
 					{item.title}
-				</Link>
-				{item.clientData ? <Badge variant="warn">Includes client data</Badge> : null}
+				</Link></ItemTitle>
+				{item.clientData ? <Badge tone="warning" dot>Includes client data</Badge> : null}
 			</div>
-			<p className="min-w-0 [overflow-wrap:anywhere] text-sm text-muted-foreground">{item.meta}</p>
+			<ItemDescription className="min-w-0 [overflow-wrap:anywhere]">{item.meta}</ItemDescription>
 			<p className="text-xs text-muted-foreground">
 				{date} {item.when}
 			</p>
-		</div>
+		</ItemContent>
 	);
 }
 
@@ -42,8 +41,7 @@ export function PendingItemRow({ item }: { item: ItemRow }) {
 	const { pending, error, run } = useRun();
 	const [asking, setAsking] = useState(false);
 	return (
-		<li className={card}>
-			<ItemSummary item={item} date="Submitted" />
+		<li><Item variant="outline" className="items-start flex-col"><ItemSummary item={item} date="Submitted" />
 			<div className="flex flex-wrap gap-2">
 				<Button type="button" disabled={pending} onClick={() => run(() => approveItemAction({ itemId: item.id }), "Approved. It is live.")}>
 					Approve
@@ -64,7 +62,7 @@ export function PendingItemRow({ item }: { item: ItemRow }) {
 				/>
 			) : null}
 			<RowError message={error} />
-		</li>
+		</Item></li>
 	);
 }
 
@@ -72,15 +70,15 @@ export function ReportCard({ report }: { report: ReportRow }) {
 	const { pending, error, run } = useRun();
 	const [asking, setAsking] = useState(false);
 	return (
-		<li className={card}>
+		<li><Item variant="outline" className="items-start flex-col gap-3">
 			<div className="grid min-w-0 gap-1">
 				<div className="flex min-w-0 flex-wrap items-center gap-2">
-					<Badge variant="secondary">{report.targetKind}</Badge>
-					<Badge variant="outline">{report.reason}</Badge>
+					<Badge tone="neutral">{report.targetKind}</Badge>
+					<Badge tone="neutral">{report.reason}</Badge>
 				</div>
-				<Link href={report.href} className="min-w-0 [overflow-wrap:anywhere] font-medium hover:underline">
+				<ItemTitle className="min-w-0 overflow-visible text-clip whitespace-normal [overflow-wrap:anywhere]"><Link href={report.href} className="hover:underline">
 					{report.targetTitle}
-				</Link>
+				</Link></ItemTitle>
 				{report.details ? <p className="min-w-0 text-sm [overflow-wrap:anywhere]">{report.details}</p> : null}
 				<p className="text-xs text-muted-foreground">Reported {report.when}</p>
 			</div>
@@ -115,15 +113,14 @@ export function ReportCard({ report }: { report: ReportRow }) {
 				/>
 			) : null}
 			<RowError message={error} />
-		</li>
+		</Item></li>
 	);
 }
 
 export function TakenDownItemRow({ item }: { item: ItemRow }) {
 	const { pending, error, run } = useRun();
 	return (
-		<li className={card}>
-			<ItemSummary item={item} date="Last changed" />
+		<li><Item variant="outline" className="items-start flex-col"><ItemSummary item={item} date="Last changed" />
 			<Reason text={item.reason} />
 			<div>
 				<Button type="button" disabled={pending} onClick={() => run(() => restoreItemAction({ itemId: item.id }), "Restored. It is live again.")}>
@@ -131,18 +128,18 @@ export function TakenDownItemRow({ item }: { item: ItemRow }) {
 				</Button>
 			</div>
 			<RowError message={error} />
-		</li>
+		</Item></li>
 	);
 }
 
 export function TakenDownListRow({ list }: { list: ListRow }) {
 	const { pending, error, run } = useRun();
 	return (
-		<li className={card}>
+		<li><Item variant="outline" className="items-start flex-col gap-3">
 			<div className="grid min-w-0 gap-1">
-				<Link href={`/portal/library/lists/${list.id}`} className="min-w-0 [overflow-wrap:anywhere] font-medium hover:underline">
+				<ItemTitle className="min-w-0 overflow-visible text-clip whitespace-normal [overflow-wrap:anywhere]"><Link href={`/portal/library/lists/${list.id}`} className="hover:underline">
 					{list.name}
-				</Link>
+				</Link></ItemTitle>
 				<p className="text-xs text-muted-foreground">Taken down {list.when}</p>
 			</div>
 			<Reason text={list.reason} />
@@ -153,6 +150,6 @@ export function TakenDownListRow({ list }: { list: ListRow }) {
 				<p className="min-w-0 text-sm text-muted-foreground">It stays unshared until its owner shares it again.</p>
 			</div>
 			<RowError message={error} />
-		</li>
+		</Item></li>
 	);
 }

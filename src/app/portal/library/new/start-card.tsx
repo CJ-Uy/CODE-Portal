@@ -1,9 +1,13 @@
 "use client";
 
+import { useId } from "react";
 import { useFormStatus } from "react-dom";
 import { Link2, PenLine, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/codeponents/button";
+import { Card } from "@/components/codeponents/card";
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { RadioGroup, RadioGroupItem } from "@/components/codeponents/radio-group";
 import { KIND_LABELS, type LibraryFormat, type LibraryKind } from "@/lib/library/taxonomy";
 import { createDraftAction } from "../editor-actions";
 
@@ -25,42 +29,45 @@ function Start() {
 
 export function StartCard({ format, kinds, listId, error }: { format: LibraryFormat; kinds: LibraryKind[]; listId: string; error: string | null }) {
 	const { icon: Icon, heading, blurb } = COPY[format];
+	const choiceId = useId();
+	const titleId = useId();
+	const errorId = useId();
 	return (
-		<form action={createDraftAction} className="grid min-w-0 content-start gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+		<Card className="min-w-0 border border-border bg-card shadow-none">
+		<form action={createDraftAction} className="grid min-w-0 content-start gap-4 p-4 sm:p-5">
 			<input type="hidden" name="format" value={format} />
 			{listId ? <input type="hidden" name="listId" value={listId} /> : null}
 			<div className="grid gap-2">
 				<span className="grid size-10 place-items-center rounded-full bg-secondary text-accent">
 					<Icon className="size-5" aria-hidden />
 				</span>
-				<h2 className="font-heading text-xl">{heading}</h2>
+				<h2 className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">{heading}</h2>
 				<p className="text-sm text-muted-foreground">{blurb}</p>
 			</div>
-			<fieldset className="grid gap-2">
-				<legend className="mb-1 text-sm font-medium">What is it?</legend>
-				<div className="flex flex-wrap gap-2">
-					{kinds.map((kind, index) => (
-						<label
-							key={kind}
-							className="cursor-pointer rounded-full border border-border px-3 py-1.5 text-sm transition-colors hover:border-accent has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
-						>
-							<input type="radio" name="kind" value={kind} defaultChecked={index === 0} required className="sr-only" />
-							{KIND_LABELS[kind]}
-						</label>
-					))}
-				</div>
-			</fieldset>
-			<label className="grid gap-2 text-sm font-medium">
-				Title
+			<FieldSet className="gap-2">
+				<FieldLegend>What is it?</FieldLegend>
+				<RadioGroup name="kind" defaultValue={kinds[0]} required aria-label="What is it?" className="grid gap-2 sm:grid-cols-2">
+					{kinds.map((kind) => {
+						const id = `${choiceId}-${kind}`;
+						return (
+							<div key={kind} className="flex min-h-11 min-w-0 items-center gap-2 rounded-md border border-code-line/35 px-3 py-2 has-[[data-state=checked]]:border-code-accent/60 has-[[data-state=checked]]:bg-code-accent/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-code-ring/60">
+								<RadioGroupItem id={id} value={kind} />
+								<FieldLabel htmlFor={id} className="min-w-0 cursor-pointer text-sm font-normal [overflow-wrap:anywhere]">{KIND_LABELS[kind]}</FieldLabel>
+							</div>
+						);
+					})}
+				</RadioGroup>
+			</FieldSet>
+			<Field className="gap-2">
+				<FieldLabel htmlFor={titleId}>Title</FieldLabel>
 				{/* The pattern needs a visible character, so a title of spaces is caught here too. */}
-				<Input name="title" required maxLength={200} pattern={String.raw`.*\S.*`} title="Enter a title" placeholder="You can change this later" autoComplete="off" aria-invalid={Boolean(error)} />
+				<Input id={titleId} name="title" required maxLength={200} pattern={String.raw`.*\S.*`} title="Enter a title" placeholder="You can change this later" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined} />
 				{error ? (
-					<span role="alert" className="text-xs font-normal text-destructive">
-						{error}
-					</span>
+					<FieldError id={errorId} role="alert">{error}</FieldError>
 				) : null}
-			</label>
+			</Field>
 			<Start />
 		</form>
+		</Card>
 	);
 }

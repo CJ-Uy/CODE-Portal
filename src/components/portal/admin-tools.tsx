@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
 import type { AdminGroup } from "@/app/portal/admin/nav";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/codeponents/button";
+import { EmptyState as CodeEmptyState, EmptyStateAction, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/codeponents/item";
+import { ListToolbar } from "@/components/codeponents/list-toolbar";
 import { cn } from "@/lib/utils";
 import { adminGroupInfo } from "./admin-group-info";
 
@@ -21,28 +23,32 @@ export function AdminTools({ groups, showFilters = true }: { groups: AdminGroup[
 		}))
 		.filter((group) => group.pages.length > 0);
 	const count = matches.reduce((total, group) => total + group.pages.length, 0);
+	const hasFilters = Boolean(query.trim()) || section !== "all";
+	const clearFilters = () => { setQuery(""); setSection("all"); };
 
 	return (
-		<div className="grid gap-6">
-			<div className="grid gap-4">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<label className="relative w-full sm:max-w-md">
-						<span className="sr-only">Find an admin tool</span>
-						<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-						<Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a tool, e.g. members or points" className="h-11 bg-card pl-10" />
-					</label>
-					<p className="text-sm text-muted-foreground" role="status">{count} {count === 1 ? "tool" : "tools"}{query.trim() ? " found" : " available"}</p>
-				</div>
-				{showFilters ? (
-					<div className="flex flex-wrap gap-1 border-b border-border/60 pb-3" role="group" aria-label="Filter admin tools by section">
+		<div className="grid min-w-0 gap-5">
+			<ListToolbar
+				aria-label="Find admin tools"
+				className="min-w-0"
+				search={{
+					value: query,
+					onValueChange: setQuery,
+					label: "Find an admin tool",
+					placeholder: "Find a tool, e.g. members or points",
+				}}
+				filters={showFilters ? (
+					<div className="-mx-1 flex max-w-full flex-nowrap gap-1 overflow-x-auto px-1 pb-1" role="group" aria-label="Filter admin tools by section">
 						{[{ segment: "all", label: "All tools" }, ...groups].map((group) => (
-							<Button key={group.segment} type="button" variant={section === group.segment ? "default" : "ghost"} aria-pressed={section === group.segment} className="h-9 px-3" onClick={() => setSection(group.segment)}>{group.label}</Button>
+							<Button key={group.segment} type="button" variant={section === group.segment ? "default" : "ghost"} aria-pressed={section === group.segment} className="h-10 shrink-0 px-3" onClick={() => setSection(group.segment)}>{group.label}</Button>
 						))}
 					</div>
-				) : null}
-			</div>
+				) : undefined}
+				activeFilters={<span role="status">Showing <span className="font-semibold tabular-nums text-foreground">{count}</span> {count === 1 ? "tool" : "tools"}{hasFilters ? " matching your filters" : " available to your role"}.</span>}
+				onClearFilters={hasFilters ? clearFilters : undefined}
+			/>
 			{matches.length ? (
-				<div className={cn("grid items-start gap-x-8 gap-y-8", showFilters && "lg:grid-cols-2")}>
+				<div className={cn("grid min-w-0 items-start gap-x-8 gap-y-8", showFilters && "lg:grid-cols-2")}>
 					{matches.map((group) => {
 						const info = adminGroupInfo[group.segment as keyof typeof adminGroupInfo];
 						const Icon = info?.icon;
@@ -52,21 +58,24 @@ export function AdminTools({ groups, showFilters = true }: { groups: AdminGroup[
 									<div className="mb-3 flex items-start gap-3">
 										{Icon ? <Icon className="mt-1 size-5 shrink-0 text-accent" aria-hidden /> : null}
 										<div>
-											<h2 className="text-xl font-semibold text-primary"><Link href={group.href} className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{group.label}</Link></h2>
-											<p className="mt-0.5 text-sm leading-5 text-muted-foreground">{info?.description}</p>
+											<h2 className="font-heading font-normal text-code-section leading-snug tracking-normal text-code-ink"><Link href={group.href} className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{group.label}</Link></h2>
+											<p className="mt-0.5 text-code-ui leading-5 text-muted-foreground">{info?.description}</p>
 										</div>
+										<span className="ml-auto shrink-0 text-sm font-medium tabular-nums text-muted-foreground" aria-label={`${group.pages.length} tools`}>{group.pages.length}</span>
 									</div>
 								) : null}
-								<ul className="divide-y divide-border/50 rounded-xl border border-border/60 bg-card">
+								<ul className="grid min-w-0 gap-0 overflow-hidden rounded-2xl border border-border/70 bg-card divide-y divide-border/70">
 									{group.pages.map((page) => (
 										<li key={page.href}>
-											<Link href={page.href} className="group flex items-center gap-4 rounded-lg px-4 py-3 transition-colors hover:bg-secondary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
-												<div className="min-w-0 flex-1">
-													<span className="font-semibold text-foreground group-hover:text-accent">{page.label}</span>
-													<p className="mt-0.5 text-sm leading-5 text-muted-foreground">{page.description}</p>
-												</div>
-												<ArrowRight className="size-4 shrink-0 text-muted-foreground group-hover:text-accent" aria-hidden />
-											</Link>
+											<Item asChild interactive size="sm" className="rounded-none px-3 py-3 sm:px-4">
+												<Link href={page.href}>
+													<ItemContent>
+														<ItemTitle className="overflow-visible whitespace-normal [overflow-wrap:anywhere] group-hover/item:text-code-accent">{page.label}</ItemTitle>
+														<ItemDescription className="text-code-ui leading-5 [overflow-wrap:anywhere]">{page.description}</ItemDescription>
+													</ItemContent>
+													<ItemActions><ArrowRight className="size-4 text-code-muted group-hover/item:text-code-accent" aria-hidden /></ItemActions>
+												</Link>
+											</Item>
 										</li>
 									))}
 								</ul>
@@ -75,11 +84,12 @@ export function AdminTools({ groups, showFilters = true }: { groups: AdminGroup[
 					})}
 				</div>
 			) : (
-				<div className="grid justify-items-start gap-2 py-8">
-					<h2 className="text-xl font-semibold">No tools match your search</h2>
-					<p className="text-sm text-muted-foreground">Try a task such as attendance, roles or email, or clear the filters.</p>
-					<Button type="button" variant="outline" className="mt-2" onClick={() => { setQuery(""); setSection("all"); }}><X /> Clear filters</Button>
-				</div>
+				<CodeEmptyState className="gap-3 min-h-0 py-8">
+					<EmptyStateIcon className="size-12 rounded-full bg-code-accent-soft text-code-accent [&_svg]:size-6"><Search aria-hidden="true" /></EmptyStateIcon>
+					<EmptyStateTitle>No tools match your search</EmptyStateTitle>
+					<EmptyStateDescription>Try a task such as attendance, roles or email, or clear the filters.</EmptyStateDescription>
+					<EmptyStateAction><Button type="button" variant="outline" onClick={clearFilters}><X aria-hidden="true" /> Clear filters</Button></EmptyStateAction>
+				</CodeEmptyState>
 			)}
 		</div>
 	);

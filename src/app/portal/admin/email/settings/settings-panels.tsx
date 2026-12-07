@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, Lock, Plus, Save } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Save } from "lucide-react";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Select } from "@/components/codeponents/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/codeponents/sheet";
+import { Textarea } from "@/components/codeponents/textarea";
+import { useToast } from "@/components/codeponents/toast";
 import type { EmailCategoryRow, EmailSenderRow } from "@/db/repositories/email-settings";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import {
 	moveCategoryAction,
@@ -57,7 +60,7 @@ export function SettingsPanels({ senders, categories }: { senders: EmailSenderRo
 			<section className="grid gap-3 rounded-xl border border-border bg-card p-4">
 				<div className="flex flex-wrap items-start justify-between gap-3">
 					<div className="min-w-0">
-						<h2 className="font-heading text-xl">Senders</h2>
+						<h2 className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">Senders</h2>
 						<p className="text-sm text-muted-foreground">Use an @ateneocode.org address enabled for sending.</p>
 					</div>
 					<Button variant="outline" onClick={() => setEditing({ kind: "sender", row: {} })}>
@@ -99,7 +102,7 @@ export function SettingsPanels({ senders, categories }: { senders: EmailSenderRo
 			<section className="grid gap-3 rounded-xl border border-border bg-card p-4">
 				<div className="flex flex-wrap items-start justify-between gap-3">
 					<div className="min-w-0">
-						<h2 className="font-heading text-xl">Categories</h2>
+						<h2 className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">Categories</h2>
 						<p className="text-sm text-muted-foreground">Members see these, in this order, on their email preferences page.</p>
 					</div>
 					<Button variant="outline" onClick={() => setEditing({ kind: "category", row: { required: false } })}>
@@ -117,12 +120,9 @@ export function SettingsPanels({ senders, categories }: { senders: EmailSenderRo
 								<span className="flex min-w-0 items-center gap-2 font-medium">
 									<span className="min-w-0 break-all">{c.name}</span>
 									{c.required ? (
-										<span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
-											<Lock className="size-3" aria-hidden />
-											Required
-										</span>
+										<Badge tone="info" appearance="minimal" dot className="shrink-0">Required</Badge>
 									) : (
-										<span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">Optional</span>
+										<span className="shrink-0 text-xs font-normal text-muted-foreground">Optional</span>
 									)}
 								</span>
 								{c.description ? <span className="min-w-0 break-all text-sm text-muted-foreground">{c.description}</span> : null}
@@ -191,14 +191,14 @@ export function SettingsPanels({ senders, categories }: { senders: EmailSenderRo
 								<SheetTitle>{editing.row.id ? "Edit sender" : "Add sender"}</SheetTitle>
 								<SheetDescription>Members see the display name in their inbox.</SheetDescription>
 							</SheetHeader>
-							<label className="grid gap-2 text-sm font-medium">
-								Display name
-								<Input name="displayName" defaultValue={editing.row.displayName ?? ""} placeholder="CODE Events" maxLength={80} required />
-							</label>
-							<label className="grid gap-2 text-sm font-medium">
-								Address
-								<Input name="address" type="email" defaultValue={editing.row.address ?? ""} placeholder="events@ateneocode.org" required />
-							</label>
+							<Field>
+								<FieldLabel htmlFor="email-sender-display-name">Display name</FieldLabel>
+								<Input id="email-sender-display-name" name="displayName" defaultValue={editing.row.displayName ?? ""} placeholder="CODE Events" maxLength={80} required />
+							</Field>
+							<Field>
+								<FieldLabel htmlFor="email-sender-address">Address</FieldLabel>
+								<Input id="email-sender-address" name="address" type="email" defaultValue={editing.row.address ?? ""} placeholder="events@ateneocode.org" required />
+							</Field>
 							<Button type="submit" disabled={pending}>
 								<Save />Save sender
 							</Button>
@@ -227,16 +227,17 @@ export function SettingsPanels({ senders, categories }: { senders: EmailSenderRo
 								<SheetTitle>{editing.row.id ? "Edit category" : "Add category"}</SheetTitle>
 								<SheetDescription>Required categories reach every member. Optional ones can be turned off.</SheetDescription>
 							</SheetHeader>
-							<label className="grid gap-2 text-sm font-medium">
-								Name
-								<Input name="name" defaultValue={editing.row.name ?? ""} placeholder="Newsletter" maxLength={60} required />
-							</label>
-							<label className="grid gap-2 text-sm font-medium">
-								What members get
-								<Textarea name="description" defaultValue={editing.row.description ?? ""} rows={3} maxLength={200} placeholder="Monthly news and opportunities." />
-							</label>
-							<fieldset className="grid gap-2">
-								<legend className="text-sm font-medium">Can members turn it off?</legend>
+							<Field>
+								<FieldLabel htmlFor="email-category-name">Name</FieldLabel>
+								<Input id="email-category-name" name="name" defaultValue={editing.row.name ?? ""} placeholder="Newsletter" maxLength={60} required />
+							</Field>
+							<Field>
+								<FieldLabel htmlFor="email-category-description">What members get</FieldLabel>
+								<Textarea id="email-category-description" name="description" defaultValue={editing.row.description ?? ""} rows={3} maxLength={200} placeholder="Monthly news and opportunities." />
+								<FieldDescription>Describe the messages sent in this category.</FieldDescription>
+							</Field>
+							<FieldSet className="gap-2">
+								<FieldLegend>Can members turn it off?</FieldLegend>
 								{[
 									{ value: "optional", label: "Optional", hint: "Members can turn it off." },
 									{ value: "required", label: "Required", hint: "Announcements and memos. Always delivered." },
@@ -258,13 +259,13 @@ export function SettingsPanels({ senders, categories }: { senders: EmailSenderRo
 										</span>
 									</label>
 								))}
-							</fieldset>
-							<label className="grid gap-2 text-sm font-medium">
-								Default sender
-								<select
+							</FieldSet>
+							<Field>
+								<FieldLabel htmlFor="email-category-sender">Default sender</FieldLabel>
+								<Select
+									id="email-category-sender"
 									name="defaultSenderId"
 									defaultValue={editing.row.defaultSenderId ?? ""}
-									className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm"
 								>
 									<option value="">None</option>
 									{activeSenders.map((s) => (
@@ -272,8 +273,8 @@ export function SettingsPanels({ senders, categories }: { senders: EmailSenderRo
 											{s.displayName} ({s.address})
 										</option>
 									))}
-								</select>
-							</label>
+								</Select>
+							</Field>
 							<Button type="submit" disabled={pending}>
 								<Save />Save category
 							</Button>

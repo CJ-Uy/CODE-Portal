@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ShieldAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 import { ClientDataDialog } from "./edit/publish-dialog";
 
 /** For the owner or a moderator of a published item: "this now includes client names or client data" (Task 12's dialog and action). */

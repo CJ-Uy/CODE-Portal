@@ -15,8 +15,8 @@ export default function NotFound() {
 				<span className="mx-auto grid size-16 place-items-center rounded-full bg-white">
 					<Image src="/code-falcon-transparent.png" alt="CODE" width={44} height={49} priority className="h-12 w-auto object-contain" />
 				</span>
-				<p className="mt-8 font-heading text-8xl leading-none text-[#90B4CC]">404</p>
-				<h1 className="mt-4 font-heading text-4xl">This page flew off</h1>
+				<p className="mt-8 font-sans text-8xl leading-none text-[#90B4CC]">404</p>
+				<h1 className="mt-4 font-serif text-4xl tracking-normal">This page flew off</h1>
 				<p className="mt-3 text-sm leading-6 text-white/65">
 					The link may be old, mistyped, or the page has moved. Pick a place to land instead.
 				</p>

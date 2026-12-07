@@ -260,7 +260,7 @@ export function DonutChart({ data, label }: { data: Bucket[]; label: string }) {
 				</svg>
 				<div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
 					<div>
-						<p className="font-heading text-lg leading-none tabular-nums">{active ? active.count : total}</p>
+						<p className="font-sans text-lg leading-none tabular-nums">{active ? active.count : total}</p>
 						<p className="mt-0.5 text-[10px] leading-tight text-muted-foreground">{active ? `${active.pct}%` : "total"}</p>
 					</div>
 				</div>

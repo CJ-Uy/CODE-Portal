@@ -1,18 +1,22 @@
 "use client";
 
-import { type FormEvent, type KeyboardEvent, type MouseEvent, type RefObject, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type FormEvent, type MouseEvent, type RefObject, useEffect, useMemo, useRef, useState, useSyncExternalStore, useId } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Dialog as DialogPrimitive } from "radix-ui";
-import { ArrowDown, ArrowUp, CalendarDays, ChevronsUpDown, Copy, ExternalLink, ImageUp, Info, Plus, QrCode, RefreshCw, Save, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, ChevronsUpDown, Copy, ExternalLink, ImageUp, Info, Plus, QrCode, RefreshCw, Save, SlidersHorizontal, Trash2, X } from "lucide-react";
 import type { LinkListItem, LinkSearchResult, LinkStats, QrStyle } from "@/db/repositories/links";
 import { cn } from "@/lib/utils";
-import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
+import { Avatar } from "@/components/codeponents/avatar";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/codeponents/dialog";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { ListToolbar } from "@/components/codeponents/list-toolbar";
+import { NativeSelect } from "@/components/codeponents/native-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/codeponents/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/codeponents/tabs";
+import { Textarea } from "@/components/codeponents/textarea";
+import { Switch } from "@/components/codeponents/switch";
 import { ClicksOverTime, DonutChart, formatBucket } from "./charts";
 import { LinkQrCustomizer } from "./link-qr-customizer";
 import { formatStatsPoint, shiftIsoDay, todayInTimeZone } from "./stats-utils";
@@ -56,6 +60,9 @@ export function LinksWorkspace({ initialPage, actorMemberId, canModerate }: Link
 	const [reloadKey, setReloadKey] = useState(0);
 	const origin = useSyncExternalStore(subscribeOrigin, getClientOrigin, getServerOrigin);
 	const [status, setStatus] = useState("");
+	const [createError, setCreateError] = useState("");
+	const [isCreatingLink, setIsCreatingLink] = useState(false);
+	const createRequestInFlight = useRef(false);
 	const [view, setView] = useState<ViewMode>("all");
 	const [search, setSearch] = useState("");
 	const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -122,6 +129,7 @@ export function LinksWorkspace({ initialPage, actorMemberId, canModerate }: Link
 
 	function changeCreateOpen(next: boolean) {
 		setCreateOpen(next);
+		setCreateError("");
 		if (!next && createFromUrl) {
 			const params = new URLSearchParams(searchParams.toString());
 			params.delete("create");
@@ -131,29 +139,48 @@ export function LinksWorkspace({ initialPage, actorMemberId, canModerate }: Link
 
 	async function createLink(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		const response = await fetch("/api/links", {
-			method: "POST",
-			credentials: "same-origin",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify(form),
-		});
-		const body = await response.json() as { link?: LinkView; error?: string };
-		if (!response.ok || !body.link) {
-			setStatus(body.error ?? "Could not create link.");
-			return;
+		if (createRequestInFlight.current) return;
+		createRequestInFlight.current = true;
+		setIsCreatingLink(true);
+		setCreateError("");
+		try {
+			const response = await fetch("/api/links", {
+				method: "POST",
+				credentials: "same-origin",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify(form),
+			});
+			let body: { link?: LinkView; error?: string };
+			try {
+				body = await response.json() as { link?: LinkView; error?: string };
+			} catch {
+				throw new Error("The server returned an invalid response. Try again.");
+			}
+			if (!response.ok || !body.link) {
+				throw new Error(body.error ?? "Could not create link. Try again.");
+			}
+			setLinks((current) => [body.link!, ...current].slice(0, PAGE_SIZE));
+			setTotal((current) => current + 1);
+			setTagOptions((current) => Array.from(new Set([...current, ...body.link!.tags])).sort());
+			setPage(0);
+			setView("all");
+			setSearch("");
+			setSelectedTags([]);
+			setSort({ key: "created", dir: "desc" });
+			setForm({ slug: "", destinationUrl: "", title: "", tags: [] });
+			changeCreateOpen(false);
+			setStatus("Link created.");
+			openDialog(body.link.id, body.link);
+		} catch (error) {
+			setCreateError(error instanceof TypeError
+				? "Could not create the link. Check your connection and try again."
+				: error instanceof Error
+					? error.message
+					: "Could not create link. Try again.");
+		} finally {
+			createRequestInFlight.current = false;
+			setIsCreatingLink(false);
 		}
-		setLinks((current) => [body.link!, ...current].slice(0, PAGE_SIZE));
-		setTotal((current) => current + 1);
-		setTagOptions((current) => Array.from(new Set([...current, ...body.link!.tags])).sort());
-		setPage(0);
-		setView("all");
-		setSearch("");
-		setSelectedTags([]);
-		setSort({ key: "created", dir: "desc" });
-		setForm({ slug: "", destinationUrl: "", title: "", tags: [] });
-		changeCreateOpen(false);
-		setStatus("Link created.");
-		openDialog(body.link.id, body.link);
 	}
 
 	async function updateLink(id: string, patch: Partial<LinkView>) {
@@ -250,7 +277,7 @@ export function LinksWorkspace({ initialPage, actorMemberId, canModerate }: Link
 		<div className="grid min-w-0 grid-cols-1 gap-5">
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="min-w-0 basis-full sm:flex-1">
-					<h1 className="font-heading text-3xl leading-tight">Link shortener</h1>
+					<h1 className="font-serif text-3xl leading-tight tracking-normal">Link shortener</h1>
 					<p className="mt-1 max-w-xl text-sm text-muted-foreground">Turn long web addresses into tidy <span className="font-medium text-foreground [overflow-wrap:anywhere]">{baseLabel}/name</span> links, share them, and see how many people click.</p>
 				</div>
 				<div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -262,6 +289,8 @@ export function LinksWorkspace({ initialPage, actorMemberId, canModerate }: Link
 						form={form}
 						setForm={setForm}
 						onSubmit={createLink}
+						createError={createError}
+						isSubmitting={isCreatingLink}
 						tagOptions={tagOptions}
 						baseLabel={baseLabel}
 					/>
@@ -280,31 +309,30 @@ export function LinksWorkspace({ initialPage, actorMemberId, canModerate }: Link
 				</dl>
 			</details>
 
-			<div className="flex flex-wrap items-center gap-2">
-				<div className="flex rounded-lg border bg-card p-0.5">
-					{(["all", "mine"] as ViewMode[]).map((mode) => (
-						<button key={mode} type="button" aria-pressed={view === mode} onClick={() => { setView(mode); setPage(0); }} className={cn("min-h-10 rounded-md px-3 text-sm", view === mode ? "bg-secondary font-semibold text-foreground" : "font-medium text-muted-foreground hover:text-foreground")}>
-							{mode === "mine" ? "My links" : "All links"}
-						</button>
-					))}
-				</div>
-				<label className="relative min-w-56 flex-1">
-					<span className="sr-only">Search links</span>
-					<Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-					<Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} placeholder="Search by title, slug, or destination" className="min-h-11 bg-card pl-9" />
-				</label>
-				{tagOptions.length ? (
-					<div className="flex flex-wrap items-center gap-1">
-						<span className="mr-1 text-xs text-muted-foreground">Tags:</span>
-						{tagOptions.map((tag) => (
-							<button key={tag} type="button" aria-pressed={selectedTags.includes(tag)} onClick={() => { setSelectedTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]); setPage(0); }} className={cn("min-h-11 rounded-md border px-3 text-xs font-semibold", selectedTags.includes(tag) ? "border-accent bg-secondary text-foreground" : "bg-card text-muted-foreground hover:text-foreground")}>
-								{tag}
-							</button>
+			<ListToolbar
+				aria-label="Short link filters"
+				search={{ value: search, onValueChange: (value) => { setSearch(value); setPage(0); }, label: "Search links", placeholder: "Search by title, slug, or destination" }}
+				filters={<>
+					<div className="flex rounded-lg border border-code-line/50 bg-code-surface p-0.5">
+						{(["all", "mine"] as ViewMode[]).map((mode) => (
+							<Button key={mode} type="button" size="sm" variant={view === mode ? "secondary" : "ghost"} aria-pressed={view === mode} onClick={() => { setView(mode); setPage(0); }}>
+								{mode === "mine" ? "My links" : "All links"}
+							</Button>
 						))}
-						{selectedTags.length ? <button type="button" onClick={() => { setSelectedTags([]); setPage(0); }} className="min-h-11 px-2 text-xs text-muted-foreground underline">Clear tags</button> : null}
 					</div>
-				) : null}
-			</div>
+					{tagOptions.length ? (
+						<div className="flex flex-wrap items-center gap-1">
+							<span className="mr-1 text-xs text-code-muted">Tags:</span>
+							{tagOptions.map((tag) => (
+								<Button key={tag} type="button" size="sm" variant={selectedTags.includes(tag) ? "secondary" : "outline"} aria-pressed={selectedTags.includes(tag)} onClick={() => { setSelectedTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]); setPage(0); }}>
+									{tag}
+								</Button>
+							))}
+							{selectedTags.length ? <Button type="button" size="sm" variant="ghost" onClick={() => { setSelectedTags([]); setPage(0); }}>Clear tags</Button> : null}
+						</div>
+					) : null}
+				</>}
+			/>
 
 			{status ? <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{status}</p> : null}
 
@@ -343,7 +371,7 @@ export function LinksWorkspace({ initialPage, actorMemberId, canModerate }: Link
 							>
 								<TableCell>
 									<div className="min-w-0">
-									<button type="button" className="block min-h-11 max-w-full truncate rounded text-left font-medium hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" title={link.title} onClick={(event) => { event.stopPropagation(); openDialog(link.id); }}>{link.title}</button>
+					<Button type="button" variant="ghost" className="block min-h-11 max-w-full truncate px-0 text-left font-medium hover:text-primary" title={link.title} onClick={(event) => { event.stopPropagation(); openDialog(link.id); }}>{link.title}</Button>
 									<p className="truncate text-xs text-muted-foreground" title={link.destinationUrl}>
 										to {link.destinationUrl}
 									</p>
@@ -371,7 +399,7 @@ export function LinksWorkspace({ initialPage, actorMemberId, canModerate }: Link
 					<article key={link.id} className="min-w-0 rounded-lg border bg-card p-4">
 						<div className="flex items-start justify-between gap-3">
 							<div className="min-w-0 flex-1">
-								<button type="button" className="block max-w-full text-left font-semibold hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => openDialog(link.id)}>{link.title}</button>
+								<Button type="button" variant="ghost" className="block max-w-full px-0 text-left font-semibold hover:text-primary" onClick={() => openDialog(link.id)}>{link.title}</Button>
 								<p className="mt-0.5 break-all text-sm font-semibold text-primary">{baseLabel}/{link.slug}</p>
 							</div>
 							<span className="shrink-0 text-xs text-muted-foreground tabular-nums">{link.clickCount} clicks</span>
@@ -398,22 +426,20 @@ export function LinksWorkspace({ initialPage, actorMemberId, canModerate }: Link
 				</nav> : null}
 			</div>
 
-			<DialogPrimitive.Root open={Boolean(confirmDeleteId)} onOpenChange={(open) => !open && setConfirmDeleteId("")}>
-				<DialogPrimitive.Portal>
-					<DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/45" />
-					<DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 w-[min(100%-1.5rem,420px)] -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-background p-6 shadow-lg">
-						<DialogPrimitive.Title className="font-heading text-xl">Delete this link?</DialogPrimitive.Title>
-						<DialogPrimitive.Description className="mt-1 text-sm text-muted-foreground">
+			<Dialog open={Boolean(confirmDeleteId)} onOpenChange={(open) => !open && setConfirmDeleteId("")}>
+					<DialogContent className="w-[min(100%-1.5rem,420px)]" showCloseButton={false}>
+						<DialogTitle>Delete this link?</DialogTitle>
+						<DialogDescription>
 							{(() => {
 								const target = links.find((link) => link.id === confirmDeleteId);
 								if (!target) return "This link will stop working immediately.";
 								return `“${target.title || target.slug}” (/${target.slug}) will stop working immediately. This can’t be undone.`;
 							})()}
-						</DialogPrimitive.Description>
+						</DialogDescription>
 						<div className="mt-5 flex justify-end gap-2">
-							<DialogPrimitive.Close asChild>
+							<DialogClose asChild>
 								<Button variant="outline" className="min-h-11">Cancel</Button>
-							</DialogPrimitive.Close>
+							</DialogClose>
 							<Button
 								className="min-h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
 								onClick={() => void removeLink(confirmDeleteId)}
@@ -421,15 +447,13 @@ export function LinksWorkspace({ initialPage, actorMemberId, canModerate }: Link
 								<Trash2 /> Delete link
 							</Button>
 						</div>
-					</DialogPrimitive.Content>
-				</DialogPrimitive.Portal>
-			</DialogPrimitive.Root>
+					</DialogContent>
+			</Dialog>
 
-			<DialogPrimitive.Root open={Boolean(active)} onOpenChange={(open) => !open && closeDialog()}>
-				<DialogPrimitive.Portal>
-					<DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/45" />
-					<DialogPrimitive.Content
-						className="fixed left-1/2 top-1/2 z-50 max-h-[94dvh] w-[min(100%-1.5rem,1320px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border bg-background p-5 shadow-lg sm:p-6"
+			<Dialog open={Boolean(active)} onOpenChange={(open) => !open && closeDialog()}>
+					<DialogContent
+						className="max-h-[94dvh] w-[min(100%-1.5rem,1320px)] gap-4 p-5 sm:p-6"
+						showCloseButton={false}
 						onCloseAutoFocus={(event) => {
 							event.preventDefault();
 							const target = dialogTriggerRef.current?.isConnected ? dialogTriggerRef.current : createTriggerRef.current;
@@ -437,10 +461,9 @@ export function LinksWorkspace({ initialPage, actorMemberId, canModerate }: Link
 						}}
 					>
 						{active ? <LinkDialog link={active} url={activeUrl} baseLabel={baseLabel} stats={stats} loading={statsLoading} statsError={statsError} editable={canEdit(active)} onLoadStats={(query) => void loadStats(active.id, query)} onSave={(patch) => updateLink(active.id, patch)} onUpload={(file) => uploadPreview(active.id, file, updateLink, setStatus)} /> : null}
-						<DialogPrimitive.Close className="absolute right-3 top-3 grid size-11 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"><X className="size-4" /><span className="sr-only">Close</span></DialogPrimitive.Close>
-					</DialogPrimitive.Content>
-				</DialogPrimitive.Portal>
-			</DialogPrimitive.Root>
+						<DialogClose className="absolute right-3 top-3 grid size-11 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"><X className="size-4" /><span className="sr-only">Close</span></DialogClose>
+					</DialogContent>
+			</Dialog>
 		</div>
 	);
 }
@@ -454,10 +477,10 @@ function SortHeader({ label, column, sort, onSort, align = "left" }: { label: st
 	const Icon = !activeSort ? ChevronsUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
 	return (
 		<TableHead aria-sort={activeSort ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className={align === "right" ? "text-right" : undefined}>
-			<button type="button" onClick={() => onSort(column)} className={cn("inline-flex min-h-11 items-center gap-1 font-medium transition-colors hover:text-foreground", activeSort ? "text-foreground" : "text-muted-foreground", align === "right" && "flex-row-reverse")}>
+			<Button type="button" variant="ghost" size="sm" onClick={() => onSort(column)} className={cn("min-h-11 gap-1 font-medium", activeSort ? "text-foreground" : "text-muted-foreground", align === "right" && "flex-row-reverse")}>
 				{label}
 				<Icon className={cn("size-3.5", activeSort ? "opacity-100" : "opacity-40")} />
-			</button>
+			</Button>
 		</TableHead>
 	);
 }
@@ -482,62 +505,69 @@ function TagList({ tags }: { tags: string[] }) {
 	return <span className="flex min-w-0 flex-wrap gap-1">{tags.map((tag) => <Badge key={tag} variant="secondary" className="max-w-full truncate" title={tag}>{tag}</Badge>)}</span>;
 }
 
-function CreateLinkDialog({ triggerRef, open, onOpenChange, form, setForm, onSubmit, tagOptions, baseLabel }: {
+function CreateLinkDialog({ triggerRef, open, onOpenChange, form, setForm, onSubmit, createError, isSubmitting, tagOptions, baseLabel }: {
 	triggerRef: RefObject<HTMLButtonElement | null>;
 	open: boolean;
 	onOpenChange(open: boolean): void;
 	form: { slug: string; destinationUrl: string; title: string; tags: string[] };
 	setForm(form: { slug: string; destinationUrl: string; title: string; tags: string[] }): void;
 	onSubmit(event: FormEvent<HTMLFormElement>): void;
+	createError: string;
+	isSubmitting: boolean;
 	tagOptions: string[];
 	baseLabel: string;
 }) {
 	return (
-		<DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-			<DialogPrimitive.Trigger asChild>
-				<Button ref={triggerRef} className="min-h-11"><Plus />New short link</Button>
-			</DialogPrimitive.Trigger>
-			<DialogPrimitive.Portal>
-				<DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/45" />
-				<DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[min(100%-1.5rem,560px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border bg-background p-6 shadow-lg">
-					<DialogPrimitive.Title className="font-heading text-2xl">New short link</DialogPrimitive.Title>
-					<DialogPrimitive.Description className="mt-1 text-sm text-muted-foreground">Point a memorable CODE address at any web page.</DialogPrimitive.Description>
-					<form className="mt-4 grid gap-4" onSubmit={onSubmit}>
-						<label className="grid gap-1 text-sm font-medium">
-							Destination
-						<Input className="min-h-11" value={form.destinationUrl} placeholder="https://example.com" onChange={(event) => setForm({ ...form, destinationUrl: event.target.value })} required />
-							<span className="text-xs font-normal text-muted-foreground">Where people go when they open the short link.</span>
-						</label>
-						<label className="grid gap-1 text-sm font-medium">
-							Custom ending (slug)
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogTrigger asChild>
+				<Button ref={triggerRef}>
+					<Plus />New short link
+				</Button>
+			</DialogTrigger>
+			<DialogContent>
+				<DialogTitle>New short link</DialogTitle>
+				<DialogDescription>Point a memorable CODE address at any web page.</DialogDescription>
+				<form className="grid gap-5" onSubmit={onSubmit} aria-busy={isSubmitting}>
+					<FieldGroup>
+						<Field>
+							<FieldLabel htmlFor="link-destination">Destination</FieldLabel>
+							<Input id="link-destination" value={form.destinationUrl} placeholder="https://example.com" onChange={(event) => setForm({ ...form, destinationUrl: event.target.value })} required />
+						</Field>
+						<Field>
+							<FieldLabel htmlFor="link-slug">Custom ending (slug)</FieldLabel>
 							<div className="flex items-center rounded-md border border-input focus-within:ring-1 focus-within:ring-ring">
 								<span className="whitespace-nowrap border-r border-input px-2 py-2 text-sm text-muted-foreground">{baseLabel}/</span>
-								<Input value={form.slug} placeholder="welcome" onChange={(event) => setForm({ ...form, slug: event.target.value })} required className="min-h-11 border-0 shadow-none focus-visible:ring-0" />
+								<Input id="link-slug" value={form.slug} placeholder="welcome" onChange={(event) => setForm({ ...form, slug: event.target.value })} required className="border-0 shadow-none focus-visible:ring-0" />
 							</div>
-							<span className="text-xs font-normal text-muted-foreground">Your link will be <span className="font-medium text-foreground">{baseLabel}/{form.slug || "your-slug"}</span></span>
-						</label>
-						<label className="grid gap-1 text-sm font-medium">
-							Title
-							<Input className="min-h-11" value={form.title} placeholder="Welcome page" onChange={(event) => setForm({ ...form, title: event.target.value })} required />
-							<span className="text-xs font-normal text-muted-foreground">A name so you can recognise this link in the list.</span>
-						</label>
+							<FieldDescription>Your link will be <span className="font-medium text-foreground">{baseLabel}/{form.slug || "your-slug"}</span></FieldDescription>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor="link-title">Title</FieldLabel>
+							<Input id="link-title" value={form.title} placeholder="Welcome page" onChange={(event) => setForm({ ...form, title: event.target.value })} required />
+							<FieldDescription>A name so you can recognise this link in the list.</FieldDescription>
+						</Field>
 						<TagInput value={form.tags} suggestions={tagOptions} onChange={(tags) => setForm({ ...form, tags })} hint="Optional labels to group links, e.g. event, social." />
-						<div className="flex justify-end gap-2 pt-2">
-							<DialogPrimitive.Close asChild>
-								<Button type="button" variant="outline" className="min-h-11">Cancel</Button>
-							</DialogPrimitive.Close>
-							<Button type="submit" className="min-h-11"><Save />Create link</Button>
-						</div>
-					</form>
-					<DialogPrimitive.Close className="absolute right-3 top-3 grid size-11 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"><X className="size-4" /><span className="sr-only">Close</span></DialogPrimitive.Close>
-				</DialogPrimitive.Content>
-			</DialogPrimitive.Portal>
-		</DialogPrimitive.Root>
+						{createError ? <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{createError}</p> : null}
+					</FieldGroup>
+					<div className="flex justify-end gap-2">
+						<DialogClose asChild>
+							<Button type="button" variant="outline">Cancel</Button>
+						</DialogClose>
+						<Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+							{isSubmitting ? <RefreshCw className="animate-spin" aria-hidden /> : <Save aria-hidden />}
+							{isSubmitting ? "Creating…" : "Create link"}
+						</Button>
+					</div>
+				</form>
+			</DialogContent>
+		</Dialog>
 	);
 }
 
 function TagInput({ value, suggestions, onChange, hint }: { value: string[]; suggestions: string[]; onChange(tags: string[]): void; hint?: string }) {
 	const [draft, setDraft] = useState("");
+	const inputId = useId();
+	const listId = useId();
 	function add(tag = draft) {
 		const next = tag.trim();
 		if (!next) return;
@@ -545,22 +575,21 @@ function TagInput({ value, suggestions, onChange, hint }: { value: string[]; sug
 		setDraft("");
 	}
 	return (
-		<label className="grid gap-1 text-sm font-medium">
-			Tags
-			<div className="flex min-h-11 flex-wrap items-center gap-1 rounded-md border border-input px-2 py-1">
-				{value.map((tag) => <button key={tag} type="button" className="min-h-11 rounded bg-secondary px-2 text-xs" aria-label={`Remove ${tag} tag`} onClick={() => onChange(value.filter((item) => item !== tag))}>{tag} ×</button>)}
-				<input list="link-tag-options" value={draft} placeholder={value.length ? "" : "Type a tag, press Enter"} onChange={(event) => setDraft(event.target.value)} onBlur={() => add()} onKeyDown={(event) => { if (event.key === "Enter" || event.key === ",") { event.preventDefault(); add(); } }} className="min-w-20 flex-1 bg-transparent text-sm outline-none" />
-				<datalist id="link-tag-options">{suggestions.map((tag) => <option key={tag} value={tag} />)}</datalist>
+		<Field>
+			<FieldLabel htmlFor={inputId}>Tags</FieldLabel>
+			<div className="flex flex-wrap items-center gap-1 rounded-lg border border-input px-2">
+				{value.map((tag) => <Button key={tag} type="button" size="sm" variant="secondary" aria-label={`Remove ${tag} tag`} onClick={() => onChange(value.filter((item) => item !== tag))}>{tag} ×</Button>)}
+				<Input id={inputId} list={listId} value={draft} placeholder={value.length ? "" : "Type a tag, press Enter"} onChange={(event) => setDraft(event.target.value)} onBlur={() => add()} onKeyDown={(event) => { if (event.key === "Enter" || event.key === ",") { event.preventDefault(); add(); } }} className="min-w-20 flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0" />
+				<datalist id={listId}>{suggestions.map((tag) => <option key={tag} value={tag} />)}</datalist>
 			</div>
-			{hint ? <span className="text-xs font-normal text-muted-foreground">{hint}</span> : null}
-		</label>
+			{hint ? <FieldDescription>{hint}</FieldDescription> : null}
+		</Field>
 	);
 }
 
 function LinkDialog({ link, url, baseLabel, stats, loading, statsError, editable, onLoadStats, onSave, onUpload }: { link: LinkView; url: string; baseLabel: string; stats: StatsView | null; loading: boolean; statsError: string; editable: boolean; onLoadStats(query?: StatsQuery): void; onSave(patch: Partial<LinkView>): void; onUpload(file: File): void }) {
 	const [tab, setTab] = useState<"details" | "stats">("details");
 	const [copyStatus, setCopyStatus] = useState("");
-	const tabs = [["details", "Details"], ["stats", "Statistics"]] as const;
 
 	async function copyLink() {
 		try {
@@ -571,46 +600,34 @@ function LinkDialog({ link, url, baseLabel, stats, loading, statsError, editable
 		}
 	}
 
-	function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-		if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-		event.preventDefault();
-		const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
-		setTab(tabs[next][0]);
-		event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("[role='tab']")[next]?.focus();
-	}
-
 	return (
 		<div className="grid gap-4">
 			<div className="grid gap-2 pr-10">
-				<DialogPrimitive.Title className="font-heading text-2xl text-primary">{link.title}</DialogPrimitive.Title>
+				<DialogTitle>{link.title}</DialogTitle>
 				<div className="flex flex-wrap items-center gap-2">
 					<a href={url || `/${link.slug}`} target="_blank" rel="noreferrer" className="min-w-0 break-all text-sm font-medium text-primary hover:underline">{baseLabel}/{link.slug}</a>
 					<Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => void copyLink()}><Copy /> Copy link</Button>
 				</div>
-				<DialogPrimitive.Description className="break-all text-xs text-muted-foreground">To {link.destinationUrl}</DialogPrimitive.Description>
+				<DialogDescription className="break-all">To {link.destinationUrl}</DialogDescription>
 				{copyStatus ? <p role="status" aria-live="polite" className="text-xs text-muted-foreground">{copyStatus}</p> : null}
 			</div>
 
-			<div role="tablist" aria-label="Link sections" className="flex gap-1 border-b border-border">
-				{tabs.map(([id, label], index) => (
-					<button key={id} id={`${link.id}-${id}-tab`} type="button" role="tab" aria-selected={tab === id} aria-controls={`${link.id}-${id}-panel`} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} onKeyDown={(event) => moveTab(event, index)} className={cn("-mb-px min-h-11 border-b-2 px-4 text-sm font-medium transition-colors", tab === id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
-						{label}
-					</button>
-				))}
-			</div>
+			<Tabs value={tab} onValueChange={(value) => setTab(value as "details" | "stats")}>
+				<TabsList aria-label="Link sections" className="w-full gap-5 border-b border-border">
+					<TabsTrigger value="details">Details</TabsTrigger>
+					<TabsTrigger value="stats">Statistics</TabsTrigger>
+				</TabsList>
 
-			{tab === "details" ? (
-				<div id={`${link.id}-details-panel`} role="tabpanel" aria-labelledby={`${link.id}-details-tab`} tabIndex={0} className="grid gap-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+			<TabsContent value="details" className="grid gap-5 pt-4">
 					<section className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6">
 						{url ? <LinkQrCustomizer url={url} style={link.qrStyle} editable={editable} linkId={link.id} onSave={(qrStyle: QrStyle) => onSave({ qrStyle } as Partial<LinkView>)} /> : null}
 					</section>
 					{editable ? <EditPanel link={link} onSave={onSave} onUpload={onUpload} /> : null}
-				</div>
-			) : (
-				<div id={`${link.id}-stats-panel`} role="tabpanel" aria-labelledby={`${link.id}-stats-tab`} tabIndex={0} className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+			</TabsContent>
+			<TabsContent value="stats" className="pt-4">
 					<StatsBlock stats={stats} loading={loading} error={statsError} onLoad={onLoadStats} />
-				</div>
-			)}
+			</TabsContent>
+			</Tabs>
 		</div>
 	);
 }
@@ -745,11 +762,11 @@ function StatsDetails({ stats, loading, error, onLoad }: { stats: StatsView; loa
 					</div>
 
 					<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-						<label className="grid gap-1 text-sm font-medium">Start date<Input className="min-h-11" type="date" required value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} /></label>
-						<label className="grid gap-1 text-sm font-medium">End date<Input className="min-h-11" type="date" required value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} /></label>
-						<label className="grid gap-1 text-sm font-medium">Source<Select className="min-h-11" value={draft.source} onChange={(event) => setDraft({ ...draft, source: event.target.value as StatsQuery["source"] })}><option value="all">All sources</option><option value="qr">QR scans</option><option value="link">Direct links</option><option value="unknown">Unknown history</option></Select></label>
-						<label className="grid gap-1 text-sm font-medium">Device<Select className="min-h-11" value={draft.device} onChange={(event) => setDraft({ ...draft, device: event.target.value as StatsQuery["device"] })}><option value="all">All devices</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option></Select></label>
-						<label className="grid gap-1 text-sm font-medium">Timezone<Input className="min-h-11" list="link-stats-timezones" required value={draft.timezone} onChange={(event) => setDraft({ ...draft, timezone: event.target.value })} /><datalist id="link-stats-timezones"><option value="UTC" /><option value={browserTimezone} /></datalist></label>
+						<Field><FieldLabel htmlFor="link-stats-from">Start date</FieldLabel><Input id="link-stats-from" className="min-h-11" type="date" required value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} /></Field>
+						<Field><FieldLabel htmlFor="link-stats-to">End date</FieldLabel><Input id="link-stats-to" className="min-h-11" type="date" required value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} /></Field>
+						<Field><FieldLabel htmlFor="link-stats-source">Source</FieldLabel><NativeSelect id="link-stats-source" className="min-h-11" value={draft.source} onChange={(event) => setDraft({ ...draft, source: event.target.value as StatsQuery["source"] })}><option value="all">All sources</option><option value="qr">QR scans</option><option value="link">Direct links</option><option value="unknown">Unknown history</option></NativeSelect></Field>
+						<Field><FieldLabel htmlFor="link-stats-device">Device</FieldLabel><NativeSelect id="link-stats-device" className="min-h-11" value={draft.device} onChange={(event) => setDraft({ ...draft, device: event.target.value as StatsQuery["device"] })}><option value="all">All devices</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option></NativeSelect></Field>
+						<Field><FieldLabel htmlFor="link-stats-timezone">Timezone</FieldLabel><Input id="link-stats-timezone" className="min-h-11" list="link-stats-timezones" required value={draft.timezone} onChange={(event) => setDraft({ ...draft, timezone: event.target.value })} /><datalist id="link-stats-timezones"><option value="UTC" /><option value={browserTimezone} /></datalist></Field>
 					</div>
 
 					<fieldset className="grid gap-1">
@@ -791,11 +808,12 @@ function StatsDetails({ stats, loading, error, onLoad }: { stats: StatsView; loa
 }
 
 function SettingToggle({ checked, label, onChange }: { checked: boolean; label: string; onChange(value: boolean): void }) {
+	const id = useId();
 	return (
-		<label className="inline-flex min-h-11 items-center gap-2 rounded-md border bg-card px-3 text-sm font-medium">
-			<input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-4 accent-[#06192F]" />
-			{label}
-		</label>
+		<Field orientation="horizontal" className="min-h-11 rounded-lg border border-code-line/40 bg-code-surface px-3 py-2">
+			<FieldLabel htmlFor={id}>{label}</FieldLabel>
+			<Switch id={id} checked={checked} onChange={onChange} />
+		</Field>
 	);
 }
 
@@ -849,16 +867,16 @@ function EditPanel({ link, onSave, onUpload }: { link: LinkView; onSave(patch: P
 	return (
 		<section className="grid content-start gap-3 rounded-lg border p-4">
 			<h2 className="font-semibold">Edit link</h2>
-			<label className="grid gap-1 text-sm font-medium">Title<Input className="min-h-11" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-			<label className="grid gap-1 text-sm font-medium">Destination<Input className="min-h-11" value={destinationUrl} onChange={(event) => setDestinationUrl(event.target.value)} /></label>
+			<Field><FieldLabel htmlFor="edit-link-title">Title</FieldLabel><Input id="edit-link-title" className="min-h-11" value={title} onChange={(event) => setTitle(event.target.value)} /></Field>
+			<Field><FieldLabel htmlFor="edit-link-destination">Destination</FieldLabel><Input id="edit-link-destination" className="min-h-11" value={destinationUrl} onChange={(event) => setDestinationUrl(event.target.value)} /></Field>
 			<TagInput value={tags} suggestions={link.tags} onChange={setTags} />
 
 			<details className="rounded-md border p-3 text-sm">
 				<summary className="cursor-pointer font-medium">Social preview <span className="font-normal text-muted-foreground">(optional)</span></summary>
 				<p className="mt-1 text-xs text-muted-foreground">When someone shares this link on chat or social media, it can show a little preview card. These fields control what that card says. Leave them blank to use the destination page&rsquo;s own preview.</p>
 				<div className="mt-3 grid gap-3">
-					<label className="grid gap-1 font-medium">Preview title<Input className="min-h-11" value={previewTitle} onChange={(event) => setPreviewTitle(event.target.value)} /><span className="text-xs font-normal text-muted-foreground">The headline shown on the card.</span></label>
-					<label className="grid gap-1 font-medium">Preview description<Textarea value={previewDescription} onChange={(event) => setPreviewDescription(event.target.value)} /><span className="text-xs font-normal text-muted-foreground">A line or two under the headline.</span></label>
+					<Field><FieldLabel htmlFor="edit-link-preview-title">Preview title</FieldLabel><Input id="edit-link-preview-title" className="min-h-11" value={previewTitle} onChange={(event) => setPreviewTitle(event.target.value)} /><FieldDescription>The headline shown on the card.</FieldDescription></Field>
+					<Field><FieldLabel htmlFor="edit-link-preview-description">Preview description</FieldLabel><Textarea id="edit-link-preview-description" value={previewDescription} onChange={(event) => setPreviewDescription(event.target.value)} /><FieldDescription>A line or two under the headline.</FieldDescription></Field>
 					<div className="grid gap-1">
 						<span className="font-medium">Preview image</span>
 						<Button asChild variant="outline" size="sm" className="min-h-11 w-fit"><label className="cursor-pointer"><ImageUp />Upload image<input className="sr-only" type="file" accept="image/*" onChange={(event) => event.target.files?.[0] && onUpload(event.target.files[0])} /></label></Button>

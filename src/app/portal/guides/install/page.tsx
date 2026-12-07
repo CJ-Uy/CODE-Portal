@@ -4,10 +4,12 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Bookmark, BookOpen, Menu, NotebookPen, FileText, Languages, ChevronDown, Clock, Copy, EllipsisVertical, Glasses, Lightbulb, Lock, Plus, RotateCw, Search, Share, SquarePlus, Star, X } from "lucide-react";
-import { AUDIENCE_BADGE, GUIDE_ICONS } from "@/components/guides/guide-meta";
+import { AUDIENCE_TONE, GUIDE_ICONS } from "@/components/guides/guide-meta";
 import { GuideNeighbours } from "@/components/guides/guide-neighbours";
-import { Breadcrumb } from "@/components/portal/breadcrumb";
-import { Badge } from "@/components/ui/badge";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/codeponents/breadcrumb";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent } from "@/components/codeponents/card";
 import { AUDIENCE_LABEL, GUIDES } from "@/lib/guides/content";
 import { neighbours, visibleGuides } from "@/lib/guides/filter";
 import { cn } from "@/lib/utils";
@@ -54,39 +56,38 @@ export default async function InstallGuidePage({ searchParams }: { searchParams:
 		<article className="mx-auto grid w-full min-w-0 max-w-3xl gap-8">
 			<StandaloneRedirect />
 			<div className="grid min-w-0 gap-5">
-				<Breadcrumb items={[{ label: "Guides", href: "/portal/guides" }, { label: "Install the app" }]} />
+				<Breadcrumb>
+					<BreadcrumbList>
+						<BreadcrumbItem><BreadcrumbLink href="/portal/guides">Guides</BreadcrumbLink></BreadcrumbItem>
+						<BreadcrumbSeparator />
+						<BreadcrumbItem><BreadcrumbPage>Install the app</BreadcrumbPage></BreadcrumbItem>
+					</BreadcrumbList>
+				</Breadcrumb>
 				<InstallHero />
 				<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-					<span className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary text-accent">
+					<span className="grid size-10 shrink-0 place-items-center rounded-lg bg-code-accent-soft text-code-accent">
 						<Icon className="size-5" aria-hidden="true" />
 					</span>
-					<Badge variant={AUDIENCE_BADGE.member}>{AUDIENCE_LABEL.member}</Badge>
-					<span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+					<Badge tone={AUDIENCE_TONE.member} appearance="tinted">{AUDIENCE_LABEL.member}</Badge>
+					<span className="inline-flex items-center gap-1.5 text-sm text-code-muted">
 						<Clock className="size-3.5" aria-hidden="true" />~{guide?.minutes ?? 1} min
 					</span>
 				</div>
-				<p className="min-w-0 max-w-2xl text-muted-foreground">
+				<p className="min-w-0 max-w-2xl text-code-muted">
 					It opens full screen, one tap from your home screen, like any other app. No app store needed. Pick your phone:
 				</p>
-				<nav aria-label="Phone type" className="inline-flex w-fit rounded-full border border-border bg-card p-1">
+			<nav aria-label="Phone type" className="inline-flex w-fit flex-wrap gap-2">
 					{(
 						[
 							["android", "Android"],
 							["ios", "iPhone or iPad"],
 						] as const
 					).map(([id, label]) => (
-						<Link
-							key={id}
-							href={`/portal/guides/install?os=${id}`}
-							scroll={false}
-							aria-current={os === id ? "page" : undefined}
-							className={cn(
-								"rounded-full px-5 py-2.5 text-sm font-semibold transition-colors",
-								os === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-							)}
-						>
-							{label}
-						</Link>
+						<Button key={id} asChild variant={os === id ? "secondary" : "outline"} size="lg">
+							<Link href={`/portal/guides/install?os=${id}`} scroll={false} aria-current={os === id ? "page" : undefined}>
+								{label}
+							</Link>
+						</Button>
 					))}
 				</nav>
 			</div>
@@ -103,29 +104,31 @@ export default async function InstallGuidePage({ searchParams }: { searchParams:
 					return (
 						<li key={step.key} data-step className={`relative grid min-w-0 grid-cols-[2rem_minmax(0,1fr)] gap-x-3 sm:gap-x-5 ${last ? "" : "pb-10"}`}>
 							{last ? null : <span aria-hidden="true" className="absolute bottom-0 left-4 top-10 w-px -translate-x-1/2 bg-border" />}
-							<span aria-hidden="true" className="grid size-8 place-items-center rounded-full border border-border bg-card font-heading text-sm font-semibold text-primary">
+							<span aria-hidden="true" className="grid size-8 place-items-center rounded-full border border-border bg-card font-sans font-semibold text-sm font-semibold text-primary">
 								{index + 1}
 							</span>
-							<div className="grid min-w-0 gap-4">
+							<Card className="min-w-0 border border-code-line/25">
+							<CardContent className="grid min-w-0 gap-4 p-4 sm:p-5">
 								<div className="grid min-w-0 gap-1.5 pt-0.5">
-									<h2 className="font-heading text-xl leading-snug [overflow-wrap:anywhere] sm:text-2xl">
+									<h2 className="[overflow-wrap:anywhere] font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 										<span className="sr-only">Step {index + 1}: </span>
 										{step.title}
 									</h2>
-									<p className="text-muted-foreground [overflow-wrap:anywhere]">{step.body}</p>
+									<p className="text-code-muted [overflow-wrap:anywhere]">{step.body}</p>
 								</div>
 								<div aria-hidden data-mock className="h-52 w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
 									{step.mock}
 								</div>
 								{step.tip ? <Tip>{step.tip}</Tip> : null}
-							</div>
+							</CardContent>
+							</Card>
 						</li>
 					);
 				})}
 			</ol>
 
 			<section aria-labelledby="good-to-know" className="grid gap-3 border-t border-border/60 pt-8">
-				<h2 id="good-to-know" className="font-heading text-2xl">
+				<h2 id="good-to-know" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 					Good to know
 				</h2>
 				{GOOD_TO_KNOW.map((tip) => (
@@ -168,8 +171,8 @@ function InstallHero() {
 	return (
 		<section className="relative isolate grid min-h-[22rem] overflow-hidden rounded-3xl bg-[radial-gradient(120%_90%_at_85%_15%,#1b4a78_0%,#06192f_55%)] text-white sm:grid-cols-[minmax(0,1fr)_15rem]">
 			<div className="grid content-center gap-4 px-6 pb-4 pt-10 sm:px-10 sm:py-12">
-				<span className="w-fit rounded-full bg-[#d7dfe9] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[#06192f]">New</span>
-				<h1 className="max-w-md font-heading text-4xl leading-[1.04] text-balance sm:text-5xl">Add CODE Portal as an app on your phone.</h1>
+				<Badge tone="neutral" appearance="tinted">New</Badge>
+				<h1 className="max-w-md font-serif text-code-display font-normal leading-[1.1] tracking-normal text-code-ink text-balance">Add CODE Portal as an app on your phone.</h1>
 			</div>
 			<div aria-hidden className="relative h-64 sm:h-auto">
 				<div className="absolute left-1/2 top-4 h-[21rem] w-48 -translate-x-1/2 rotate-[4deg] rounded-[2.1rem] border-[6px] border-[#1d3a5c] bg-[#0b223d] px-4 pt-10 shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:top-12">

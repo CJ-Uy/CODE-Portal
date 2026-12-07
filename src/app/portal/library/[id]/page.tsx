@@ -13,8 +13,11 @@ import { LibraryCrumbs } from "@/components/library/library-header";
 import { ReadingTracker } from "@/components/library/reading-tracker";
 import { ReportButton } from "@/components/library/report-button";
 import { SavePicker } from "@/components/library/save-picker";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Card } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/codeponents/item";
 import { statsLine } from "@/lib/library/activity";
 import { embeddedItemIds, paragraphs } from "@/lib/library/block-view";
 import { filePreview, formatFileSize, libraryFileHref } from "@/lib/library/file-link";
@@ -113,7 +116,7 @@ export default async function LibraryItemPage({ params }: { params: Promise<{ id
 			<StatusNote item={item} />
 
 			<header className="grid min-w-0 gap-3">
-				<h1 className="min-w-0 font-heading text-3xl leading-tight [overflow-wrap:anywhere]">{item.title}</h1>
+				<h1 className="min-w-0 font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink text-balance [overflow-wrap:anywhere]">{item.title}</h1>
 				{/* What it is, in one quiet line. The type is a way to more of the same kind. */}
 				<p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
 					<Link href={`/portal/library?type=${item.kind}`} className="font-medium text-foreground underline-offset-4 hover:underline">
@@ -166,12 +169,12 @@ export default async function LibraryItemPage({ params }: { params: Promise<{ id
 				{facts.length > 0 ? <p className="min-w-0 [overflow-wrap:anywhere] text-sm text-muted-foreground">{facts.join(" · ")}</p> : null}
 				{item.tags.length > 0 ? (
 					// Each tag opens the library filtered to it, so a topic is one tap from everything else on it.
-					<ul className="flex flex-wrap gap-1.5" aria-label="Tags: each opens everything with that tag">
+					<ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Tags: each opens everything with that tag">
 						{item.tags.map((tag) => (
 							<li key={tag.id} className="min-w-0">
 								<Link
 									href={`/portal/library?tag=${encodeURIComponent(tag.id)}`}
-									className="inline-flex min-h-8 max-w-full items-center rounded-full bg-secondary px-3 text-xs font-medium text-secondary-foreground [overflow-wrap:anywhere] transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									className="inline-flex min-h-9 max-w-full items-center text-accent underline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								>
 									{tag.name}
 								</Link>
@@ -232,7 +235,7 @@ export default async function LibraryItemPage({ params }: { params: Promise<{ id
 			{/* What to read next comes before the discussion: most readers finish here and look for the next thing. */}
 			{related.length > 0 ? (
 				<section aria-labelledby="related-title" className="grid min-w-0 gap-3">
-					<h2 id="related-title" className="font-heading text-xl">
+					<h2 id="related-title" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 						Related
 					</h2>
 					<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -247,7 +250,7 @@ export default async function LibraryItemPage({ params }: { params: Promise<{ id
 
 			<section aria-labelledby="discussion-title" className="grid min-w-0 gap-4">
 				<div className="grid gap-1">
-					<h2 id="discussion-title" className="font-heading text-xl">
+					<h2 id="discussion-title" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 						Discussion{visibleComments > 0 ? ` (${visibleComments})` : ""}
 					</h2>
 					{visibleComments === 0 ? <p className="text-sm text-muted-foreground">No comments yet. Ask a question, or say how you used it.</p> : null}
@@ -272,9 +275,9 @@ export default async function LibraryItemPage({ params }: { params: Promise<{ id
 						</div>
 					))}
 				</div>
-				<div className="rounded-xl border border-border bg-card p-4">
+				<Card className="border border-border bg-card p-4 shadow-none">
 					<CommentForm itemId={item.id} label="Comment" placeholder="Add a comment" />
-				</div>
+				</Card>
 			</section>
 
 			{/* The foot of a long page: the way back without scrolling up, and the rare actions. */}
@@ -307,7 +310,13 @@ function StatusNote({ item }: { item: LibraryItemView }) {
 
 function FileBody({ item }: { item: LibraryItemView }) {
 	if (!item.fileKey) {
-		return <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">The file for this item is not available.</p>;
+		return (
+			<EmptyState className="min-h-40 rounded-xl border border-dashed border-border">
+				<EmptyStateIcon><FileText /></EmptyStateIcon>
+				<EmptyStateTitle>The file is not available</EmptyStateTitle>
+				<EmptyStateDescription>The file for this item could not be found.</EmptyStateDescription>
+			</EmptyState>
+		);
 	}
 	const file = { key: item.fileKey, name: item.fileName };
 	const preview = filePreview(file);
@@ -323,11 +332,13 @@ function FileBody({ item }: { item: LibraryItemView }) {
 						Open PDF
 					</a>
 				</Button>
-				<iframe
-					src={href}
-					title={`PDF preview: ${item.title}`}
-					className="h-[calc(100dvh-7rem)] min-h-[26rem] w-full rounded-xl border border-border bg-card"
-				/>
+				<Card className="overflow-hidden border border-border bg-card p-1 shadow-none">
+					<iframe
+						src={href}
+						title={`PDF preview: ${item.title}`}
+						className="h-[calc(100dvh-7rem)] min-h-[26rem] w-full rounded-lg border-0 bg-transparent"
+					/>
+				</Card>
 			</div>
 		);
 	}
@@ -335,7 +346,7 @@ function FileBody({ item }: { item: LibraryItemView }) {
 	const kind = preview === "other" ? "File" : OFFICE_CHIP[preview];
 	const size = formatFileSize(item.fileBytes);
 	return (
-		<div className="flex min-w-0 flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-5">
+		<Card className="flex min-w-0 flex-wrap items-center gap-4 border border-border bg-card p-5 shadow-none">
 			<FileText className="size-8 shrink-0 text-muted-foreground" aria-hidden />
 			<div className="grid min-w-0 flex-1 gap-1">
 				<div>
@@ -345,7 +356,7 @@ function FileBody({ item }: { item: LibraryItemView }) {
 				<p className="text-sm text-muted-foreground">{size ? `${size}. ` : ""}This file does not open in the browser. Download it to read it.</p>
 			</div>
 			<DownloadLink itemId={item.id} href={libraryFileHref(file, { download: true })} className="bg-primary text-primary-foreground hover:bg-primary/90" />
-		</div>
+		</Card>
 	);
 }
 
@@ -357,33 +368,27 @@ function LinkBody({ url }: { url: string | null }) {
 			return url ?? "";
 		}
 	})();
-	const box = "flex min-w-0 items-center gap-4 rounded-xl border border-border bg-card p-5";
 	const content = (
 		<>
-			<ExternalLink className="size-8 shrink-0 text-muted-foreground" aria-hidden />
-			<div className="grid min-w-0 flex-1 gap-1">
-				<p className="font-heading text-xl">Open site</p>
-				<p className="min-w-0 break-all text-sm text-muted-foreground">{host || "No link yet"}</p>
-			</div>
+			<ItemMedia className="size-10"><ExternalLink className="size-7" aria-hidden /></ItemMedia>
+			<ItemContent>
+				<ItemTitle>Open site</ItemTitle>
+				<ItemDescription className="break-all text-sm">{host || "No link yet"}</ItemDescription>
+			</ItemContent>
 		</>
 	);
 	// Stored links are checked on save; this only stops a corrupt row from becoming a javascript: link.
-	if (!url || !LINK_URL.test(url)) return <div className={box}>{content}</div>;
+	if (!url || !LINK_URL.test(url)) return <Card className="border border-border bg-card p-5 shadow-none"><Item className="min-h-0">{content}</Item></Card>;
 	return (
-		<a
-			href={url}
-			target="_blank"
-			rel="noopener noreferrer"
-			className={`${box} transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
-		>
-			{content}
-		</a>
+		<Item asChild variant="outline" interactive className="min-h-0 p-5 transition-colors hover:border-accent">
+			<a href={url} target="_blank" rel="noopener noreferrer">{content}</a>
+		</Item>
 	);
 }
 
 function CommentRow({ comment, itemId, canModerate }: { comment: LibraryCommentView; itemId: string; canModerate: boolean }) {
 	return (
-		<div className={`min-w-0 rounded-xl border border-border p-3 ${comment.hidden ? "opacity-60" : ""}`}>
+		<Card className={`min-w-0 border border-border bg-card p-3 shadow-none ${comment.hidden ? "opacity-60" : ""}`}>
 			<div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
 				<div className="min-w-0 text-sm">
 					<span className="min-w-0 [overflow-wrap:anywhere] font-medium">{comment.authorName}</span>
@@ -394,6 +399,6 @@ function CommentRow({ comment, itemId, canModerate }: { comment: LibraryCommentV
 				{canModerate ? <HideCommentButton commentId={comment.id} itemId={itemId} hidden={comment.hidden} /> : null}
 			</div>
 			<p className="mt-1 min-w-0 whitespace-pre-line text-sm text-foreground/90 [overflow-wrap:anywhere]">{comment.body}</p>
-		</div>
+		</Card>
 	);
 }

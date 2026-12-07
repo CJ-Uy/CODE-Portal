@@ -5,9 +5,11 @@ import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { Save } from "lucide-react";
 import { QuestionEditor } from "@/components/feedback/question-editor";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/codeponents/card";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Textarea } from "@/components/codeponents/textarea";
 import type { SurveyQuestionInput } from "@/db/types";
 import { saveTemplateAction } from "../actions";
 
@@ -38,19 +40,16 @@ export function TemplateForm({ template }: { template: TemplateFormValues }) {
 	return (
 		<form onSubmit={onSubmit} className="grid min-w-0 gap-6">
 			{template.id ? <input type="hidden" name="id" value={template.id} /> : null}
-			<section aria-label="Template details" className="grid min-w-0 gap-4 rounded-xl border border-border/60 bg-card p-5">
-				<label className="grid min-w-0 gap-2 text-sm font-medium">
-					Name
-					<Input name="name" defaultValue={template.name} maxLength={120} required />
-				</label>
-				<label className="grid min-w-0 gap-2 text-sm font-medium">
-					Description (optional)
-					<Textarea name="description" defaultValue={template.description} maxLength={300} rows={2} className="min-h-0" />
-				</label>
-			</section>
+			<Card aria-label="Template details" className="gap-0">
+				<CardHeader><CardTitle>Template details</CardTitle></CardHeader>
+				<CardContent className="grid min-w-0 gap-4">
+					<Field><FieldLabel htmlFor="template-name">Name</FieldLabel><Input id="template-name" name="name" defaultValue={template.name} maxLength={120} required /></Field>
+					<Field><FieldLabel htmlFor="template-description">Description (optional)</FieldLabel><Textarea id="template-description" name="description" defaultValue={template.description} maxLength={300} rows={2} className="min-h-0" /></Field>
+				</CardContent>
+			</Card>
 
 			<section aria-labelledby="template-questions" className="grid min-w-0 gap-3">
-				<h2 id="template-questions" className="text-xl font-semibold text-primary">
+				<h2 id="template-questions" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 					Questions
 				</h2>
 				<QuestionEditor name="questions" initial={template.questions} />

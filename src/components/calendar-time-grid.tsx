@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarDays } from "lucide-react";
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import type { CalendarItem } from "@/lib/calendar";
@@ -7,6 +8,9 @@ import { dayViewHref, hourRange, layoutTimedEvents, minutesIntoDay, timedSpan, t
 import { colourClasses } from "@/lib/event-type-colours";
 import { formatUtc8Time, toLocalDate } from "@/lib/date-slots";
 import { AgendaList, EventBar, dayLabel } from "@/components/calendar-month";
+import { Button } from "@/components/codeponents/button";
+import { Card } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -62,13 +66,17 @@ export function CalendarTimeGrid({ days, items }: { days: string[]; items: Calen
 	return (
 		<div className="grid gap-5">
 			{items.length === 0 ? (
-				<p className="text-sm text-muted-foreground">
-					Nothing on the calendar {isWeek ? `in the week of ${dayLabel(days[0])}` : `on ${dayLabel(days[0])}`}.
-				</p>
+				<EmptyState className="min-h-32 rounded-xl border border-code-line/30 bg-code-surface px-4 py-5">
+					<EmptyStateIcon><CalendarDays /></EmptyStateIcon>
+					<EmptyStateTitle>Nothing scheduled</EmptyStateTitle>
+					<EmptyStateDescription>
+						Nothing is on the calendar {isWeek ? `in the week of ${dayLabel(days[0])}` : `on ${dayLabel(days[0])}`}.
+					</EmptyStateDescription>
+				</EmptyState>
 			) : null}
 
-			<div className="overflow-hidden rounded-xl border border-border bg-card [--gutter:2.5rem] [--hour:2.75rem] sm:[--gutter:3.5rem] sm:[--hour:3rem] lg:[--hour:4rem]">
-				<div className="grid border-b border-border bg-secondary/30" style={gridStyle}>
+			<Card className="overflow-hidden border border-code-line/30 p-0 shadow-none [--gutter:2.5rem] [--hour:2.75rem] sm:[--gutter:3.5rem] sm:[--hour:3rem] lg:[--hour:4rem]">
+				<div className="grid border-b border-code-line/25 bg-code-quiet/30" style={gridStyle}>
 					<div />
 					{days.map((iso) => {
 						const isToday = iso === todayIso;
@@ -77,7 +85,7 @@ export function CalendarTimeGrid({ days, items }: { days: string[]; items: Calen
 							<span
 								className={cn(
 									"grid size-7 place-items-center rounded-full text-sm tabular-nums",
-									isToday ? "bg-accent font-semibold text-accent-foreground" : "text-foreground",
+									isToday ? "bg-code-accent font-semibold text-code-accent-foreground" : "text-code-ink",
 								)}
 							>
 								{Number(iso.slice(8, 10))}
@@ -85,7 +93,7 @@ export function CalendarTimeGrid({ days, items }: { days: string[]; items: Calen
 						);
 						const label = (
 							<>
-								<span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+								<span className="text-xs font-semibold uppercase tracking-wide text-code-muted">
 									<span className={cn(isWeek && "hidden sm:inline")}>{weekday}</span>
 									{isWeek ? <span className="sm:hidden">{weekday[0]}</span> : null}
 								</span>
@@ -93,16 +101,18 @@ export function CalendarTimeGrid({ days, items }: { days: string[]; items: Calen
 							</>
 						);
 						return isWeek ? (
-							<Link
+							<Button
 								key={iso}
-								href={dayViewHref(iso)}
-								aria-label={`Open ${dayLabel(iso)}`}
-								className="flex min-w-0 flex-col items-center gap-0.5 border-l border-border py-1.5 transition-colors hover:bg-secondary/60"
+								asChild
+								variant="ghost"
+								className="h-auto w-full min-w-0 flex-col gap-0.5 rounded-none border-l border-code-line/25 py-1.5 hover:bg-code-quiet/60"
 							>
-								{label}
-							</Link>
+								<Link href={dayViewHref(iso)} aria-label={`Open ${dayLabel(iso)}`}>
+									{label}
+								</Link>
+							</Button>
 						) : (
-							<div key={iso} className="flex items-center gap-2 border-l border-border px-3 py-1.5">
+							<div key={iso} className="flex items-center gap-2 border-l border-code-line/25 px-3 py-1.5">
 								{label}
 							</div>
 						);
@@ -110,10 +120,10 @@ export function CalendarTimeGrid({ days, items }: { days: string[]; items: Calen
 				</div>
 
 				{bars.length ? (
-					<div className="grid border-b border-border" style={gridStyle}>
-						<div className="px-1 py-1 text-right text-[10px] leading-tight text-muted-foreground sm:px-2">All day</div>
+				<div className="grid border-b border-code-line/25" style={gridStyle}>
+						<div className="px-1 py-1 text-right text-[10px] leading-tight text-code-muted sm:px-2">All day</div>
 						<div
-							className="grid gap-y-0.5 border-l border-border px-0.5 py-1"
+							className="grid gap-y-0.5 border-l border-code-line/25 px-0.5 py-1"
 							style={{ gridColumn: `2 / span ${columns}`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
 						>
 							{bars.map((bar) => {
@@ -130,7 +140,7 @@ export function CalendarTimeGrid({ days, items }: { days: string[]; items: Calen
 							index === 0 ? null : (
 								<span
 									key={hour}
-									className="absolute right-1 -translate-y-1/2 whitespace-nowrap text-[10px] tabular-nums text-muted-foreground sm:right-2"
+									className="absolute right-1 -translate-y-1/2 whitespace-nowrap text-[10px] tabular-nums text-code-muted sm:right-2"
 									style={{ top: `calc(${index} * var(--hour))` }}
 								>
 									{hourLabel(hour)}
@@ -142,9 +152,9 @@ export function CalendarTimeGrid({ days, items }: { days: string[]; items: Calen
 					{days.map((iso) => {
 						const placements = layoutTimedEvents(timedByDay.get(iso) ?? []);
 						return (
-							<div key={iso} className={cn("relative min-w-0 border-l border-border", iso === todayIso && "bg-accent/5")}>
+							<div key={iso} className={cn("relative min-w-0 border-l border-code-line/25", iso === todayIso && "bg-code-accent-soft/20")}>
 								{hours.map((hour) => (
-									<div key={hour} aria-hidden className="h-[var(--hour)] border-t border-border/60 first:border-t-0" />
+									<div key={hour} aria-hidden className="h-[var(--hour)] border-t border-code-line/20 first:border-t-0" />
 								))}
 
 								{placements.map(({ item: span, column, columns: split }) => {
@@ -177,19 +187,19 @@ export function CalendarTimeGrid({ days, items }: { days: string[]; items: Calen
 											{/* A phone's week column is ~40px: one clipped line reads better than letters stacked vertically. */}
 											{short ? (
 												<span className="relative block truncate">
-													<span className="font-medium">{item.title}</span>
-													<span className={cn("tabular-nums text-muted-foreground", isWeek && "hidden sm:inline")}>, {start}</span>
+											<span className="font-medium">{item.title}</span>
+											<span className={cn("tabular-nums text-code-muted", isWeek && "hidden sm:inline")}>, {start}</span>
 												</span>
 											) : (
 												<>
 													<span className={cn("relative block min-w-0 font-medium [overflow-wrap:anywhere]", isWeek && "whitespace-nowrap sm:whitespace-normal")}>{item.title}</span>
-													<span className={cn("relative block tabular-nums text-muted-foreground", isWeek && "hidden sm:block")}>{time}</span>
+											<span className={cn("relative block tabular-nums text-code-muted", isWeek && "hidden sm:block")}>{time}</span>
 												</>
 											)}
 										</>
 									);
 									const blockClass = cn(
-										"absolute overflow-hidden rounded-md bg-card py-0.5 pl-1.5 pr-1 text-[11px] leading-tight text-foreground ring-1 ring-card sm:text-xs",
+										"absolute overflow-hidden rounded-md bg-code-surface py-0.5 pl-1.5 pr-1 text-[11px] leading-tight text-code-ink ring-1 ring-code-surface sm:text-xs",
 										item.endDate < todayIso && "opacity-60",
 									);
 									return item.href ? (
@@ -198,7 +208,7 @@ export function CalendarTimeGrid({ days, items }: { days: string[]; items: Calen
 											href={item.href}
 											title={`${item.title}, ${time}`}
 											style={style}
-											className={cn(blockClass, "transition-opacity hover:opacity-80")}
+										className={cn(blockClass, "transition-opacity hover:opacity-80")}
 										>
 											{body}
 										</Link>
@@ -212,7 +222,7 @@ export function CalendarTimeGrid({ days, items }: { days: string[]; items: Calen
 								{iso === todayIso && nowMinutes !== null && nowMinutes >= rangeStart && nowMinutes <= rangeStart + rangeMinutes ? (
 									<div
 										aria-hidden
-										className="pointer-events-none absolute inset-x-0 z-20 h-0.5 bg-accent"
+										className="pointer-events-none absolute inset-x-0 z-20 h-0.5 bg-code-accent"
 										style={{ top: `${((nowMinutes - rangeStart) / rangeMinutes) * 100}%` }}
 									>
 										<span className="absolute -left-1 -top-[3px] size-2 rounded-full bg-accent" />
@@ -222,7 +232,7 @@ export function CalendarTimeGrid({ days, items }: { days: string[]; items: Calen
 						);
 					})}
 				</div>
-			</div>
+			</Card>
 
 			{/* Phones only, week only: seven columns are too narrow to read titles, so the week repeats as rows. */}
 			{isWeek && items.length ? (

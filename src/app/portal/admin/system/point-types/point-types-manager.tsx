@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Lock, Plus, Save, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
 import type { PointTypeRow } from "@/db/repositories/pointTypes";
 import type { PointMilestone } from "@/lib/point-milestones";
 import { cn } from "@/lib/utils";
@@ -38,8 +40,8 @@ function MilestoneEditor({
 	}
 
 	return (
-		<fieldset className="grid gap-3">
-			<legend className="sr-only">Milestones</legend>
+		<FieldSet className="gap-3">
+			<FieldLegend className="sr-only">Milestones</FieldLegend>
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div>
 					<p className="font-medium">Milestones</p>
@@ -68,15 +70,13 @@ function MilestoneEditor({
 				value={JSON.stringify(milestones.map(({ points, title, description }) => ({ points, title, description })))}
 			/>
 			{milestones.length === 0 ? (
-				<p className="rounded-lg border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">
-					No milestones yet.
-				</p>
+				<EmptyState className="min-h-32 rounded-lg border border-dashed py-5"><EmptyStateIcon><Plus /></EmptyStateIcon><EmptyStateTitle>No milestones yet</EmptyStateTitle><EmptyStateDescription>Add a target members can work toward.</EmptyStateDescription></EmptyState>
 			) : (
-				<div className="grid gap-3">
+				<div className="divide-y divide-border/60">
 					{milestones.map((milestone, index) => (
-						<div key={milestone.id} className="grid gap-3 rounded-lg border border-border p-3">
+						<div key={milestone.id} className="grid gap-3 py-4 first:pt-0 last:pb-0">
 							<div className="flex items-center justify-between gap-3">
-								<p className="text-sm font-semibold">Milestone {index + 1}</p>
+								<p className="text-sm font-medium">Milestone {index + 1}</p>
 								<Button
 									type="button"
 									variant="ghost"
@@ -89,9 +89,10 @@ function MilestoneEditor({
 								</Button>
 							</div>
 							<div className="grid gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
-								<label className="grid gap-1.5 text-sm">
-									<span className="font-medium">Points</span>
+								<Field>
+									<FieldLabel htmlFor={`milestone-${milestone.id}-points`}>Points</FieldLabel>
 									<Input
+										id={`milestone-${milestone.id}-points`}
 										type="number"
 										inputMode="numeric"
 										min={1}
@@ -102,10 +103,11 @@ function MilestoneEditor({
 										onChange={(event) => update(milestone.id, { points: event.target.value })}
 										placeholder="10"
 									/>
-								</label>
-								<label className="grid gap-1.5 text-sm">
-									<span className="font-medium">Title</span>
+								</Field>
+								<Field>
+									<FieldLabel htmlFor={`milestone-${milestone.id}-title`}>Title</FieldLabel>
 									<Input
+										id={`milestone-${milestone.id}-title`}
 										required
 										form={formId}
 										maxLength={120}
@@ -113,23 +115,24 @@ function MilestoneEditor({
 										onChange={(event) => update(milestone.id, { title: event.target.value })}
 										placeholder="Qualified for automatic renewal"
 									/>
-								</label>
+								</Field>
 							</div>
-							<label className="grid gap-1.5 text-sm">
-								<span className="font-medium">Description</span>
+							<Field>
+								<FieldLabel htmlFor={`milestone-${milestone.id}-description`}>Description</FieldLabel>
 								<Input
+									id={`milestone-${milestone.id}-description`}
 									form={formId}
 									maxLength={240}
 									value={milestone.description}
 									onChange={(event) => update(milestone.id, { description: event.target.value })}
 									placeholder="Explain what this milestone unlocks."
 								/>
-							</label>
+							</Field>
 						</div>
 					))}
 				</div>
 			)}
-		</fieldset>
+		</FieldSet>
 	);
 }
 
@@ -145,18 +148,11 @@ function AddPointType({ position }: { position: number }) {
 				<form action={upsertPointTypeAction} className="grid gap-4">
 					<input type="hidden" name="id" value="" />
 					<div className="grid gap-4 sm:grid-cols-2">
-						<label className="grid gap-1.5 text-sm">
-							<span className="font-medium">Key</span>
-							<Input name="key" required maxLength={40} pattern="[a-z0-9_]+" placeholder="project_lead" />
-							<span className="text-xs text-muted-foreground">Lowercase letters, numbers, and underscores.</span>
-						</label>
-						<label className="grid gap-1.5 text-sm">
-							<span className="font-medium">Label</span>
-							<Input name="label" required maxLength={60} placeholder="Project Lead" />
-						</label>
+						<Field><FieldLabel htmlFor="new-point-type-key">Key</FieldLabel><Input id="new-point-type-key" name="key" required maxLength={40} pattern="[a-z0-9_]+" placeholder="project_lead" /><FieldDescription>Lowercase letters, numbers, and underscores.</FieldDescription></Field>
+						<Field><FieldLabel htmlFor="new-point-type-label">Label</FieldLabel><Input id="new-point-type-label" name="label" required maxLength={60} placeholder="Project Lead" /></Field>
 					</div>
 					<MilestoneEditor milestones={milestones} onChange={setMilestones} />
-					<label className="flex items-start gap-3 rounded-lg border border-border p-3 text-sm">
+					<label className="flex items-start gap-3 border-t border-border/60 py-3 text-sm">
 						<input type="checkbox" name="active" defaultChecked className="mt-0.5 size-4 accent-primary" />
 						<span>
 							<span className="block font-medium">Available for awards</span>
@@ -206,8 +202,8 @@ function PointTypeEditor({
 			}}
 			onDrop={onDragEnd}
 			className={cn(
-				"grid gap-4 rounded-lg border border-border bg-background p-4 transition-colors",
-				dragging && "border-ring bg-muted/50",
+				"grid gap-4 py-5 transition-colors first:pt-0 last:pb-0",
+				dragging && "bg-muted/30",
 			)}
 		>
 			<input type="hidden" name="ids" value={row.id} form={formId} />
@@ -236,14 +232,14 @@ function PointTypeEditor({
 					<span className="w-5 text-center text-sm tabular-nums">{index + 1}</span>
 				</button>
 				<div className="min-w-0 flex-1">
-					<p className="truncate font-semibold">{row.label}</p>
-					<div className="mt-1 flex flex-wrap items-center gap-1.5">
-						<Badge variant="secondary" className="max-w-full break-all">
+					<p className="truncate font-medium">{row.label}</p>
+					<div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+						<Badge className="max-w-full break-all">
 							{row.key}
 						</Badge>
-						<Badge variant={row.active ? "success" : "outline"}>{row.active ? "Available" : "Inactive"}</Badge>
+						<Badge tone={row.active ? "positive" : "neutral"} dot>{row.active ? "Available" : "Inactive"}</Badge>
 						{/* Set by migration, not here: which types are retention parts is OSG's rule, not an officer's setting. */}
-						<Badge variant={row.retentionPeriod ? "info" : "outline"}>
+						<Badge tone={row.retentionPeriod ? "info" : "neutral"}>
 							{row.retentionPeriod === "year" ? "Retention: each year" : row.retentionPeriod === "semester" ? "Retention: each semester" : "Not counted for retention"}
 						</Badge>
 					</div>
@@ -274,14 +270,11 @@ function PointTypeEditor({
 				</div>
 			</div>
 
-			<label className="grid gap-1.5 text-sm">
-				<span className="font-medium">Label</span>
-				<Input name="labels" form={formId} required maxLength={60} defaultValue={row.label} />
-			</label>
+			<Field><FieldLabel htmlFor={`point-type-${row.id}-label`}>Label</FieldLabel><Input id={`point-type-${row.id}-label`} name="labels" form={formId} required maxLength={60} defaultValue={row.label} /></Field>
 
 			<MilestoneEditor milestones={milestones} onChange={setMilestones} formId={formId} />
 
-			<label className="flex items-start gap-3 rounded-lg border border-border p-3 text-sm">
+			<label className="flex items-start gap-3 border-t border-border/60 py-3 text-sm">
 				{row.retentionPeriod ? (
 					<>
 						<input type="hidden" name="activeIds" value={row.id} form={formId} />
@@ -348,11 +341,9 @@ export function PointTypesManager({ rows }: { rows: PointTypeRow[] }) {
 				<CardContent>
 					<form id={saveFormId} action={savePointTypesAction} />
 					{items.length === 0 ? (
-						<p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
-							No point types yet. Add the first one below.
-						</p>
+					<EmptyState className="min-h-36 rounded-lg border border-dashed"><EmptyStateIcon><Plus /></EmptyStateIcon><EmptyStateTitle>No point types yet</EmptyStateTitle><EmptyStateDescription>Add the first one below.</EmptyStateDescription></EmptyState>
 					) : (
-						<ol className="grid gap-3">
+						<ol className="divide-y divide-border/60">
 							{items.map((row, index) => (
 								<PointTypeEditor
 									key={row.id}

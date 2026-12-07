@@ -2,13 +2,15 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Send, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { Send, X } from "lucide-react";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/codeponents/card";
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { NativeSelect } from "@/components/codeponents/native-select";
+import { RadioGroup, RadioGroupItem } from "@/components/codeponents/radio-group";
+import { Textarea } from "@/components/codeponents/textarea";
 import type { EventSignupAnswers, EventSignupField } from "@/lib/event-signup-form";
 import { rsvpAction } from "./actions";
 
@@ -51,53 +53,62 @@ export function EventSignupPanel({
 		<Card>
 			<CardHeader>
 				<div className="flex items-center justify-between gap-3">
-					<CardTitle className="text-base">Signup</CardTitle>
-					<Badge variant={going ? "default" : "secondary"}>{going ? "Going" : "Not going"}</Badge>
+					<CardTitle>Signup</CardTitle>
+					<Badge tone={going ? "positive" : "neutral"} appearance="minimal">{going ? "Going" : "Not going"}</Badge>
 				</div>
 				<CardDescription>Tell the organizers if you plan to attend.</CardDescription>
 			</CardHeader>
 			<CardContent className="grid gap-4">
 				{form.length > 0 ? (
-					<div className="grid gap-3">
-						{form.map((field) => (
-							<label key={field.id} className="grid gap-1.5 text-sm">
-								<span className="font-medium">
-									{field.label}
-									{field.required ? <span className="text-destructive"> *</span> : null}
-								</span>
-								{field.type === "long_text" ? (
-									<Textarea value={answers[field.id] ?? ""} rows={3} onChange={(e) => setAnswer(field.id, e.target.value)} />
-								) : field.type === "select" ? (
-									<Select value={answers[field.id] ?? ""} onChange={(e) => setAnswer(field.id, e.target.value)}>
-										<option value="">Select</option>
-										{field.options.map((option) => <option key={option} value={option}>{option}</option>)}
-									</Select>
-								) : field.type === "radio" ? (
-									<span className="grid gap-1.5">
-										{field.options.map((option) => (
-											<span key={option} className="flex items-center gap-2">
-												<input
-													type="radio"
-													name={field.id}
-													value={option}
-													checked={answers[field.id] === option}
-													onChange={() => setAnswer(field.id, option)}
-													className="size-4 accent-primary"
-												/>
-												<span>{option}</span>
-											</span>
-										))}
-									</span>
-								) : (
-									<Input value={answers[field.id] ?? ""} onChange={(e) => setAnswer(field.id, e.target.value)} />
-								)}
-							</label>
-						))}
-					</div>
-				) : going ? (
-					<p className="flex items-center gap-2 text-sm text-accent"><CheckCircle2 className="size-4" />You are signed up.</p>
+					<FieldGroup className="gap-4">
+						{form.map((field) => {
+							const answerId = `event-signup-${field.id}`;
+							const label = <>{field.label}{field.required ? <span className="text-code-danger"> *</span> : null}</>;
+							if (field.type === "radio") {
+								return (
+									<FieldSet key={field.id} className="gap-2">
+										<FieldLegend>{label}</FieldLegend>
+										<RadioGroup
+											aria-label={field.label}
+											aria-required={field.required || undefined}
+											name={field.id}
+											value={answers[field.id] ?? ""}
+											onValueChange={(value) => setAnswer(field.id, value)}
+											className="gap-2"
+										>
+											{field.options.map((option, index) => {
+												const optionId = `${answerId}-${index}`;
+												return (
+													<Field key={optionId} className="grid-cols-[auto_1fr] items-center gap-2">
+														<RadioGroupItem id={optionId} value={option} />
+														<FieldLabel htmlFor={optionId}>{option}</FieldLabel>
+													</Field>
+												);
+											})}
+										</RadioGroup>
+									</FieldSet>
+								);
+							}
+
+							return (
+								<Field key={field.id}>
+									<FieldLabel htmlFor={answerId}>{label}</FieldLabel>
+									{field.type === "long_text" ? (
+										<Textarea id={answerId} value={answers[field.id] ?? ""} rows={3} onChange={(e) => setAnswer(field.id, e.target.value)} />
+									) : field.type === "select" ? (
+										<NativeSelect id={answerId} value={answers[field.id] ?? ""} onChange={(e) => setAnswer(field.id, e.target.value)}>
+											<option value="">Select</option>
+											{field.options.map((option) => <option key={option} value={option}>{option}</option>)}
+										</NativeSelect>
+									) : (
+										<Input id={answerId} value={answers[field.id] ?? ""} onChange={(e) => setAnswer(field.id, e.target.value)} />
+									)}
+								</Field>
+							);
+						})}
+					</FieldGroup>
 				) : null}
-				{error ? <p className="text-sm text-destructive">{error}</p> : null}
+				{error ? <p role="alert" className="text-sm text-code-danger">{error}</p> : null}
 				<div className="flex flex-wrap gap-2">
 					<Button type="button" onClick={() => submit("going")} disabled={pending}>
 						<Send />

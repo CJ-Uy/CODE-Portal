@@ -32,14 +32,14 @@ export function OrganizerFeedback({
 	return (
 		<div className="grid min-w-0 gap-6">
 			<section aria-labelledby="organizer-feedback" className="grid min-w-0 gap-4">
-				<h2 id="organizer-feedback" className="font-heading text-2xl font-semibold text-foreground">
+				<h2 id="organizer-feedback" className="font-heading font-normal text-code-section leading-snug tracking-normal text-code-ink">
 					Feedback
 				</h2>
 				<FeedbackBody feedback={feedback} />
 			</section>
 
 			<section aria-labelledby="event-debrief" className="grid min-w-0 gap-4 rounded-xl border border-border/60 bg-card p-5">
-				<h2 id="event-debrief" className="font-heading text-2xl font-semibold text-foreground">
+				<h2 id="event-debrief" className="font-heading font-normal text-code-section leading-snug tracking-normal text-code-ink">
 					Debrief
 				</h2>
 				{debrief ? (

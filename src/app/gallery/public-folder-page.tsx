@@ -44,7 +44,7 @@ export async function PublicGalleryPage({ folderId }: { folderId: string | null 
 								</ol>
 							</nav>
 						) : null}
-						<h1 className="max-w-4xl text-balance [overflow-wrap:anywhere] font-heading text-4xl leading-[1.08] text-white sm:text-5xl">{title}</h1>
+						<h1 className="max-w-4xl text-balance [overflow-wrap:anywhere] font-serif text-4xl leading-[1.08] text-white sm:text-5xl tracking-normal">{title}</h1>
 						<p className="text-white/75">{counts || (view.folder ? "Nothing here yet." : "Photos from CODE events and projects.")}</p>
 					</div>
 				</header>

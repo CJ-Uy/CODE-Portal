@@ -2,12 +2,12 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2, TriangleAlert } from "lucide-react";
-import { badgeVariants } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { badgeVariants } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Checkbox } from "@/components/codeponents/checkbox";
+import { Input } from "@/components/codeponents/input";
+import { Select } from "@/components/codeponents/select";
+import { Textarea } from "@/components/codeponents/textarea";
 import type { SurveyQuestionInput } from "@/db/types";
 import { newDraft, toDraft, toInput, trackedKey, withType, type Draft, type QuestionType } from "@/lib/feedback/editor-draft";
 import { formatEstimate, metricLabel } from "@/lib/feedback/editor-input";

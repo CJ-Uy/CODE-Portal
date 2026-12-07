@@ -60,6 +60,8 @@ drizzle/local.db
 !.dev.vars.example
 
 /.claude
+/.agents/local-instructions.md
+/AGENTS.local.md
 test-results/
 /output/
 /.playwright-mcp

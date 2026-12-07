@@ -4,15 +4,15 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Bell, CheckCheck } from "lucide-react";
 import type { FeedItem } from "@/db/repositories/notifications";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/codeponents/dropdown-menu";
 
 export type NotificationBellProps = {
 	items: FeedItem[];
@@ -34,7 +34,8 @@ export function NotificationBell({ items, unreadCount, onMarkRead, onMarkAllRead
 					{unreadCount > 0 ? (
 						<Badge
 							aria-hidden
-							className="absolute -right-1 -top-1 h-5 min-w-5 justify-center border-0 bg-[#90B4CC] px-1 text-[11px] text-primary"
+							tone="info"
+							className="absolute -right-1.5 -top-1 z-10 text-[11px] font-semibold leading-none text-code-accent"
 						>
 							{unreadCount > 9 ? "9+" : unreadCount}
 						</Badge>
@@ -43,7 +44,7 @@ export function NotificationBell({ items, unreadCount, onMarkRead, onMarkAllRead
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-80">
 				<div className="flex items-center justify-between px-2 py-1.5">
-					<span className="text-sm font-semibold">Notifications</span>
+					<span className="text-sm font-medium">Notifications</span>
 					<Button
 						variant="ghost"
 						size="sm"

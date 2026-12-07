@@ -1,8 +1,9 @@
 import Form from "next/form";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Select } from "@/components/codeponents/select";
 import { formatUtc8DateTime, formatUtc8Time } from "@/lib/date-slots";
 
 export const PAGE_SIZE = 50;
@@ -32,7 +33,7 @@ export function displayName(row: { memberName?: string | null; memberEmail: stri
 }
 
 export function sectionTitle(children: ReactNode) {
-	return <h2 className="font-heading text-xl text-foreground">{children}</h2>;
+	return <h2 className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">{children}</h2>;
 }
 
 export function TermSelector({
@@ -51,16 +52,16 @@ export function TermSelector({
 			{Object.entries(hidden ?? {}).map(([key, value]) =>
 				value ? <input key={key} type="hidden" name={key} value={value} /> : null,
 			)}
-			<label className="grid min-w-56 gap-1 text-sm font-medium">
-				{label}
-				<Select name="termId" defaultValue={selectedTermId}>
+			<Field className="min-w-56 gap-1">
+				<FieldLabel htmlFor="admin-term-selector">{label}</FieldLabel>
+				<Select id="admin-term-selector" name="termId" defaultValue={selectedTermId}>
 					{terms.map((term) => (
 						<option key={term.id} value={term.id}>
 							{term.label}
 						</option>
 					))}
 				</Select>
-			</label>
+			</Field>
 			<Button type="submit" variant="secondary">
 				View
 			</Button>

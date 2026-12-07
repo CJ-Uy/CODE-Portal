@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Copy, PenLine, RotateCcw, Undo2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/codeponents/button";
+import { useToast } from "@/components/codeponents/toast";
 import type { EmailCampaignStatus } from "@/lib/email/types";
 import { cancelCampaignAction, duplicateCampaignAction, retryFailedAction, unscheduleCampaignAction } from "../../actions";
 
@@ -52,7 +52,7 @@ export function ReportActions({ id, status, failed, scheduledAt }: { id: string;
 			{status === "scheduled" ? (
 				<>
 					{countdown ? (
-						<span className="rounded-full bg-secondary px-3 py-1 text-sm tabular-nums" aria-live="polite">
+						<span className="text-sm tabular-nums text-muted-foreground" aria-live="polite">
 							Sending in {countdown}
 						</span>
 					) : null}

@@ -1,4 +1,5 @@
 import { MessageSquareText } from "lucide-react";
+import { Item, ItemContent, ItemDescription, ItemMedia } from "@/components/codeponents/item";
 import { PENDING_HATCH } from "@/components/retention-parts";
 import type { EventFeedbackShare } from "@/db/repositories/retention";
 import { formatPoints } from "@/lib/points";
@@ -19,11 +20,13 @@ export function FeedbackShareNote({ share, on }: { share: EventFeedbackShare | n
 				? `Answer the feedback form to get your last ${pendingList(share)}.`
 				: "This event has a feedback form: 75% of the points at check-in, 25% when you answer.";
 	return (
-		<p className="flex min-w-0 items-center gap-2.5 rounded-lg border border-ring/60 bg-secondary/50 px-3 py-2.5 text-sm">
-			<span className="grid size-6 shrink-0 place-items-center rounded-md" style={PENDING_HATCH} aria-hidden>
-				<MessageSquareText className="size-3.5 rounded-sm bg-card text-accent" />
-			</span>
-			<span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>
-		</p>
+		<Item variant="muted" size="sm" className="items-center gap-2.5 border border-code-accent/25 bg-code-accent-soft/35 px-3 py-2.5 text-sm">
+			<ItemMedia aria-hidden="true" className="size-6 rounded-md text-code-accent" style={PENDING_HATCH}>
+				<MessageSquareText className="size-3.5" aria-hidden="true" />
+			</ItemMedia>
+			<ItemContent>
+				<ItemDescription className="text-sm leading-5 text-code-ink [overflow-wrap:anywhere]">{text}</ItemDescription>
+			</ItemContent>
+		</Item>
 	);
 }

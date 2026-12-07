@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArchiveRestore, Bookmark, ChevronDown, FolderPlus, Heart, ImageOff, Search, Upload } from "lucide-react";
 import type { GalleryFolderOption, GalleryHomeView, GallerySort } from "@/db/repositories/gallery";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/codeponents/button";
+import { Input } from "@/components/codeponents/input";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/codeponents/sheet";
+import { useToast } from "@/components/codeponents/toast";
 import { galleryThumbUrl } from "@/lib/gallery/view";
 import { cn } from "@/lib/utils";
 import { createFolderAction } from "@/app/portal/gallery/actions";
@@ -51,7 +51,7 @@ export function GalleryHome({ home, folderOptions }: { home: GalleryHomeView; fo
 		<div className="grid gap-10">
 			<header className="grid gap-4">
 				<div className="flex flex-wrap items-end justify-between gap-4">
-					<h1 className="font-heading text-4xl leading-tight">Gallery</h1>
+					<h1 className="font-serif text-4xl leading-tight tracking-normal">Gallery</h1>
 					<div className="flex items-center gap-2">
 						<Button onClick={() => setSheet("pick")}>
 							<Upload />
@@ -98,7 +98,7 @@ export function GalleryHome({ home, folderOptions }: { home: GalleryHomeView; fo
 								>
 									<Thumb item={item} />
 									<span className="flex items-center gap-1 px-0.5 pt-1.5 text-xs text-[#3d5266]">
-										<span className="min-w-0 flex-1 truncate font-heading italic">{item.caption ?? item.eventTitle ?? ""}</span>
+										<span className="min-w-0 flex-1 truncate font-sans italic">{item.caption ?? item.eventTitle ?? ""}</span>
 										{item.heartCount ? (
 											<span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-[#0c315c] tabular-nums">
 												<Heart className="size-3 fill-current" aria-hidden />
@@ -126,9 +126,9 @@ export function GalleryHome({ home, folderOptions }: { home: GalleryHomeView; fo
 					<div className="grid gap-4">
 						<FolderCards folders={albums} hrefFor={(id) => `/portal/gallery/${id}`} layout="grid" />
 						{home.albums.length > ALBUMS_SHOWN ? (
-							<button type="button" onClick={() => setShowAllAlbums((value) => !value)} className="justify-self-start text-sm font-medium text-accent underline-offset-4 hover:underline">
+							<Button type="button" variant="link" onClick={() => setShowAllAlbums((value) => !value)} className="justify-self-start px-0">
 								{showAllAlbums ? "Show fewer" : `Show all ${home.albums.length} albums`}
-							</button>
+							</Button>
 						) : null}
 					</div>
 				) : (
@@ -167,7 +167,7 @@ export function GalleryHome({ home, folderOptions }: { home: GalleryHomeView; fo
 					{sheet === "pick" ? (
 						<div className="grid gap-2 pb-6">
 							<SheetHeader>
-								<SheetTitle className="font-heading text-xl">Where do these go?</SheetTitle>
+								<SheetTitle>Where do these go?</SheetTitle>
 								<SheetDescription>Pick an album, then choose your photos.</SheetDescription>
 							</SheetHeader>
 							{home.recentEvents.length ? (
@@ -184,10 +184,10 @@ export function GalleryHome({ home, folderOptions }: { home: GalleryHomeView; fo
 										<PickRow key={option.id} onClick={() => pickAlbum(option.id)} name={option.name} depth={option.depth} />
 									))}
 								<li>
-									<button type="button" onClick={() => setSheet("new")} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium text-accent hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+					<Button type="button" variant="ghost" onClick={() => setSheet("new")} className="h-auto w-full justify-start px-3 py-2.5 text-left text-sm font-medium text-code-accent">
 										<FolderPlus className="size-4" aria-hidden />
 										New album
-									</button>
+					</Button>
 								</li>
 							</PickGroup>
 						</div>
@@ -213,7 +213,7 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
 	return (
 		<section className="grid gap-3" aria-label={title}>
 			<div className="flex items-center justify-between gap-3">
-				<h2 className="font-heading text-2xl leading-tight">{title}</h2>
+				<h2 className="font-sans font-semibold text-2xl leading-snug">{title}</h2>
 				{action}
 			</div>
 			{children}
@@ -254,19 +254,20 @@ function Archive({ archive }: { archive: GalleryHomeView["archive"] }) {
 			{archive.length > 1 ? (
 				<nav aria-label="Jump to a school year" className="flex flex-wrap gap-2">
 					{archive.map((group) => (
-						<button
+						<Button
 							key={group.key}
 							type="button"
+							variant="outline"
+							size="sm"
 							onClick={() => {
 								const section = document.getElementById(`archive-${group.key}`) as HTMLDetailsElement | null;
 								if (!section) return;
 								section.open = true;
 								section.scrollIntoView({ behavior: "smooth", block: "start" });
 							}}
-							className="inline-flex h-8 items-center rounded-full bg-secondary px-3 text-sm font-medium text-secondary-foreground hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						>
 							{group.name}
-						</button>
+						</Button>
 					))}
 				</nav>
 			) : null}
@@ -302,11 +303,12 @@ function PickGroup({ label, children }: { label: string; children: ReactNode }) 
 function PickRow({ name, detail, cover, depth = 0, onClick }: { name: string; detail?: string; cover?: string | null; depth?: number; onClick(): void }) {
 	return (
 		<li>
-			<button
+			<Button
 				type="button"
+				variant="ghost"
 				onClick={onClick}
 				style={{ paddingLeft: `${0.75 + depth * 1.25}rem` }}
-				className={cn("flex w-full min-w-0 items-center gap-3 rounded-md py-2 pr-3 text-left text-sm transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}
+				className={cn("h-auto w-full min-w-0 justify-start gap-3 py-2 pr-3 text-left text-sm font-normal whitespace-normal")}
 			>
 				{cover !== undefined ? (
 					<span className="size-10 shrink-0 overflow-hidden rounded bg-secondary">
@@ -318,7 +320,7 @@ function PickRow({ name, detail, cover, depth = 0, onClick }: { name: string; de
 					<span className="truncate font-medium">{name}</span>
 					{detail ? <span className="text-xs text-muted-foreground">{detail}</span> : null}
 				</span>
-			</button>
+			</Button>
 		</li>
 	);
 }

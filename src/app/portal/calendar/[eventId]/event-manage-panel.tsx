@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Dialog as DialogPrimitive } from "radix-ui";
 import { useRouter } from "next/navigation";
 import {
 	ArrowLeftRight,
@@ -18,17 +17,33 @@ import {
 	Users,
 	X,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { DateTimePicker } from "@/components/date-time-picker";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/codeponents/card";
+import { Checkbox } from "@/components/codeponents/checkbox";
+import { DatePicker } from "@/components/codeponents/date-picker";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { NativeSelect } from "@/components/codeponents/native-select";
+import { Textarea } from "@/components/codeponents/textarea";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@/components/codeponents/alert-dialog";
 import { EventScanOverlay } from "@/components/event-scan-overlay";
 import type { EventTypeRow } from "@/db/repositories/eventTypeRules";
 import { formatUtc8Time, fromLocalInput, toLocalInput } from "@/lib/date-slots";
 import { answerLabel, type EventSignupAnswers, type EventSignupField } from "@/lib/event-signup-form";
 import { parseEmailColumn } from "@/lib/roster-emails";
 import { cn } from "@/lib/utils";
+import { dateFromManilaDayKey, manilaDayKeyFromDate } from "../event-form-date";
+import { EventDateTimePicker } from "../event-date-time-picker";
 import { PlanningLink } from "../planning-link";
 import {
 	addStaffAction,
@@ -48,7 +63,6 @@ import type { AwardEditorRow } from "./award-editor-input";
 import { EventAwardsEditor } from "./event-awards-editor";
 import { EventSignupFormEditor } from "../event-signup-form-editor";
 
-const FIELD = "w-full rounded-lg border border-border bg-background p-2 text-sm";
 const CHECKIN_LEAD_MS = 30 * 60 * 1000;
 // Matches the message markPresentAction() throws when no term is current, so the
 // camera path and the search path never disagree about why scanning can't proceed.
@@ -155,27 +169,26 @@ export function EventManagePanel({
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle className="text-base">Manage event</CardTitle>
+				<CardTitle>Manage event</CardTitle>
 				<CardDescription>You have {event.myRole ?? (event.canModerate ? "moderator" : "")} access here.</CardDescription>
 			</CardHeader>
 			<CardContent className="grid gap-4">
-				<div className="flex flex-wrap gap-1 rounded-lg border border-border p-0.5">
+				<div role="group" aria-label="Event management sections" className="flex flex-wrap gap-1 rounded-lg border border-code-line/30 p-0.5">
 					{tabs.map((tab) => {
 						const Icon = tab.icon;
 						const active = section === tab.id;
 						return (
-							<button
+							<Button
 								key={tab.id}
 								type="button"
+								variant={active ? "secondary" : "ghost"}
+								aria-pressed={active}
+								size="sm"
 								onClick={() => setSection(tab.id)}
-								className={cn(
-									"inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-									active ? "bg-secondary font-semibold text-foreground" : "text-muted-foreground hover:text-foreground",
-								)}
 							>
 								<Icon className="size-4" />
 								{tab.label}
-							</button>
+							</Button>
 						);
 					})}
 				</div>
@@ -245,7 +258,7 @@ function MemberPicker({
 		<div className="grid gap-2">
 			<div className="relative">
 				<Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-				<input className={cn(FIELD, "pl-8")} value={query} placeholder={placeholder} onChange={(e) => run(e.target.value)} />
+				<Input className="pl-8" aria-label={placeholder} value={query} placeholder={placeholder} onChange={(e) => run(e.target.value)} />
 			</div>
 			{query.trim().length >= 2 ? (
 				<div className="max-h-60 overflow-y-auto rounded-lg border border-border">
@@ -255,15 +268,17 @@ function MemberPicker({
 						<p className="px-3 py-2 text-sm text-muted-foreground">No members found.</p>
 					) : (
 						results.map((m) => (
-							<button
+							<Button
 								key={m.memberId}
 								type="button"
+								variant="ghost"
+								size="sm"
 								onClick={() => onPick(m)}
-								className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-secondary/50"
+								className="h-auto w-full justify-between rounded-none px-3 py-2 text-left"
 							>
 								<span className="truncate">{displayName(m)}</span>
 								{renderMeta?.(m)}
-							</button>
+							</Button>
 						))
 					)}
 				</div>
@@ -310,13 +325,13 @@ function BulkCheckin({ eventId }: { eventId: string }) {
 	}
 
 	return (
-		<div className="grid gap-2">
-			<label className="text-sm font-medium" htmlFor="bulk-checkin-emails">
+		<Field className="gap-2">
+			<FieldLabel htmlFor="bulk-checkin-emails">
 				Paste a column of emails
-			</label>
-			<textarea
+			</FieldLabel>
+			<Textarea
 				id="bulk-checkin-emails"
-				className={cn(FIELD, "min-h-24 font-mono text-xs")}
+				className="min-h-24 font-mono text-xs"
 				value={raw}
 				rows={5}
 				disabled={inFlight !== null}
@@ -367,7 +382,7 @@ function BulkCheckin({ eventId }: { eventId: string }) {
 					) : null}
 				</div>
 			) : null}
-		</div>
+		</Field>
 	);
 }
 
@@ -525,8 +540,8 @@ function CheckinsSection({
 							}}
 						/>
 					) : null}
-					<div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-						<span className="h-px flex-1 bg-border" /> or search <span className="h-px flex-1 bg-border" />
+					<div className="flex items-center gap-2 text-[10px] font-medium text-muted-foreground">
+						<span className="h-px flex-1 bg-border" /> Or search <span className="h-px flex-1 bg-border" />
 					</div>
 					<MemberPicker
 						eventId={event.id}
@@ -534,7 +549,7 @@ function CheckinsSection({
 						onPick={mark}
 						renderMeta={(m) =>
 							m.alreadyScanned ? (
-								<Badge variant="secondary" className="text-[10px]">
+								<Badge tone="positive" appearance="minimal" className="text-[10px]">
 									Present
 								</Badge>
 							) : (
@@ -544,8 +559,8 @@ function CheckinsSection({
 					/>
 					{canBulkCheckIn ? (
 						<>
-							<div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-								<span className="h-px flex-1 bg-border" /> or paste a list <span className="h-px flex-1 bg-border" />
+							<div className="flex items-center gap-2 text-[10px] font-medium text-muted-foreground">
+								<span className="h-px flex-1 bg-border" /> Or paste a list <span className="h-px flex-1 bg-border" />
 							</div>
 							<BulkCheckin eventId={event.id} />
 						</>
@@ -565,9 +580,9 @@ function CheckinsSection({
 			{error ? <p className="text-sm text-destructive">{error}</p> : null}
 
 			<div className="grid gap-1">
-				<p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+				<h4 className="font-heading text-lg font-normal leading-snug text-code-muted tracking-normal">
 					Present · {visibleAttendance.length}
-				</p>
+				</h4>
 				{visibleAttendance.length === 0 ? (
 					<p className="text-sm text-muted-foreground">No one checked in yet.</p>
 				) : (
@@ -607,33 +622,31 @@ function CheckinsSection({
 			{/* A real dialog, not window.confirm: this removes points as well as attendance, and the
 			    warning has to be readable on a phone where the native prompt truncates. Mirrors the
 			    delete-confirmation in links-workspace. */}
-			<DialogPrimitive.Root
+			<AlertDialog
 				open={Boolean(pendingRemoval)}
 				onOpenChange={(open) => !open && setPendingRemoval(null)}
 			>
-				<DialogPrimitive.Portal>
-					<DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/45" />
-					<DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 w-[min(100%-1.5rem,420px)] -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-background p-6 shadow-lg">
-						<DialogPrimitive.Title className="font-heading text-xl">Remove from attendance?</DialogPrimitive.Title>
-						<DialogPrimitive.Description className="mt-1 min-w-0 break-words text-sm text-muted-foreground">
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>Remove from attendance?</AlertDialogTitle>
+						<AlertDialogDescription className="min-w-0 break-words">
 							{pendingRemoval?.label} will no longer be marked present, and any points this
 							check-in awarded are removed with it. You can check them in again afterwards.
-						</DialogPrimitive.Description>
-						<div className="mt-5 flex justify-end gap-2">
-							<DialogPrimitive.Close asChild>
-								<Button variant="outline">Cancel</Button>
-							</DialogPrimitive.Close>
-							<Button
-								className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-								onClick={() => void confirmRemoval()}
-							>
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel asChild>
+							<Button type="button" variant="outline">Cancel</Button>
+						</AlertDialogCancel>
+						<AlertDialogAction asChild>
+							<Button type="button" variant="destructive" onClick={() => void confirmRemoval()}>
 								<X className="size-4" />
 								Remove
 							</Button>
-						</div>
-					</DialogPrimitive.Content>
-				</DialogPrimitive.Portal>
-			</DialogPrimitive.Root>
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 		</div>
 	);
 }
@@ -681,7 +694,7 @@ function PeopleSection({
 		<div className="grid gap-5">
 			{/* Staff roster */}
 			<div className="grid gap-2">
-				<p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Team</p>
+				<h4 className="font-heading text-lg font-normal leading-snug text-code-muted tracking-normal">Team</h4>
 				<ul className="divide-y divide-border rounded-lg border border-border">
 					{staff.map((s) => {
 						const Icon = ROLE_ICON[s.role];
@@ -689,18 +702,20 @@ function PeopleSection({
 							<li key={s.memberId} className="flex items-center gap-2 px-3 py-2 text-sm">
 								<Icon className="size-4 text-muted-foreground" />
 								<span className="flex-1 truncate">{displayName(s)}</span>
-								<Badge variant="secondary" className="text-[10px]">
+								<Badge tone="info" appearance="minimal" className="text-[10px]">
 									{ROLE_LABEL[s.role]}
 								</Badge>
 								{s.role !== "owner" ? (
-									<button
+								<Button
 										type="button"
+									variant="ghost"
+									size="icon-xs"
 										aria-label={`Remove ${displayName(s)}`}
-										className="text-muted-foreground hover:text-destructive"
+									className="text-code-muted hover:text-code-danger"
 										onClick={() => act(() => removeStaffAction(event.id, s.memberId))}
 									>
 										<X className="size-4" />
-									</button>
+								</Button>
 								) : null}
 							</li>
 						);
@@ -712,14 +727,15 @@ function PeopleSection({
 					<div className="flex items-center gap-2">
 						<UserPlus className="size-4 text-accent" />
 						<span className="text-sm font-medium">Add to the team</span>
-						<select
+						<NativeSelect
 							value={addRole}
 							onChange={(e) => setAddRole(e.target.value as "admin" | "scanner")}
-							className="ml-auto rounded-md border border-border bg-background px-2 py-1 text-xs"
+							aria-label="Team role"
+							className="ml-auto h-9 w-auto min-w-28"
 						>
 							<option value="scanner">as Scanner</option>
 							<option value="admin">as Admin</option>
-						</select>
+						</NativeSelect>
 					</div>
 					<MemberPicker
 						eventId={event.id}
@@ -734,11 +750,11 @@ function PeopleSection({
 
 			{/* Invites */}
 			<div className="grid gap-2">
-				<p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Invited · {invites.length}</p>
+				<h4 className="font-heading text-lg font-normal leading-snug text-code-muted tracking-normal">Invited · {invites.length}</h4>
 				{invites.length > 0 ? (
 					<ul className="flex flex-wrap gap-1.5">
 						{invites.map((i) => (
-							<Badge key={i.memberId} variant="outline" className="font-normal">
+							<Badge key={i.memberId} appearance="minimal" className="font-normal">
 								{displayName(i)}
 							</Badge>
 						))}
@@ -755,7 +771,7 @@ function PeopleSection({
 			</div>
 
 			<div className="grid gap-2">
-				<p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Signed up · {signups.length}</p>
+				<h4 className="font-heading text-lg font-normal leading-snug text-code-muted tracking-normal">Signed up · {signups.length}</h4>
 				{signups.length === 0 ? (
 					<p className="text-sm text-muted-foreground">No one has signed up yet.</p>
 				) : (
@@ -766,14 +782,14 @@ function PeopleSection({
 								<li key={row.memberId} className="grid gap-2 px-3 py-2 text-sm">
 									<div className="flex items-center justify-between gap-3">
 										<span className="truncate font-medium">{displayName(row)}</span>
-										<Badge variant={row.scannedAt ? "success" : "secondary"} className="text-[10px]">
+										<Badge tone={row.scannedAt ? "positive" : "neutral"} appearance="minimal" className="text-[10px]">
 											{row.scannedAt ? "Present" : "No scan"}
 										</Badge>
 									</div>
 									{answers.length > 0 ? (
-										<dl className="grid gap-1 text-xs text-muted-foreground">
+										<dl className="grid divide-y divide-code-line/20 border-t border-code-line/20 text-xs text-muted-foreground">
 											{answers.map(([fieldId, value]) => (
-												<div key={fieldId} className="grid gap-0.5 sm:grid-cols-[160px_1fr]">
+												<div key={fieldId} className="grid gap-0.5 py-2 sm:grid-cols-[160px_1fr]">
 													<dt className="font-medium text-foreground">{answerLabel(event.rsvpForm, fieldId)}</dt>
 													<dd className="min-w-0 break-words">{value}</dd>
 												</div>
@@ -940,7 +956,7 @@ function DetailsSection({
 	}
 
 	return (
-		<div className="grid gap-4">
+		<div className="grid gap-3">
 			{/* event:moderate only. The repository re-checks this independently of ownership, so a
 			    plain owner cannot strip their own event's signup surface. */}
 			{event.canModerate ? (
@@ -959,56 +975,42 @@ function DetailsSection({
 				</div>
 			) : null}
 
-			<label className="grid gap-1.5 text-sm">
-				<span className="font-medium">Title</span>
-				<input className={FIELD} value={title} onChange={(e) => setTitle(e.target.value)} />
-			</label>
-			<div className="grid gap-3 sm:grid-cols-2">
-				<div className="grid content-start gap-1.5">
-					<label className="grid gap-1.5 text-sm">
-						<span className="font-medium">Type</span>
-						<select className={FIELD} value={type} onChange={(e) => setType(e.target.value)} disabled={typesUnavailable}>
+			<Field>
+				<FieldLabel htmlFor="edit-event-title">Title</FieldLabel>
+				<Input id="edit-event-title" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />
+			</Field>
+			<FieldGroup className="gap-3 sm:grid-cols-2">
+				<div className="grid content-start gap-2">
+					<Field>
+						<FieldLabel htmlFor="edit-event-type">Type</FieldLabel>
+						<NativeSelect id="edit-event-type" value={type} onChange={(e) => setType(e.target.value)} disabled={typesUnavailable}>
 							{typeOptions.map((option) => (
 								<option key={option.type} value={option.type}>
 									{option.label}
 								</option>
 							))}
-						</select>
-						{typesUnavailable ? <p className="text-sm text-destructive">Event types are unavailable right now. Try again shortly.</p> : null}
-					</label>
+						</NativeSelect>
+						{typesUnavailable ? <FieldError>Event types are unavailable right now. Try again shortly.</FieldError> : null}
+					</Field>
 					{canViewArchive && type ? (
 						<PlanningLink type={type} label={typeOptions.find((option) => option.type === type)?.label ?? type} />
 					) : null}
 				</div>
-				<label className="grid gap-1.5 text-sm">
-					<span className="font-medium">Capacity</span>
-					<input
-						type="number"
-						min={1}
-						className={FIELD}
-						value={capacity}
-						placeholder="No limit"
-						onChange={(e) => setCapacity(e.target.value)}
-					/>
-				</label>
-				<label className="grid gap-1.5 text-sm">
-					<span className="font-medium">Grace period</span>
-					<input
-						type="number"
-						min={0}
-						max={240}
-						className={FIELD}
-						value={graceMinutes}
-						placeholder="15"
-						onChange={(e) => setGraceMinutes(e.target.value)}
-					/>
-				</label>
-			</div>
-			<label className="grid gap-1.5 text-sm">
-				<span className="font-medium">Place</span>
-				<input className={FIELD} value={place} onChange={(e) => setPlace(e.target.value)} />
-			</label>
-			<div className="flex items-start gap-3 rounded-lg border border-border bg-secondary/30 p-3 text-sm">
+				<Field>
+					<FieldLabel htmlFor="edit-event-capacity">Capacity</FieldLabel>
+					<Input id="edit-event-capacity" type="number" min={1} max={100000} value={capacity} placeholder="No limit" onChange={(e) => setCapacity(e.target.value)} />
+				</Field>
+				<Field>
+					<FieldLabel htmlFor="edit-event-grace">Grace period (minutes)</FieldLabel>
+					<Input id="edit-event-grace" type="number" min={0} max={240} value={graceMinutes} placeholder="15" onChange={(e) => setGraceMinutes(e.target.value)} />
+					<FieldDescription>Members scanned after this many minutes are marked late.</FieldDescription>
+				</Field>
+			</FieldGroup>
+			<Field>
+				<FieldLabel htmlFor="edit-event-place">Place</FieldLabel>
+				<Input id="edit-event-place" value={place} maxLength={160} onChange={(e) => setPlace(e.target.value)} />
+			</Field>
+			<div className="flex items-start gap-3 rounded-lg border border-code-line/25 bg-code-quiet/30 p-3 text-sm">
 				<Checkbox
 					id="edit-all-day"
 					checked={allDay}
@@ -1024,35 +1026,42 @@ function DetailsSection({
 					}}
 					className="mt-0.5"
 				/>
-				<label htmlFor="edit-all-day" className="grid gap-1">
-					<span className="font-medium">All day / multi-day</span>
-					<span className="text-xs text-muted-foreground">
+				<div className="grid gap-1">
+					<FieldLabel htmlFor="edit-all-day">All day / multi-day</FieldLabel>
+					<FieldDescription className="text-xs">
 						Runs whole days instead of set times. Pick an end date later than the start for a multi-day event.
-					</span>
-				</label>
+					</FieldDescription>
+				</div>
 			</div>
 
 			{allDay ? (
-				<div className="grid gap-3 sm:grid-cols-2">
-					<label className="grid gap-1.5 text-sm">
-						<span className="font-medium">Starts</span>
-						<input
-							type="date"
-							className={FIELD}
-							value={startDay}
-							onChange={(e) => {
-								setStartDay(e.target.value);
-								setEndDay((current) => (current < e.target.value ? e.target.value : current));
+				<FieldGroup className="gap-3 sm:grid-cols-2">
+					<Field>
+						<FieldLabel htmlFor="edit-start-day">Starts</FieldLabel>
+						<DatePicker
+							id="edit-start-day"
+							locale="en-PH"
+							value={dateFromManilaDayKey(startDay) ?? null}
+							onValueChange={(next) => {
+								const day = manilaDayKeyFromDate(next);
+								setStartDay(day);
+								setEndDay((current) => (current < day ? day : current));
 							}}
 						/>
-					</label>
-					<label className="grid gap-1.5 text-sm">
-						<span className="font-medium">Ends</span>
-						<input type="date" className={FIELD} min={startDay} value={endDay} onChange={(e) => setEndDay(e.target.value)} />
-					</label>
-				</div>
+					</Field>
+					<Field>
+						<FieldLabel htmlFor="edit-end-day">Ends</FieldLabel>
+						<DatePicker
+							id="edit-end-day"
+							locale="en-PH"
+							minDate={dateFromManilaDayKey(startDay)}
+							value={dateFromManilaDayKey(endDay) ?? null}
+							onValueChange={(next) => setEndDay(manilaDayKeyFromDate(next))}
+						/>
+					</Field>
+				</FieldGroup>
 			) : (
-				<DateTimePicker
+				<EventDateTimePicker
 					startsAt={startsAt}
 					endsAt={endsAt}
 					onChange={(next) => {
@@ -1061,33 +1070,33 @@ function DetailsSection({
 					}}
 				/>
 			)}
-			<p className="-mt-2 text-xs text-muted-foreground">
-				{allDay ? "All-day events cover whole days in UTC+8." : "Times are saved and shown in UTC+8."}
+			<p className="text-xs text-code-muted">
+				{allDay ? "All-day events cover whole days in Manila time." : "Times are saved and shown in Manila time."}
 			</p>
 			{endBeforeStart ? (
-				<p className="-mt-2 text-xs text-destructive">
+				<FieldError>
 					{allDay ? "End date cannot be before the start date." : "End must be after the start."}
-				</p>
+				</FieldError>
 			) : null}
-			<div className="flex items-start gap-3 rounded-lg border border-border bg-secondary/30 p-3 text-sm">
+			<div className="flex items-start gap-3 rounded-lg border border-code-line/25 bg-code-quiet/30 p-3 text-sm">
 				<Checkbox
 					id="rsvp-responses-public"
 					checked={rsvpResponsesPublic}
 					onCheckedChange={(checked) => setRsvpResponsesPublic(checked === true)}
 					className="mt-0.5"
 				/>
-				<label htmlFor="rsvp-responses-public" className="grid gap-1">
-					<span className="font-medium">Let members see signup answers</span>
-					<span className="text-xs text-muted-foreground">
+				<div className="grid gap-1">
+					<FieldLabel htmlFor="rsvp-responses-public">Let members see signup answers</FieldLabel>
+					<FieldDescription className="text-xs">
 						When off, only organizers can see who is going and how they answered the form.
-					</span>
-				</label>
+					</FieldDescription>
+				</div>
 			</div>
 			<EventSignupFormEditor value={rsvpForm} onChange={setRsvpForm} />
-			<label className="grid gap-1.5 text-sm">
-				<span className="font-medium">Description</span>
-				<textarea className={FIELD} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
-			</label>
+			<Field>
+				<FieldLabel htmlFor="edit-event-description">Description</FieldLabel>
+				<Textarea id="edit-event-description" rows={4} maxLength={4000} value={description} onChange={(e) => setDescription(e.target.value)} />
+			</Field>
 
 			{error ? <p className="text-sm text-destructive">{error}</p> : null}
 

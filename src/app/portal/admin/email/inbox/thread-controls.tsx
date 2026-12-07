@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Check, CornerUpLeft, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/codeponents/button";
+import { Textarea } from "@/components/codeponents/textarea";
+import { useToast } from "@/components/codeponents/toast";
 import { assignThreadAction, replyThreadAction, setThreadStatusAction } from "../actions";
 
 export function ThreadControls({
@@ -88,7 +88,7 @@ export function ReplyBox({ threadId, to }: { threadId: string; to: string }) {
 	const [pending, startTransition] = useTransition();
 	return (
 		<form
-			className="grid gap-2 rounded-xl border border-border bg-card p-3"
+			className="grid gap-2 border-t border-border pt-3"
 			onSubmit={(e) => {
 				e.preventDefault();
 				startTransition(async () => {

@@ -5,9 +5,11 @@ import { ArrowLeft, CheckCircle2, Eye } from "lucide-react";
 import { getRepositories } from "@/db";
 import { RESPONDENT_STATE_MESSAGES, type RespondentView } from "@/db/repositories/surveys";
 import type { SurveyQuestion } from "@/db/types";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent } from "@/components/codeponents/card";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/codeponents/field";
+import { RadioGroup, RadioGroupItem } from "@/components/codeponents/radio-group";
+import { Textarea } from "@/components/codeponents/textarea";
 import { formatUtc8DateTime } from "@/lib/date-slots";
 import { formatEstimate } from "@/lib/feedback/editor-input";
 import { parseOptions, safeFeedbackError, scaleLabels } from "@/lib/feedback/form";
@@ -22,10 +24,9 @@ import { SubmitButton } from "./submit-button";
 
 export const dynamic = "force-dynamic";
 
-// A radio pill: the input fills the label so a tap anywhere lands on it and the browser's "pick one" prompt anchors to it.
-const PILL =
-	"relative flex min-w-0 cursor-pointer items-center justify-center border border-input bg-background text-sm font-semibold transition-colors has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring";
-const PILL_INPUT = "absolute inset-0 m-0 size-full cursor-pointer opacity-0";
+// Square scale controls keep a clear selected state while RadioGroup handles form submission.
+const SCALE_LABEL =
+	"relative flex min-w-0 cursor-pointer items-center justify-center border border-code-line/45 bg-code-surface text-sm font-semibold text-code-ink transition-colors hover:border-code-accent/55 peer-data-[state=checked]:border-code-accent peer-data-[state=checked]:bg-code-accent peer-data-[state=checked]:text-code-accent-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-code-ring/60";
 
 export default async function MemberSurveyPage({
 	params,
@@ -58,17 +59,19 @@ export default async function MemberSurveyPage({
 
 	return (
 		<div className="mx-auto grid w-full min-w-0 max-w-2xl gap-6">
-			<Link href={backHref} className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-				<ArrowLeft className="size-4" />
-				{isPreview ? "Back to the form" : backHref === "/portal" ? "Back to portal" : "Back to event"}
-			</Link>
+			<Button asChild variant="link" size="sm" className="w-fit px-0 text-code-muted hover:text-code-ink">
+				<Link href={backHref}>
+					<ArrowLeft className="size-4" />
+					{isPreview ? "Back to the form" : backHref === "/portal" ? "Back to portal" : "Back to event"}
+				</Link>
+			</Button>
 			<header className="grid min-w-0 gap-2">
-				<h1 className="min-w-0 font-heading text-3xl leading-tight [overflow-wrap:anywhere]">
+				<h1 className="min-w-0 font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink text-balance [overflow-wrap:anywhere]">
 					{eventTitle ? `How was ${eventTitle}?` : survey.title}
 				</h1>
 				{state === "open" ? (
 					<>
-						<p className="flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-sm text-muted-foreground">
+						<p className="flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-sm text-code-muted">
 							<span>
 								{questions.length} {questions.length === 1 ? "question" : "questions"}
 							</span>
@@ -83,21 +86,23 @@ export default async function MemberSurveyPage({
 						</p>
 						{points ? <p className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">You&apos;ll get {points} for answering.</p> : null}
 						<FeedbackShareNote share={share} on="form" />
-						<p className="flex min-w-0 items-start gap-2 rounded-lg bg-secondary/60 p-3 text-sm text-secondary-foreground">
-							<Eye className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+						<div className="flex min-w-0 items-start gap-2.5 rounded-xl border border-code-line/25 bg-code-quiet/35 p-3 text-sm text-code-ink">
+							<Eye className="mt-0.5 size-4 shrink-0 text-code-muted" aria-hidden="true" />
 							<span className="grid min-w-0 gap-0.5">
 								<span>CRS sees your name with your answers. Organizers see them without names.</span>
-								<span className="text-xs text-muted-foreground">Used only for evaluation (RA 10173).</span>
+								<span className="text-xs text-code-muted">Used only for evaluation (RA 10173).</span>
 							</span>
-						</p>
+						</div>
 					</>
 				) : null}
 			</header>
 
 			{isPreview ? (
-				<p role="status" className="min-w-0 rounded-lg border border-border bg-secondary p-3 text-sm font-medium text-secondary-foreground">
-					Preview. This is how members see the form. Nothing here is saved or sent.
-				</p>
+				<Card role="status" className="border border-code-line/30 shadow-none">
+					<CardContent className="p-3 text-sm font-medium text-code-ink">
+						Preview. This is how members see the form. Nothing here is saved or sent.
+					</CardContent>
+				</Card>
 			) : null}
 
 			{isPreview ? (
@@ -108,9 +113,9 @@ export default async function MemberSurveyPage({
 				<form action={submitResponseAction} className="grid gap-4">
 					<input type="hidden" name="surveyId" value={survey.id} />
 					{error ? (
-						<p role="alert" className="rounded-lg border border-border bg-secondary p-3 text-sm font-medium text-secondary-foreground">
-							{safeFeedbackError(error)}
-						</p>
+						<Card role="alert" className="border border-code-warning/35 bg-code-warning/10 shadow-none">
+							<CardContent className="p-3 text-sm font-medium text-code-ink">{safeFeedbackError(error)}</CardContent>
+						</Card>
 					) : null}
 					<QuestionCards questions={questions} />
 					<SubmitButton />
@@ -142,23 +147,25 @@ function QuestionCards({ questions }: { questions: SurveyQuestion[] }) {
 	return (
 		<>
 			{questions.some((question) => question.required) ? (
-				<p className="text-xs text-muted-foreground">
+				<FieldDescription className="text-xs">
 					<span aria-hidden="true">* </span>Required
-				</p>
+				</FieldDescription>
 			) : null}
 			{questions.map((question, index) => (
-				<Card key={question.id} className="p-4 sm:p-5">
-					{question.type === "text" ? (
-						<TextQuestion question={question} index={index} />
-					) : (
-						<fieldset className="grid min-w-0 gap-3 border-0 p-0" aria-describedby={question.help ? `help-${question.id}` : undefined}>
-							<legend className="w-full min-w-0 text-base font-medium leading-snug [overflow-wrap:anywhere]">
-								<Prompt question={question} index={index} />
-							</legend>
-							<Help question={question} />
-							{question.type === "scale" ? <ScaleOptions question={question} /> : <ChoiceOptions question={question} />}
-						</fieldset>
-					)}
+				<Card key={question.id} className="border border-code-line/30 shadow-none">
+					<CardContent className="p-4 sm:p-5">
+						{question.type === "text" ? (
+							<TextQuestion question={question} index={index} />
+						) : (
+							<FieldSet className="min-w-0 gap-3" aria-describedby={question.help ? `help-${question.id}` : undefined}>
+								<FieldLegend id={`question-legend-${question.id}`} className="w-full min-w-0 text-base leading-snug [overflow-wrap:anywhere]">
+									<Prompt question={question} index={index} />
+								</FieldLegend>
+								<Help question={question} />
+								{question.type === "scale" ? <ScaleOptions question={question} /> : <ChoiceOptions question={question} />}
+							</FieldSet>
+						)}
+					</CardContent>
 				</Card>
 			))}
 		</>
@@ -199,10 +206,10 @@ function StateCard({
 			<CardContent className="grid justify-items-start gap-4 p-5">
 				<div className="grid min-w-0 gap-1">
 					<p className="flex min-w-0 items-center gap-2 text-base font-medium">
-						{thanked ? <CheckCircle2 className="size-5 shrink-0 text-accent" /> : null}
+						{thanked ? <CheckCircle2 className="size-5 shrink-0 text-code-positive" /> : null}
 						<span className="min-w-0 [overflow-wrap:anywhere]">{message}</span>
 					</p>
-					{hint ? <p className="min-w-0 text-sm text-muted-foreground">{hint}</p> : null}
+					{hint ? <p className="min-w-0 text-sm text-code-muted">{hint}</p> : null}
 				</div>
 				<div className="flex flex-wrap gap-3">
 					<Button asChild variant="outline">
@@ -222,10 +229,10 @@ function StateCard({
 function Prompt({ question, index }: { question: SurveyQuestion; index: number }) {
 	return (
 		<>
-			<span className="tabular-nums text-muted-foreground">{index + 1}.</span> {question.prompt}
+			<span className="tabular-nums text-code-muted">{index + 1}.</span> {question.prompt}
 			{question.required ? (
 				<>
-					<span aria-hidden="true" className="text-destructive">
+					<span aria-hidden="true" className="text-code-danger">
 						{" "}
 						*
 					</span>
@@ -239,18 +246,18 @@ function Prompt({ question, index }: { question: SurveyQuestion; index: number }
 function Help({ question }: { question: SurveyQuestion }) {
 	if (!question.help) return null;
 	return (
-		<p id={`help-${question.id}`} className="-mt-1 min-w-0 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+		<FieldDescription id={`help-${question.id}`} className="-mt-1 min-w-0 [overflow-wrap:anywhere]">
 			{question.help}
-		</p>
+		</FieldDescription>
 	);
 }
 
 function TextQuestion({ question, index }: { question: SurveyQuestion; index: number }) {
 	return (
-		<div className="grid min-w-0 gap-3">
-			<label htmlFor={`q-${question.id}`} className="min-w-0 text-base font-medium leading-snug [overflow-wrap:anywhere]">
+		<Field className="min-w-0 gap-3">
+			<FieldLabel htmlFor={`q-${question.id}`} className="text-base leading-snug [overflow-wrap:anywhere]">
 				<Prompt question={question} index={index} />
-			</label>
+			</FieldLabel>
 			<Help question={question} />
 			<Textarea
 				id={`q-${question.id}`}
@@ -260,7 +267,7 @@ function TextQuestion({ question, index }: { question: SurveyQuestion; index: nu
 				required={question.required}
 				aria-describedby={question.help ? `help-${question.id}` : undefined}
 			/>
-		</div>
+		</Field>
 	);
 }
 
@@ -268,15 +275,25 @@ function ScaleOptions({ question }: { question: SurveyQuestion }) {
 	const [low, high] = scaleLabels(question.optionsJson);
 	return (
 		<div className="grid gap-2">
-			<div className="grid grid-cols-5 gap-1.5">
-				{[1, 2, 3, 4, 5].map((value) => (
-					<label key={value} className={`${PILL} h-12 rounded-lg`}>
-						<input type="radio" name={`q:${question.id}`} value={value} required={question.required} className={PILL_INPUT} />
-						{value}
-					</label>
-				))}
-			</div>
-			<div className="grid grid-cols-2 gap-3 text-xs text-muted-foreground">
+			<RadioGroup
+				name={`q:${question.id}`}
+				required={question.required}
+				aria-labelledby={`question-legend-${question.id}`}
+				className="grid grid-cols-5 gap-1.5"
+			>
+				{[1, 2, 3, 4, 5].map((value) => {
+					const optionId = `q-${question.id}-scale-${value}`;
+					return (
+						<div key={value} className="relative grid">
+							<RadioGroupItem id={optionId} value={String(value)} className="peer sr-only" />
+							<FieldLabel htmlFor={optionId} className={`${SCALE_LABEL} h-12 rounded-lg`}>
+								{value}
+							</FieldLabel>
+						</div>
+					);
+				})}
+			</RadioGroup>
+			<div className="grid grid-cols-2 gap-3 text-xs text-code-muted">
 				<span className="min-w-0 [overflow-wrap:anywhere]">{low}</span>
 				<span className="min-w-0 text-right [overflow-wrap:anywhere]">{high}</span>
 			</div>
@@ -286,13 +303,24 @@ function ScaleOptions({ question }: { question: SurveyQuestion }) {
 
 function ChoiceOptions({ question }: { question: SurveyQuestion }) {
 	return (
-		<div className="flex min-w-0 flex-wrap gap-2">
-			{parseOptions(question.optionsJson).map((option) => (
-				<label key={option} className={`${PILL} min-h-11 max-w-full rounded-full px-4 py-2 text-left font-medium`}>
-					<input type="radio" name={`q:${question.id}`} value={option} required={question.required} className={PILL_INPUT} />
-					<span className="min-w-0 [overflow-wrap:anywhere]">{option}</span>
-				</label>
-			))}
-		</div>
+		<RadioGroup
+			name={`q:${question.id}`}
+			required={question.required}
+			aria-labelledby={`question-legend-${question.id}`}
+			className="grid min-w-0 gap-2"
+		>
+			{parseOptions(question.optionsJson).map((option, index) => {
+				const optionId = `q-${question.id}-choice-${index}`;
+				return (
+					<div key={option} className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md border border-code-line/35 px-3 py-3 has-[[data-state=checked]]:border-code-accent/60 has-[[data-state=checked]]:bg-code-accent/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-code-ring/60">
+						<RadioGroupItem id={optionId} value={option} className="peer sr-only" />
+						<FieldLabel htmlFor={optionId} className="min-w-0 cursor-pointer text-left text-sm font-medium leading-5 text-code-ink [overflow-wrap:anywhere]">
+							<span className="min-w-0 [overflow-wrap:anywhere]">{option}</span>
+						</FieldLabel>
+						<span aria-hidden="true" className="size-4 shrink-0 rounded-full border border-code-line/70 peer-data-[state=checked]:border-code-accent peer-data-[state=checked]:bg-code-accent" />
+					</div>
+				);
+			})}
+		</RadioGroup>
 	);
 }

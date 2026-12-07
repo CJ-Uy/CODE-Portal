@@ -2,10 +2,12 @@ import { notFound, redirect } from "next/navigation";
 import { signInPath } from "@/server/auth/sign-in";
 import { Check, Megaphone, Pin } from "lucide-react";
 import { getRepositories } from "@/db";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/portal/empty-state";
-import { PageHeader } from "@/components/portal/page-header";
+import { Button } from "@/components/codeponents/button";
+import { Card } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/portal/page-header";
+import { PortalPage } from "@/components/portal/page-layout";
 import { getActor } from "@/server/auth/actor";
 import { isFeatureEnabled } from "@/server/features";
 import type { AnnouncementFeedItem } from "@/db/repositories/announcements";
@@ -19,43 +21,52 @@ function AnnouncementCard({ item }: { item: AnnouncementFeedItem }) {
 	const paragraphs = item.body.split(/\n{2,}/).filter(Boolean);
 	return (
 		// The id lets Home link straight to one announcement; scroll-mt clears the sticky top bar.
-		<article id={item.id} className={cn("min-w-0 scroll-mt-24 rounded-xl border bg-card p-5 shadow-sm", item.unread && "border-[#4986AC]!")}>
-			<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-				{item.pinned ? (
-					<span className="inline-flex items-center gap-1 font-semibold text-accent">
-						<Pin className="size-3" aria-hidden />
-						Pinned
-						<span className="font-normal text-muted-foreground" aria-hidden>·</span>
-					</span>
-				) : null}
-				<span className="font-semibold text-foreground/80">{item.tag}</span>
-				<span aria-hidden>·</span>
-				<span>{DATE.format(item.createdAt)}</span>
-				{item.unread ? (
-					<span className="inline-flex items-center gap-1.5 font-semibold text-accent">
-						<span className="size-2 rounded-full bg-[#4986AC]" aria-hidden />
-						New
-					</span>
-				) : null}
-			</p>
-			<h2 className="mt-2 font-heading text-xl leading-snug [overflow-wrap:anywhere]">{item.title}</h2>
-			<div className="mt-3 grid max-w-prose gap-3">
-				{paragraphs.map((paragraph, index) => (
-					<p key={index} className="text-sm leading-relaxed text-foreground/90 [overflow-wrap:anywhere]">
-						{paragraph}
-					</p>
-				))}
-			</div>
-			{item.unread ? (
-				<form action={markAnnouncementReadAction} className="mt-4">
-					<input type="hidden" name="id" value={item.id} />
-					<Button type="submit" variant="outline" size="sm" className="min-h-11 sm:min-h-9">
-						<Check />
-						Mark read
-					</Button>
-				</form>
-			) : null}
-		</article>
+		<Card id={item.id} className={cn("min-w-0 scroll-mt-24 overflow-hidden border border-code-line/25 p-0", item.unread && "border-code-ring/60")}>
+			<article className="grid min-w-0 grid-cols-[3px_minmax(0,1fr)]">
+				<span className={cn("bg-transparent", item.unread && "bg-code-ring")} aria-hidden="true" />
+				<div className="grid min-w-0 gap-4 p-5 sm:p-6">
+					<header className="grid min-w-0 gap-3">
+						<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+							{item.pinned ? (
+								<span className="inline-flex items-center gap-1.5 font-medium text-code-warning">
+									<Pin aria-hidden="true" className="size-3.5" />
+									Pinned
+								</span>
+							) : null}
+							<span className="font-medium text-code-ink/80">{item.tag}</span>
+							<time dateTime={new Date(item.createdAt).toISOString()} className="text-code-muted">
+								{DATE.format(item.createdAt)}
+							</time>
+							{item.unread ? (
+								<span className="inline-flex items-center gap-1.5 font-medium text-code-accent">
+									<span className="size-2 rounded-full bg-code-ring" aria-hidden="true" />
+									New
+								</span>
+							) : null}
+						</div>
+						<h2 className="min-w-0 [overflow-wrap:anywhere] font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
+							{item.title}
+						</h2>
+					</header>
+					<div className="grid max-w-prose gap-3">
+						{paragraphs.map((paragraph, index) => (
+							<p key={index} className="[overflow-wrap:anywhere] text-sm leading-6 text-code-ink/90">
+								{paragraph}
+							</p>
+						))}
+					</div>
+					{item.unread ? (
+						<form action={markAnnouncementReadAction}>
+							<input type="hidden" name="id" value={item.id} />
+							<Button type="submit" variant="outline" size="sm" className="min-h-11 w-fit">
+								<Check aria-hidden="true" />
+								Mark read
+							</Button>
+						</form>
+					) : null}
+				</div>
+			</article>
+		</Card>
 	);
 }
 
@@ -74,21 +85,29 @@ export default async function AnnouncementsPage() {
 	const rest = items.filter((item) => !item.pinned);
 
 	return (
-		<div className="grid gap-5">
-			<PageHeader title="Announcements" description="News from the officers. Pinned posts stay at the top." />
+		<PortalPage className="gap-7">
+			<PageHeader
+				title="Announcements"
+				description="News, reminders, and updates from the CODE officers."
+				actions={items.length ? <p className="text-sm tabular-nums text-code-muted">{items.length} {items.length === 1 ? "post" : "posts"}</p> : undefined}
+			/>
 
 			{items.length === 0 ? (
-				<EmptyState icon={Megaphone} title="No announcements yet" description="Check back soon for updates from CODE." />
+				<EmptyState className="rounded-2xl border border-dashed border-code-line/40">
+					<EmptyStateIcon><Megaphone aria-hidden="true" /></EmptyStateIcon>
+					<EmptyStateTitle>No announcements yet</EmptyStateTitle>
+					<EmptyStateDescription>Check back soon for updates from CODE.</EmptyStateDescription>
+				</EmptyState>
 			) : (
-				<div className="grid max-w-3xl gap-4">
-					{pinned.map((item) => (
-						<AnnouncementCard key={item.id} item={item} />
-					))}
-					{rest.map((item) => (
-						<AnnouncementCard key={item.id} item={item} />
-					))}
+				<div className="grid min-w-0 gap-7">
+					<section aria-label="Latest announcements" className="grid min-w-0 content-start gap-4">
+						{pinned.length ? <h2 className="font-heading font-normal text-code-compact leading-snug tracking-normal text-code-ink">Pinned updates</h2> : null}
+						{pinned.map((item) => <AnnouncementCard key={item.id} item={item} />)}
+						{rest.length ? <h2 className="pt-2 font-heading font-normal text-code-compact leading-snug tracking-normal text-code-ink">Latest updates</h2> : null}
+						{rest.map((item) => <AnnouncementCard key={item.id} item={item} />)}
+					</section>
 				</div>
 			)}
-		</div>
+		</PortalPage>
 	);
 }

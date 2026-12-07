@@ -1,20 +1,20 @@
 import { LoadingScreen, PageHeaderSkeleton, Skeleton } from "@/components/ui/skeleton";
 
-/** Mirrors the points page (history tab): header, tabs, filters, summary card, stat tiles, history. */
+/** Mirrors the points page with tabs, filters, progress, and history. */
 export default function RetentionLoading() {
 	return (
 		<LoadingScreen label="Loading points" className="gap-5">
-			<PageHeaderSkeleton />
-			<div className="flex gap-2 border-b border-border pb-2">
-				<Skeleton className="h-6 w-20" />
-				<Skeleton className="h-6 w-24 bg-muted/70" />
+			<PageHeaderSkeleton description={false} />
+			<div className="flex gap-4 border-b border-border pb-2">
+				<Skeleton className="h-8 w-20" />
+				<Skeleton className="h-8 w-24 bg-muted/70" />
 			</div>
 			<div className="flex flex-wrap items-end gap-3">
 				<Skeleton className="h-10 w-48 rounded-md" />
 				<Skeleton className="h-10 w-20 rounded-md" />
 			</div>
 			<div className="flex flex-col gap-5 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-center">
-				<Skeleton className="size-32 self-center rounded-full" />
+				<Skeleton className="size-28 self-center rounded-full" />
 				<div className="grid flex-1 gap-2">
 					<Skeleton className="h-3 w-24" />
 					<Skeleton className="h-10 w-28" />
@@ -30,7 +30,7 @@ export default function RetentionLoading() {
 					</div>
 				))}
 			</div>
-			<div className="h-96 rounded-lg border border-border bg-card" />
+			<div className="h-80 rounded-lg border border-border bg-card" />
 		</LoadingScreen>
 	);
 }

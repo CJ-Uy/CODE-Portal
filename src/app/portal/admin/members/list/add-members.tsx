@@ -4,9 +4,10 @@ import { Check, LoaderCircle, UserPlus, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Textarea } from "@/components/codeponents/textarea";
 import { parseEmailColumn } from "@/lib/roster-emails";
 import { bulkAddMembersAction, inviteMemberAction, type BulkAddResult } from "./actions";
 
@@ -65,16 +66,16 @@ export function AddMembers() {
 
 			{bulk ? (
 				<div className="grid max-w-2xl gap-3">
-					<label className="text-sm font-medium" htmlFor="bulk-emails">
-						Paste a column of emails
-					</label>
-					<Textarea
-						id="bulk-emails"
-						value={raw}
-						onChange={(event) => setRaw(event.target.value)}
-						rows={5}
-						placeholder={"member1@example.com\nmember2@example.com"}
-					/>
+					<Field>
+						<FieldLabel htmlFor="bulk-emails">Paste a column of emails</FieldLabel>
+						<Textarea
+							id="bulk-emails"
+							value={raw}
+							onChange={(event) => setRaw(event.target.value)}
+							rows={5}
+							placeholder={"member1@example.com\nmember2@example.com"}
+						/>
+					</Field>
 					<div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
 						<span>
 							{preview.valid.length} valid, {preview.dedupedInput} duplicate, {preview.invalid.length} invalid
@@ -94,21 +95,23 @@ export function AddMembers() {
 					{result ? <p className="text-sm text-foreground">Processed {result.processed} email(s).</p> : null}
 				</div>
 			) : (
-				<form onSubmit={submitOne} className="flex flex-wrap items-center gap-2">
-					<Input
-						name="email"
-						aria-label="New member email"
-						type="email"
-						value={email}
-						onChange={(event) => {
-							setEmail(event.target.value);
-							setOneAdded(false);
-						}}
-						placeholder="member@example.com"
-						required
-						disabled={pending}
-						className="max-w-xs"
-					/>
+				<form onSubmit={submitOne} className="flex flex-wrap items-end gap-2">
+					<Field className="min-w-0 flex-1 sm:max-w-xs">
+						<FieldLabel htmlFor="new-member-email">Member email</FieldLabel>
+						<Input
+							id="new-member-email"
+							name="email"
+							type="email"
+							value={email}
+							onChange={(event) => {
+								setEmail(event.target.value);
+								setOneAdded(false);
+							}}
+							placeholder="member@example.com"
+							required
+							disabled={pending}
+						/>
+					</Field>
 					<Button type="submit" disabled={pending} aria-label={pending ? "Adding member" : undefined}>
 						{pending ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
 						{pending ? "Adding…" : "Add one"}

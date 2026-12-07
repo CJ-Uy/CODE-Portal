@@ -20,7 +20,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
 				<UnsubscribeCard token={t} categoryName={info.categoryName} requiredNames={info.requiredNames} initiallyOut={info.optedOut} />
 			) : (
 				<div className="grid w-full max-w-[420px] gap-3 rounded-2xl border border-border bg-card p-6">
-					<h1 className="font-heading text-2xl">This link is not valid.</h1>
+					<h1 className="font-sans font-semibold text-2xl">This link is not valid.</h1>
 					<p className="text-sm text-muted-foreground">It may be old, or the email category no longer allows turning it off.</p>
 					<Link href="/portal/mail/preferences" className="text-sm text-accent underline-offset-2 hover:underline">
 						Sign in to manage email preferences

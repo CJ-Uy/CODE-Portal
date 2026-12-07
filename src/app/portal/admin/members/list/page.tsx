@@ -1,17 +1,18 @@
-import Form from "next/form";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Search, Trash2 } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getRepositories } from "@/db";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/codeponents/table";
 import { AdminIntro } from "@/components/portal/admin-intro";
 import { requireActor } from "@/server/auth/actor";
 import { can } from "@/server/auth/permissions";
 import { AddMembers } from "./add-members";
 import { deleteMemberAction } from "./actions";
+import { MemberSearchToolbar } from "./member-search";
 
 export const dynamic = "force-dynamic";
 
@@ -40,24 +41,34 @@ export default async function MemberListPage({ searchParams }: { searchParams: P
 				whoFor="Official CODE members"
 				effect="Adding an email lets that person sign in; they link automatically on first login"
 			/>
-			<section className="grid gap-3 border-b border-border/60 pb-5" aria-labelledby="add-members-title">
-				<h2 id="add-members-title" className="text-xl font-semibold text-primary">Add members</h2>
-					<AddMembers />
+			<section aria-labelledby="add-members-title">
+				<Card>
+					<CardContent className="grid gap-3 p-4 sm:p-5">
+						<div>
+							<h2 id="add-members-title" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">Add members</h2>
+							<p className="mt-1 text-sm text-muted-foreground">Add one email or paste a column of up to 500.</p>
+						</div>
+						<AddMembers />
+					</CardContent>
+				</Card>
 			</section>
 			<section aria-labelledby="member-directory-title" className="grid gap-4">
 				<div className="flex flex-wrap items-center justify-between gap-3">
-					<h2 id="member-directory-title" className="text-xl font-semibold text-primary">Member directory <span className="ml-1 font-sans text-sm font-normal text-muted-foreground">({total})</span></h2>
-					<Form action="" className="flex flex-wrap items-center gap-2">
-						<label className="relative min-w-0 flex-1 sm:w-72">
-							<span className="sr-only">Search members</span>
-							<Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-							<Input name="q" defaultValue={q} maxLength={100} placeholder="Search name, email, or status" className="pl-9" />
-						</label>
-						<Button type="submit" size="sm"><Search className="size-4" /> Search</Button>
+					<h2 id="member-directory-title" className="font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink text-balance">Member directory <span className="ml-1 font-sans text-sm font-normal text-muted-foreground">({total})</span></h2>
+					<div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+						<MemberSearchToolbar query={q} />
 						{q ? <Button asChild type="button" size="sm" variant="ghost"><Link href="/portal/admin/members/list">Clear</Link></Button> : null}
-					</Form>
+					</div>
 				</div>
-				<div className="min-w-0 rounded-xl border border-border/60 bg-card">
+				{members.length === 0 ? (
+					<EmptyState className="min-h-40 rounded-xl border border-dashed border-border/70 bg-card px-5 py-6">
+						<EmptyStateIcon><Search /></EmptyStateIcon>
+						<EmptyStateTitle>{q ? "No members match that search" : "No members yet"}</EmptyStateTitle>
+						<EmptyStateDescription>{q ? "Try another name, email address, or status." : "Add one member or paste a list of email addresses above."}</EmptyStateDescription>
+					</EmptyState>
+				) : (
+				<Card className="min-w-0">
+				<CardContent className="p-0">
 					<Table>
 						<TableHeader>
 							<TableRow>
@@ -68,15 +79,12 @@ export default async function MemberListPage({ searchParams }: { searchParams: P
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{members.length === 0 ? (
-								<TableRow><TableCell colSpan={4} className="py-10 text-center text-muted-foreground">{q ? "No members match that search." : "No members yet."}</TableCell></TableRow>
-							) : null}
 							{members.map((member) => (
 								<TableRow key={member.id}>
 									<TableCell className="max-w-40 font-medium">{member.fullName ?? member.name ?? member.nickname ?? "Invited member"}<span className="mt-1 block break-all text-xs font-normal text-muted-foreground md:hidden">{member.email}</span></TableCell>
 									<TableCell className="hidden break-all md:table-cell">{member.email}</TableCell>
 									<TableCell>
-										<Badge variant={member.status === "active" ? "success" : member.status === "pending" ? "warn" : "outline"}>
+										<Badge tone={member.status === "active" ? "positive" : member.status === "pending" ? "warning" : "neutral"} dot>
 											{member.status}
 										</Badge>
 									</TableCell>
@@ -93,7 +101,9 @@ export default async function MemberListPage({ searchParams }: { searchParams: P
 							))}
 						</TableBody>
 					</Table>
-				</div>
+				</CardContent>
+				</Card>
+				)}
 					<nav aria-label="Member pages" className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
 						<p>{total ? `${(page - 1) * pageSize + 1}-${Math.min(page * pageSize, total)} of ${total}` : "0 members"}</p>
 						<div className="flex items-center gap-2">
@@ -101,7 +111,7 @@ export default async function MemberListPage({ searchParams }: { searchParams: P
 							<span className="whitespace-nowrap">Page {page} of {pageCount}</span>
 							{page < pageCount ? <Button asChild size="sm" variant="outline"><Link href={pageHref(page + 1)}>Next <ChevronRight className="size-4" /></Link></Button> : <Button size="sm" variant="outline" disabled>Next <ChevronRight className="size-4" /></Button>}
 						</div>
-					</nav>
+				</nav>
 			</section>
 		</div>
 	);

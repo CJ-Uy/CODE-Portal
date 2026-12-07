@@ -47,7 +47,7 @@ export function ContactForm() {
 		return (
 			<div className="flex flex-col items-center gap-3 rounded-2xl border border-border p-8 text-center">
 				<CheckCircle2 className="size-10 text-accent" />
-				<p className="font-heading text-xl">Message sent</p>
+				<p className="font-sans text-xl">Message sent</p>
 				<p className="text-sm text-muted-foreground">Thanks for reaching out. We will get back to you over email.</p>
 				<Button variant="outline" size="sm" onClick={() => setStatus("idle")}>
 					Send another

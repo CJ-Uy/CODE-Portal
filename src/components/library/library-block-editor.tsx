@@ -7,9 +7,12 @@ import {
 } from "lucide-react";
 import { libraryBlockSchema, newLibraryBlock, type LibraryBlock } from "@/lib/library/blocks";
 import { itemsToText, textToItems, wrapSelection, type InlineMark } from "@/lib/library/inline-edit";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/codeponents/button";
+import { Card } from "@/components/codeponents/card";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { NativeSelect } from "@/components/codeponents/native-select";
+import { Textarea } from "@/components/codeponents/textarea";
 import { cn } from "@/lib/utils";
 import { isBlankBlock } from "@/lib/library/block-view";
 import { LibraryBlockView } from "./library-blocks";
@@ -65,7 +68,6 @@ const MAX_BLOCKS = 300; // matches libraryBlocksSchema
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // matches the library_image upload rule
 const NO_EMBEDS = new Map<string, never>();
 const IMAGE_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
-const SELECT_CLASS = "h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm";
 // Tailwind's xl breakpoint. From here up the side panel sits beside the canvas; below it, under the canvas.
 const SIDE_BY_SIDE = "(min-width: 1280px)";
 const NETWORK_ERROR = "Could not reach the server. Check your connection and try again.";
@@ -77,16 +79,18 @@ function Segmented<T extends string | number | boolean>({ value, options, onChan
 	return (
 		<div role="radiogroup" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-lg border border-border bg-background p-0.5">
 			{options.map((option) => (
-				<button
+				<Button
 					key={String(option.value)}
 					type="button"
+					variant={option.value === value ? "default" : "ghost"}
+					size="sm"
 					role="radio"
 					aria-checked={option.value === value}
 					onClick={() => onChange(option.value)}
-					className="rounded-md px-2.5 py-1 text-sm transition-colors aria-checked:bg-primary aria-checked:text-primary-foreground"
+					className="h-auto min-h-8 px-2.5 py-1 text-sm"
 				>
 					{option.label}
-				</button>
+				</Button>
 			))}
 		</div>
 	);
@@ -117,23 +121,25 @@ function InlineField({ label, value, onChange, multiline = false, rows = 4, maxL
 		});
 	};
 	return (
-		<div className="grid min-w-0 gap-2">
+		<Field className="gap-2">
 			<div className="flex items-center justify-between gap-2">
-				<label htmlFor={id} className="text-sm font-medium">{label}</label>
+				<FieldLabel htmlFor={id}>{label}</FieldLabel>
 				{toolbar ? (
 					<div role="group" aria-label={`${label} formatting`} className="flex gap-0.5">
 						{MARKS.map(({ mark, label: markLabel, icon: Icon }) => (
-							<button
+							<Button
 								key={mark}
 								type="button"
+								variant="ghost"
+								size="icon"
 								aria-label={markLabel}
 								title={markLabel}
 								onMouseDown={(e) => e.preventDefault()} // keep the selection in the field
 								onClick={() => apply(mark)}
-								className="rounded-md p-1.5 transition-colors hover:bg-secondary"
+								className="h-8 w-8"
 							>
 								<Icon className="size-4" aria-hidden />
-							</button>
+							</Button>
 						))}
 					</div>
 				) : null}
@@ -143,8 +149,8 @@ function InlineField({ label, value, onChange, multiline = false, rows = 4, maxL
 			) : (
 				<Input id={id} ref={ref} maxLength={maxLength} value={value} onChange={(e) => onChange(e.target.value)} />
 			)}
-			{hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-		</div>
+			{hint ? <FieldDescription className="text-xs leading-5">{hint}</FieldDescription> : null}
+		</Field>
 	);
 }
 
@@ -158,16 +164,17 @@ function PlainField({ label, value, onChange, maxLength, multiline = false, rows
 	hint?: string;
 	mono?: boolean;
 }) {
+	const id = useId();
 	return (
-		<label className="grid min-w-0 gap-2 text-sm font-medium">
-			{label}
+		<Field className="gap-2">
+			<FieldLabel htmlFor={id}>{label}</FieldLabel>
 			{multiline ? (
-				<Textarea rows={rows} maxLength={maxLength} value={value} spellCheck={!mono} className={cn(mono && "font-mono")} onChange={(e) => onChange(e.target.value)} />
+				<Textarea id={id} rows={rows} maxLength={maxLength} value={value} spellCheck={!mono} className={cn(mono && "font-mono")} onChange={(e) => onChange(e.target.value)} />
 			) : (
-				<Input maxLength={maxLength} value={value} spellCheck={!mono} onChange={(e) => onChange(e.target.value)} />
+				<Input id={id} maxLength={maxLength} value={value} spellCheck={!mono} onChange={(e) => onChange(e.target.value)} />
 			)}
-			{hint ? <span className="text-xs font-normal text-muted-foreground">{hint}</span> : null}
-		</label>
+			{hint ? <FieldDescription className="text-xs leading-5">{hint}</FieldDescription> : null}
+		</Field>
 	);
 }
 
@@ -176,6 +183,7 @@ function PlainField({ label, value, onChange, maxLength, multiline = false, rows
  * not one yet the block keeps its last good address, so the page never holds a bad link.
  */
 function UrlField({ value, onCommit }: { value: string; onCommit: (url: string) => void }) {
+	const id = useId();
 	const [draft, setDraft] = useState(value);
 	const [seen, setSeen] = useState(value);
 	if (value !== seen) {
@@ -185,9 +193,10 @@ function UrlField({ value, onCommit }: { value: string; onCommit: (url: string) 
 	}
 	const valid = isHttpsUrl(draft);
 	return (
-		<label className="grid min-w-0 gap-2 text-sm font-medium">
-			Link address
+		<Field className="gap-2">
+			<FieldLabel htmlFor={id}>Link address</FieldLabel>
 			<Input
+				id={id}
 				inputMode="url"
 				maxLength={2000}
 				placeholder="https://"
@@ -198,8 +207,8 @@ function UrlField({ value, onCommit }: { value: string; onCommit: (url: string) 
 					if (isHttpsUrl(e.target.value)) onCommit(e.target.value.trim());
 				}}
 			/>
-			{!valid ? <span role="alert" className="text-xs font-normal text-destructive">Use a link that starts with https://. The card keeps its last good address until then.</span> : null}
-		</label>
+			{!valid ? <FieldError role="alert" className="text-xs leading-5">Use a link that starts with https://. The card keeps its last good address until then.</FieldError> : null}
+		</Field>
 	);
 }
 
@@ -213,6 +222,9 @@ function ComposerPanel({ kind, itemPicker, uploading, uploadError, onUpload, onP
 	onAddLink: (url: string, title: string, description: string) => void;
 	onCancel: () => void;
 }) {
+	const uploadId = useId();
+	const searchId = useId();
+	const urlId = useId();
 	const [filter, setFilter] = useState("");
 	const [url, setUrl] = useState("");
 	const [title, setTitle] = useState("");
@@ -221,7 +233,7 @@ function ComposerPanel({ kind, itemPicker, uploading, uploadError, onUpload, onP
 	const linkReady = isHttpsUrl(url) && title.trim().length > 0;
 
 	return (
-		<div className="grid grid-cols-1 content-start gap-4 rounded-xl border border-border bg-card p-4">
+		<Card className="grid grid-cols-1 content-start gap-4 border border-border bg-card p-4 shadow-none">
 			<div className="flex items-center justify-between gap-2">
 				<h3 tabIndex={-1} data-panel-heading className="text-sm font-semibold outline-none">{kind === "image" ? "Add an image" : kind === "item" ? "Embed a library item" : "Add a link card"}</h3>
 				<Button type="button" variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
@@ -229,9 +241,10 @@ function ComposerPanel({ kind, itemPicker, uploading, uploadError, onUpload, onP
 
 			{kind === "image" ? (
 				<>
-					<label className="grid gap-2 text-sm font-medium">
-						{uploading ? "Uploading image..." : "Choose an image"}
+					<Field>
+						<FieldLabel htmlFor={uploadId}>{uploading ? "Uploading image..." : "Choose an image"}</FieldLabel>
 						<Input
+							id={uploadId}
 							type="file"
 							accept={IMAGE_ACCEPT}
 							disabled={uploading}
@@ -241,26 +254,26 @@ function ComposerPanel({ kind, itemPicker, uploading, uploadError, onUpload, onP
 								e.target.value = "";
 							}}
 						/>
-						<span className="text-xs font-normal text-muted-foreground">PNG, JPG, WebP or GIF, up to 10 MB. It joins the page once it uploads.</span>
-					</label>
-					{uploadError ? <p role="alert" className="text-sm text-destructive">{uploadError}</p> : null}
+						<FieldDescription className="text-xs leading-5">PNG, JPG, WebP or GIF, up to 10 MB. It joins the page once it uploads.</FieldDescription>
+					</Field>
+					{uploadError ? <FieldError role="alert">{uploadError}</FieldError> : null}
 				</>
 			) : null}
 
 			{kind === "item" ? (
 				<>
-					<label className="grid gap-2 text-sm font-medium">
-						Search items
-						<Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Title" />
-					</label>
+					<Field>
+						<FieldLabel htmlFor={searchId}>Search items</FieldLabel>
+						<Input id={searchId} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Title" />
+					</Field>
 					{itemPicker.length === 0 ? <p className="text-sm text-muted-foreground">There are no other items to embed yet.</p> : null}
 					{itemPicker.length > 0 && matches.length === 0 ? <p className="text-sm text-muted-foreground">Nothing matches that.</p> : null}
 					<ul className="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto">
 						{matches.slice(0, 50).map((item) => (
 							<li key={item.id} className="min-w-0">
-								<button type="button" onClick={() => onPickItem(item.id)} className="block w-full min-w-0 [overflow-wrap:anywhere] rounded-md px-2 py-1.5 text-left text-sm hover:bg-secondary">
+								<Button type="button" variant="ghost" onClick={() => onPickItem(item.id)} className="h-auto min-h-10 w-full min-w-0 justify-start whitespace-normal px-2 py-1.5 text-left text-sm [overflow-wrap:anywhere]">
 									{item.title}
-								</button>
+								</Button>
 							</li>
 						))}
 					</ul>
@@ -276,21 +289,23 @@ function ComposerPanel({ kind, itemPicker, uploading, uploadError, onUpload, onP
 						if (linkReady) onAddLink(url.trim(), title.trim(), description.trim());
 					}}
 				>
-					<label className="grid gap-2 text-sm font-medium">
-						Link address
-						<Input inputMode="url" maxLength={2000} placeholder="https://" value={url} aria-invalid={url !== "" && !isHttpsUrl(url)} onChange={(e) => setUrl(e.target.value)} />
-						{url !== "" && !isHttpsUrl(url) ? <span role="alert" className="text-xs font-normal text-destructive">Use a link that starts with https://</span> : null}
-					</label>
+					<Field>
+						<FieldLabel htmlFor={urlId}>Link address</FieldLabel>
+						<Input id={urlId} inputMode="url" maxLength={2000} placeholder="https://" value={url} aria-invalid={url !== "" && !isHttpsUrl(url)} onChange={(e) => setUrl(e.target.value)} />
+						{url !== "" && !isHttpsUrl(url) ? <FieldError role="alert" className="text-xs leading-5">Use a link that starts with https://</FieldError> : null}
+					</Field>
 					<PlainField label="Title" maxLength={200} value={title} onChange={setTitle} />
 					<PlainField label="Description (optional)" maxLength={2000} multiline value={description} onChange={setDescription} />
 					<Button type="submit" disabled={!linkReady}>Add link card</Button>
 				</form>
 			) : null}
-		</div>
+		</Card>
 	);
 }
 
 export function LibraryBlockEditor({ itemId, blocks, onChange, itemPicker, onUploadingChange }: Props) {
+	const itemFieldId = useId();
+	const replaceUploadId = useId();
 	const [selectedId, setSelectedId] = useState<string | null>(blocks[0]?.id ?? null);
 	const [past, setPast] = useState<LibraryBlock[][]>([]);
 	const [future, setFuture] = useState<LibraryBlock[][]>([]);
@@ -492,12 +507,15 @@ export function LibraryBlockEditor({ itemId, blocks, onChange, itemPicker, onUpl
 		<div ref={paletteRef} className="flex gap-1.5 overflow-x-auto pb-1 md:grid md:content-start md:overflow-visible md:pb-0">
 			{PALETTE.map((entry) => {
 				const Icon = entry.icon;
+				const pressed = "compose" in entry && composer === entry.compose;
 				return (
-					<button
+					<Button
 						key={entry.key}
 						type="button"
+						variant={pressed ? "secondary" : "outline"}
+						size="sm"
 						disabled={full}
-						aria-pressed={"compose" in entry ? composer === entry.compose : undefined}
+						aria-pressed={"compose" in entry ? pressed : undefined}
 						onClick={() => {
 							if ("compose" in entry) {
 								const opening = composer !== entry.compose;
@@ -510,11 +528,11 @@ export function LibraryBlockEditor({ itemId, blocks, onChange, itemPicker, onUpl
 								insert(entry.make());
 							}
 						}}
-						className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm transition-[transform,border-color] hover:border-accent active:scale-[0.97] disabled:opacity-50 aria-pressed:border-accent"
+						className="h-auto min-h-11 shrink-0 whitespace-normal rounded-lg px-3 py-2 text-sm transition-[transform,border-color] active:scale-[0.97]"
 					>
 						<Icon className="size-4 text-muted-foreground" aria-hidden />
 						{entry.label}
-					</button>
+					</Button>
 				);
 			})}
 		</div>
@@ -523,12 +541,12 @@ export function LibraryBlockEditor({ itemId, blocks, onChange, itemPicker, onUpl
 	const toolbar = (
 		<div className="flex flex-wrap items-center justify-between gap-2">
 			<div className="flex items-center gap-1">
-				<button type="button" onClick={undo} disabled={past.length === 0} aria-label="Undo" className="rounded-md p-1.5 transition-colors hover:bg-secondary disabled:opacity-40">
+				<Button type="button" variant="ghost" size="icon" onClick={undo} disabled={past.length === 0} aria-label="Undo">
 					<Undo2 className="size-4" />
-				</button>
-				<button type="button" onClick={redo} disabled={future.length === 0} aria-label="Redo" className="rounded-md p-1.5 transition-colors hover:bg-secondary disabled:opacity-40">
+				</Button>
+				<Button type="button" variant="ghost" size="icon" onClick={redo} disabled={future.length === 0} aria-label="Redo">
 					<Redo2 className="size-4" />
-				</button>
+				</Button>
 			</div>
 			<p className="text-xs text-muted-foreground">{blocks.length} of {MAX_BLOCKS} blocks</p>
 		</div>
@@ -577,8 +595,10 @@ export function LibraryBlockEditor({ itemId, blocks, onChange, itemPicker, onUpl
 						>
 							{drop?.index === index ? <div className="absolute inset-x-2 -top-px z-10 h-0.5 rounded bg-primary" aria-hidden /> : null}
 							{drop?.index === index + 1 && index === blocks.length - 1 ? <div className="absolute inset-x-2 -bottom-px z-10 h-0.5 rounded bg-primary" aria-hidden /> : null}
-							<button
+							<Button
 								type="button"
+								variant="ghost"
+								size="icon"
 								draggable
 								onDragStart={(e) => {
 									setDragId(block.id);
@@ -589,13 +609,13 @@ export function LibraryBlockEditor({ itemId, blocks, onChange, itemPicker, onUpl
 									setDrop(null);
 								}}
 								aria-label="Drag to reorder"
-								className="absolute -left-10 top-2 hidden cursor-grab rounded p-1 text-muted-foreground hover:bg-secondary sm:group-hover:block"
+								className="absolute -left-10 top-2 hidden cursor-grab text-muted-foreground sm:group-hover:block"
 							>
 								<GripVertical className="size-4" />
-							</button>
+							</Button>
 							<div inert className="min-w-0">
 								{block.type === "item" ? (
-									<div className="min-w-0 rounded-xl border border-border p-4 text-sm">
+									<div className="min-w-0 rounded-xl border border-border bg-card p-4 text-sm">
 										<span className="text-xs text-muted-foreground">Library item</span>
 										<div className="min-w-0 [overflow-wrap:anywhere] font-medium">{titles.get(block.props.itemId) ?? "Title not available"}</div>
 									</div>
@@ -607,18 +627,18 @@ export function LibraryBlockEditor({ itemId, blocks, onChange, itemPicker, onUpl
 							</div>
 							{isSelected ? (
 								<div className="absolute -top-3 right-1 z-10 flex gap-0.5 rounded-lg border border-border bg-card p-0.5 shadow-md sm:-right-12 sm:top-1 sm:flex-col">
-									<button type="button" aria-label="Move up" onClick={(e) => { e.stopPropagation(); move(block.id, -1); }} className="rounded p-1 hover:bg-secondary">
+									<Button type="button" variant="ghost" size="icon" aria-label="Move up" onClick={(e) => { e.stopPropagation(); move(block.id, -1); }} className="size-8">
 										<ArrowUp className="size-4" />
-									</button>
-									<button type="button" aria-label="Move down" onClick={(e) => { e.stopPropagation(); move(block.id, 1); }} className="rounded p-1 hover:bg-secondary">
+									</Button>
+									<Button type="button" variant="ghost" size="icon" aria-label="Move down" onClick={(e) => { e.stopPropagation(); move(block.id, 1); }} className="size-8">
 										<ArrowDown className="size-4" />
-									</button>
-									<button type="button" aria-label="Duplicate" disabled={full} onClick={(e) => { e.stopPropagation(); duplicate(block.id); }} className="rounded p-1 hover:bg-secondary disabled:opacity-40">
+									</Button>
+									<Button type="button" variant="ghost" size="icon" aria-label="Duplicate" disabled={full} onClick={(e) => { e.stopPropagation(); duplicate(block.id); }} className="size-8">
 										<Copy className="size-4" />
-									</button>
-									<button type="button" aria-label="Delete" onClick={(e) => { e.stopPropagation(); remove(block.id); }} className="rounded p-1 hover:bg-secondary">
+									</Button>
+									<Button type="button" variant="ghost" size="icon" aria-label="Delete" onClick={(e) => { e.stopPropagation(); remove(block.id); }} className="size-8">
 										<Trash2 className="size-4" />
-									</button>
+									</Button>
 								</div>
 							) : null}
 						</div>
@@ -630,7 +650,7 @@ export function LibraryBlockEditor({ itemId, blocks, onChange, itemPicker, onUpl
 
 	const inspector = (
 		// Keyed so a field's own draft state never carries over to a different block.
-		<div key={selected?.id ?? "none"} className="grid grid-cols-1 content-start gap-4 rounded-xl border border-border bg-card p-4">
+		<Card key={selected?.id ?? "none"} className="grid grid-cols-1 content-start gap-4 border border-border bg-card p-4 shadow-none">
 			<div className="flex items-center justify-between gap-2">
 				<h3 tabIndex={-1} data-panel-heading className="text-sm font-semibold outline-none">{selected ? `Edit ${TYPE_LABELS[selected.type]}` : "Edit block"}</h3>
 				{selected ? (
@@ -692,9 +712,10 @@ export function LibraryBlockEditor({ itemId, blocks, onChange, itemPicker, onUpl
 				<>
 					<PlainField label="Description for screen readers" maxLength={200} value={selected.props.alt} onChange={(alt) => update(selected.id, { alt })} hint={selected.props.alt.trim() ? "Say what the image shows." : "Add alt text so screen readers can describe this image."} />
 					<PlainField label="Caption (optional)" maxLength={300} value={selected.props.caption ?? ""} onChange={(caption) => update(selected.id, { caption: caption || undefined })} />
-					<label className="grid gap-2 text-sm font-medium">
-						{uploading ? "Uploading image..." : "Replace image"}
+					<Field>
+						<FieldLabel htmlFor={replaceUploadId}>{uploading ? "Uploading image..." : "Replace image"}</FieldLabel>
 						<Input
+							id={replaceUploadId}
 							type="file"
 							accept={IMAGE_ACCEPT}
 							disabled={uploading}
@@ -704,23 +725,23 @@ export function LibraryBlockEditor({ itemId, blocks, onChange, itemPicker, onUpl
 								e.target.value = "";
 							}}
 						/>
-						<span className="text-xs font-normal text-muted-foreground">PNG, JPG, WebP or GIF, up to 10 MB.</span>
-					</label>
+						<FieldDescription className="text-xs leading-5">PNG, JPG, WebP or GIF, up to 10 MB.</FieldDescription>
+					</Field>
 					{uploadError?.scope === selected.id ? <p role="alert" className="text-sm text-destructive">{uploadError.message}</p> : null}
 				</>
 			) : null}
 			{selected?.type === "divider" ? <p className="text-sm text-muted-foreground">A thin line between sections. No settings.</p> : null}
 			{selected?.type === "item" ? (
-				<label className="grid min-w-0 gap-2 text-sm font-medium">
-					Library item
-					<select value={selected.props.itemId} onChange={(e) => update(selected.id, { itemId: e.target.value })} className={SELECT_CLASS}>
+				<Field>
+					<FieldLabel htmlFor={itemFieldId}>Library item</FieldLabel>
+					<NativeSelect id={itemFieldId} value={selected.props.itemId} onChange={(e) => update(selected.id, { itemId: e.target.value })}>
 						{titles.has(selected.props.itemId) ? null : <option value={selected.props.itemId}>Current item (title not available)</option>}
 						{itemPicker.map((item) => (
 							<option key={item.id} value={item.id}>{item.title}</option>
 						))}
-					</select>
-					<span className="text-xs font-normal text-muted-foreground">Readers see a card, or &ldquo;Not available&rdquo; if they cannot open the item.</span>
-				</label>
+					</NativeSelect>
+					<FieldDescription className="text-xs leading-5">Readers see a card, or &ldquo;Not available&rdquo; if they cannot open the item.</FieldDescription>
+				</Field>
 			) : null}
 			{selected?.type === "link" ? (
 				<>
@@ -729,7 +750,7 @@ export function LibraryBlockEditor({ itemId, blocks, onChange, itemPicker, onUpl
 					<PlainField label="Description (optional)" multiline maxLength={2000} value={selected.props.description ?? ""} onChange={(description) => update(selected.id, { description: description || undefined })} />
 				</>
 			) : null}
-		</div>
+		</Card>
 	);
 
 	const side = composer ? (

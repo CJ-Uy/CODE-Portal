@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/codeponents/badge";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/codeponents/card";
+import { Skeleton } from "@/components/codeponents/skeleton";
 import { MemberCodeCard } from "@/components/member-code-card";
 import { getRepositories } from "@/db";
 import type { EventPointAwardRow } from "@/db/repositories/events";
@@ -29,89 +32,41 @@ import { OrganizerFeedback } from "./organizer-feedback";
 
 export const dynamic = "force-dynamic";
 
+type PortalRepositories = Awaited<ReturnType<typeof getRepositories>>;
+type EventDetailRecord = NonNullable<Awaited<ReturnType<PortalRepositories["calendar"]["getEvent"]>>>;
+type ManagedEventRecord = NonNullable<Awaited<ReturnType<PortalRepositories["events"]["getById"]>>>;
+type SignupRows = SignupResponseRow[];
+type EventAwardsLoad = { ok: true; rows: EventPointAwardRow[] } | { ok: false };
+type FeedbackShareValue = Awaited<ReturnType<PortalRepositories["retention"]["eventFeedbackShare"]>>;
+
 export default async function EventDetailPage({ params }: { params: Promise<{ eventId: string }> }) {
 	const [actor, { eventId }, repositories] = await Promise.all([requireActor(), params, getRepositories()]);
-	const [event, managed, awardLoad, typeLoad] = await Promise.all([
-		repositories.calendar.getEvent(actor, eventId).catch(() => null),
-		repositories.events.getById(actor, eventId).catch(() => null),
-		repositories.events
-			.listAwards(actor, eventId)
-			.then((rows) => ({ ok: true as const, rows }))
-			.catch(() => ({ ok: false as const })),
-		loadEventTypes(() => repositories.eventTypeRules.list()),
-	]);
-	if (!event) notFound();
-	const feedbackShare = await repositories.retention.eventFeedbackShare(actor, eventId).catch(() => null);
-	const isPast = inclusiveEndDate(event.startsAt, event.endsAt) < toIsoDate(new Date());
-
-	// Management view keys off the viewer-scoped capability flags on the event record.
-	const isStaff = managed ? managed.myRole !== null || managed.canModerate : false;
-	const canManageSignupResponses = managed
-		? managed.myRole === "owner" || managed.myRole === "admin" || managed.canModerate
-		: false;
-	const canViewSignupResponses = event.rsvpResponsesPublic || canManageSignupResponses;
+	const managedPromise = repositories.events.getById(actor, eventId).catch(() => null);
 	const surveysOn = isFeatureEnabled("surveys");
-	// Started now, awaited below, so the photo row adds no round trip to the page.
+	const feedbackPromise = surveysOn
+		? repositories.surveys.openFeedbackForEvent(actor, eventId).catch(() => null)
+		: Promise.resolve(null);
+	const awardLoadPromise: Promise<EventAwardsLoad> = repositories.events
+		.listAwards(actor, eventId)
+		.then((rows) => ({ ok: true as const, rows }))
+		.catch(() => ({ ok: false as const }));
+	const feedbackSharePromise = awardLoadPromise
+		.then((load) => load.ok && load.rows.some((award) => award.pointTypeActive)
+			? repositories.retention.eventFeedbackShare(actor, eventId).catch(() => null)
+			: null)
+		.catch(() => null);
+	const event = await repositories.calendar.getEvent(actor, eventId).catch(() => null);
+	if (!event) notFound();
+	const isPast = inclusiveEndDate(event.startsAt, event.endsAt) < toIsoDate(new Date());
+	const signupsPromise: Promise<SignupRows> = managedPromise
+		.then((managed) => {
+			const canView = event.rsvpResponsesPublic || Boolean(managed && (managed.myRole === "owner" || managed.myRole === "admin" || managed.canModerate));
+			return canView ? repositories.events.listSignupResponses(actor, eventId).catch(() => []) : [];
+		})
+		.catch(() => []);
+	// These reads can stream below the event summary instead of holding its first paint.
 	const photosLoad = isFeatureEnabled("gallery") ? repositories.gallery.eventItems(actor, eventId).catch(() => []) : Promise.resolve([]);
-	// An event that has started always has an album to add photos to; the gallery makes it on first ask.
 	const albumLoad = isFeatureEnabled("gallery") && new Date(event.startsAt).getTime() <= new Date().getTime() ? repositories.gallery.eventAlbum(actor, eventId).catch(() => null) : Promise.resolve(null);
-	// The event's owner and staff admins; the repository checks this again for every read below.
-	const isOrganizer = managed ? managed.myRole === "owner" || managed.myRole === "admin" : false;
-	const [pointTypeLoad, staff, attendance, invites, signups, terms, feedback, organizerFeedback, debrief] = await Promise.all([
-		managed?.canSetPoints
-			? repositories.pointTypes
-					.list()
-					.then((rows) => ({ ok: true as const, rows }))
-					.catch(() => ({ ok: false as const }))
-			: Promise.resolve({ ok: true as const, rows: [] }),
-		managed && isStaff ? repositories.events.listStaff(actor, eventId).catch(() => []) : Promise.resolve([]),
-		managed && isStaff ? repositories.events.listAttendance(actor, eventId).catch(() => []) : Promise.resolve([]),
-		managed && isStaff ? repositories.events.listInvites(actor, eventId).catch(() => []) : Promise.resolve([]),
-		canViewSignupResponses ? repositories.events.listSignupResponses(actor, eventId).catch(() => []) : Promise.resolve([]),
-		managed && isStaff ? repositories.retention.listTerms(actor).catch(() => []) : Promise.resolve([]),
-		// The repository decides who may answer (real event staff never can), so an admin or moderator who
-		// attended as an ordinary attendee still gets the card.
-		surveysOn ? repositories.surveys.openFeedbackForEvent(actor, eventId).catch(() => null) : Promise.resolve(null),
-		isOrganizer && surveysOn
-			? repositories.surveyResults.getOrganizerResults(actor, eventId).catch((error: unknown) => {
-					console.error("Could not load the organizer feedback.", { eventId, error: errorLabel(error) });
-					return null;
-				})
-			: Promise.resolve(null),
-		// A failed read is kept apart from "no debrief yet", so the form is never shown empty over a debrief that exists.
-		isOrganizer && surveysOn
-			? repositories.eventDebriefs
-					.get(actor, eventId)
-					.then((row) => ({ ok: true as const, view: debriefView(row) }))
-					.catch((error: unknown) => {
-						console.error("Could not load the event debrief.", { eventId, error: errorLabel(error) });
-						return { ok: false as const };
-					})
-			: Promise.resolve(null),
-	]);
-	const awardsUnavailable = !awardLoad.ok || !pointTypeLoad.ok;
-	const awardRows =
-		managed?.canSetPoints && awardLoad.ok && pointTypeLoad.ok
-			? buildAwardEditorRows(pointTypeLoad.rows, awardLoad.rows)
-			: [];
-	const rows = typeLoad.ok ? typeLoad.rows : [];
-	const allowedTypesForActor = typeLoad.ok ? allowedEventTypes(actor, rows) : [];
-	// The event's current type must always render as an option, even when the actor's
-	// permissions would no longer let them create it. Leaving it unchanged is always legal,
-	// and dropping it from the list would make an unrelated save silently change the type.
-	const allowedTypesForEdit = managed
-		? allowedTypesForActor.some((row) => row.type === managed.type)
-			? allowedTypesForActor
-			: [...allowedTypesForActor, ...rows.filter((row) => row.type === managed.type)]
-		: [];
-	// Points attach to a term; resolve the active one server-side, same as markPresentAction.
-	const [photos, album] = await Promise.all([photosLoad, albumLoad]);
-	const currentTerm = terms.find((t) => t.isCurrent);
-	// A debrief reviews what happened, so before the event it only shows once CRS has made a form for it.
-	const organizerPanel =
-		isOrganizer && surveysOn && (isPast || (organizerFeedback !== null && organizerFeedback.state !== "none")) ? (
-			<OrganizerFeedback eventId={event.id} feedback={organizerFeedback} debrief={debrief?.ok ? debrief.view : null} />
-		) : null;
 
 	// Share + calendar handoff. Built server-side so the Google URL and .ics agree on the same
 	// inclusive end date; a null public_code (row written by an older Worker) just hides the bar.
@@ -139,68 +94,67 @@ export default async function EventDetailPage({ params }: { params: Promise<{ ev
 
 	return (
 		<div className="grid gap-6">
-			<Link
-				href="/portal/calendar"
-				className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-			>
-				<ArrowLeft className="size-4" />
-				Back to calendar
-			</Link>
+			<Button asChild variant="link" size="sm" className="w-fit px-0 text-code-muted hover:text-code-ink">
+				<Link href="/portal/calendar">
+					<ArrowLeft className="size-4" />
+					Back to calendar
+				</Link>
+			</Button>
 
-			<header className="grid min-w-0 gap-4 border-b border-border pb-6">
+			<header className="grid min-w-0 gap-4 border-b border-code-line/30 pb-6">
 				<div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-					<h1 className="min-w-0 break-words font-heading text-3xl font-semibold leading-tight text-foreground">
+					<h1 className="min-w-0 break-words font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink">
 						{event.title}
 					</h1>
-					<div className="flex flex-wrap items-center gap-2">
-						{isPast ? <Badge variant="secondary">Past event</Badge> : null}
-						{event.readOnly ? (
-							<Badge variant="secondary">Informational</Badge>
-						) : (
-							<Badge variant={event.iAttended ? "default" : "secondary"}>
-								{event.iAttended ? "Attended" : isPast ? "Didn't attend" : event.myRsvp === "going" ? "Going" : "Not going"}
-							</Badge>
-						)}
-					</div>
+					{isPast && !event.readOnly ? (
+						<Badge tone={event.iAttended ? "positive" : "neutral"} appearance="minimal">
+							{event.iAttended ? "Attended" : "Didn't attend"}
+						</Badge>
+					) : null}
 				</div>
-				<p className="text-sm text-muted-foreground">
-					{event.place} · {formatEventRange(event.startsAt, event.endsAt, event.allDay)} UTC+8
+				<p className="text-code-body leading-relaxed text-code-muted">
+					{event.place} · {formatEventRange(event.startsAt, event.endsAt, event.allDay)} Manila time
 				</p>
 				{event.readOnly ? (
-					<p className="rounded-lg border border-border bg-secondary/30 p-3 text-sm text-muted-foreground">
-						Informational event — no signup or check-in.
+					<p className="rounded-lg border border-code-line/30 bg-code-quiet/35 p-3 text-sm text-code-muted">
+						Informational event. No signup or check-in.
 					</p>
 				) : null}
 				{isPast && !event.readOnly ? (
-					<p className="rounded-lg border border-border bg-secondary/30 p-3 text-sm text-muted-foreground">
-						{canManageSignupResponses
-							? "This event has ended. You can still edit its details below."
-							: "This event has ended. You can still review its details below."}
+					<p className="rounded-lg border border-code-line/30 bg-code-quiet/35 p-3 text-sm text-code-muted">
+						This event has ended. You can still review its details below.
 					</p>
 				) : null}
 				{shareLinks ? (
 					<EventShareBar shareUrl={shareLinks.shareUrl} googleUrl={shareLinks.googleUrl} icsUrl={shareLinks.icsUrl} />
 				) : null}
-				<p className="max-w-3xl whitespace-pre-wrap break-words text-sm leading-relaxed">{event.description}</p>
+				<p className="max-w-3xl whitespace-pre-wrap break-words text-code-body leading-relaxed text-code-ink">{event.description}</p>
 				<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-					<div className="flex items-center gap-2 text-sm font-medium">
-						<span className="grid size-8 place-items-center rounded-lg bg-secondary text-accent">
+					<div className="flex items-center gap-2 text-code-body font-medium">
+						<span className="grid size-8 place-items-center rounded-lg bg-code-accent-soft text-code-accent">
 							<Users className="size-4" />
 						</span>
 						<span>{event.attendingCount === 1 ? "1 person going" : `${event.attendingCount} people going`}</span>
 					</div>
-					{awardLoad.ok ? <AwardChips awards={awardLoad.rows} /> : <p className="text-sm text-muted-foreground">Points unavailable</p>}
+					<Suspense fallback={<Skeleton className="h-4 w-28 rounded-sm" />}>
+						<EventAwardsSection awardsPromise={awardLoadPromise} feedbackSharePromise={feedbackSharePromise} />
+					</Suspense>
 				</div>
-				{awardLoad.ok && awardLoad.rows.some((award) => award.pointTypeActive) ? <FeedbackShareNote share={feedbackShare} on="event" /> : null}
 			</header>
 
-			{feedback && (feedback.state === "open" || feedback.state === "answered") ? (
-				<FeedbackCard surveyId={feedback.surveyId} state={feedback.state} closesAt={feedback.closesAt} />
-			) : null}
+			<Suspense fallback={<EventRegionSkeleton rows={1} />}>
+				<EventFeedbackSection feedbackPromise={feedbackPromise} />
+			</Suspense>
 
-			<EventPhotos eventId={event.id} items={photos} albumId={album?.id ?? null} />
+			<Suspense fallback={<EventRegionSkeleton rows={2} />}>
+				<EventPhotosSection eventId={event.id} itemsPromise={photosLoad} albumPromise={albumLoad} />
+			</Suspense>
 			{/* After the event, how it went is what organizers come back for, so it leads; before, it waits at the end. */}
-			{isPast ? organizerPanel : null}
+			{isPast ? (
+				<Suspense fallback={<EventRegionSkeleton rows={2} />}>
+				<OrganizerFeedbackSection actor={actor} eventId={event.id} managedPromise={managedPromise} repositories={repositories} surveysOn={surveysOn} isPast={isPast} />
+				</Suspense>
+			) : null}
 
 			{/* An informational event has no signup and no check-in, so the whole interaction column
 			    goes away rather than rendering controls that the repository would reject. An ended event
@@ -217,12 +171,12 @@ export default async function EventDetailPage({ params }: { params: Promise<{ ev
 				{event.iAttended ? (
 					<Card>
 						<CardHeader>
-							<CardTitle className="text-base">Check in</CardTitle>
+							<CardTitle>Check in</CardTitle>
 							<CardDescription>You are marked present for this event.</CardDescription>
 						</CardHeader>
 						<CardContent>
 							<div className="flex flex-col items-center gap-2 py-4 text-center">
-								<CheckCircle2 className="size-10 text-accent" />
+						<CheckCircle2 className="size-10 text-code-positive" />
 								<p className="text-sm font-medium">Checked in</p>
 							</div>
 						</CardContent>
@@ -241,73 +195,233 @@ export default async function EventDetailPage({ params }: { params: Promise<{ ev
 			{/* Rows collected before the event was made informational stay visible to organizers —
 			    flipping the flag hides the affordances, it does not delete history. */}
 			{/* An ended event nobody signed up for has nothing to show here. */}
-			{(event.readOnly && !canViewSignupResponses) || (isPast && event.attendingCount === 0) ? null : (
-				<SignupResponses
-					count={event.attendingCount}
-					form={event.rsvpForm}
-					signups={signups}
-					canViewResponses={canViewSignupResponses}
-					responsesPublic={event.rsvpResponsesPublic}
-				/>
-			)}
+			<Suspense fallback={<EventRegionSkeleton rows={2} />}>
+				<EventSignupResponsesSection event={event} isPast={isPast} managedPromise={managedPromise} signupsPromise={signupsPromise} />
+			</Suspense>
 
-			{managed && isStaff ? (
-				<EventManagePanel
-					event={{
-						id: managed.id,
-						title: managed.title,
-						type: managed.type,
-						place: managed.place,
-						description: managed.description,
-						startsAt: managed.startsAt,
-						endsAt: managed.endsAt,
-						capacity: managed.capacity,
-						graceMinutes: managed.graceMinutes,
-						rsvpForm: managed.rsvpFormJson,
-						rsvpResponsesPublic: managed.rsvpResponsesPublic,
-						allDay: Boolean(managed.allDay),
-						readOnly: Boolean(managed.readOnly),
-						attendingCount: event.attendingCount,
-						myRole: managed.myRole,
-						canModerate: managed.canModerate,
-						canSetPoints: managed.canSetPoints,
-					}}
-					staff={staff}
-					attendance={attendance}
-					invites={invites}
-					signups={signups}
-					termId={currentTerm?.id ?? null}
-					allowedEventTypes={allowedTypesForEdit}
-					typeRows={rows}
-					typesUnavailable={!typeLoad.ok}
-					awardRows={awardRows}
-					awardsUnavailable={awardsUnavailable}
-					canViewArchive={canViewFeedbackArchive(actor)}
-				/>
+			<Suspense fallback={<EventRegionSkeleton rows={3} />}>
+				<EventManagementSection actor={actor} event={event} eventId={event.id} awardLoadPromise={awardLoadPromise} managedPromise={managedPromise} repositories={repositories} signupsPromise={signupsPromise} />
+			</Suspense>
+
+			{!isPast ? (
+				<Suspense fallback={<EventRegionSkeleton rows={2} />}>
+					<OrganizerFeedbackSection actor={actor} eventId={event.id} managedPromise={managedPromise} repositories={repositories} surveysOn={surveysOn} isPast={isPast} />
+				</Suspense>
 			) : null}
-
-			{isPast ? null : organizerPanel}
 		</div>
 	);
 }
 
-function AwardChips({ awards }: { awards: EventPointAwardRow[] }) {
+async function EventAwardsSection({
+	awardsPromise,
+	feedbackSharePromise,
+}: {
+	awardsPromise: Promise<EventAwardsLoad>;
+	feedbackSharePromise: Promise<FeedbackShareValue | null>;
+}) {
+	const load = await awardsPromise;
+	if (!load.ok) return <p className="text-sm text-muted-foreground">Points unavailable</p>;
+	return (
+		<div className="grid min-w-0 gap-2">
+			<AwardSummary awards={load.rows} />
+			{load.rows.some((award) => award.pointTypeActive) ? (
+				<Suspense fallback={null}>
+					<EventFeedbackShareSection sharePromise={feedbackSharePromise} />
+				</Suspense>
+			) : null}
+		</div>
+	);
+}
+
+async function EventFeedbackShareSection({ sharePromise }: { sharePromise: Promise<FeedbackShareValue | null> }) {
+	const share = await sharePromise;
+	return <FeedbackShareNote share={share} on="event" />;
+}
+
+async function EventFeedbackSection({ feedbackPromise }: { feedbackPromise: ReturnType<PortalRepositories["surveys"]["openFeedbackForEvent"]> | Promise<null> }) {
+	const feedback = await feedbackPromise;
+	if (!feedback || (feedback.state !== "open" && feedback.state !== "answered")) return null;
+	return <FeedbackCard surveyId={feedback.surveyId} state={feedback.state} closesAt={feedback.closesAt} />;
+}
+
+async function EventPhotosSection({
+	eventId,
+	itemsPromise,
+	albumPromise,
+}: {
+	eventId: string;
+	itemsPromise: ReturnType<PortalRepositories["gallery"]["eventItems"]>;
+	albumPromise: ReturnType<PortalRepositories["gallery"]["eventAlbum"]>;
+}) {
+	const [items, album] = await Promise.all([itemsPromise, albumPromise]);
+	return <EventPhotos eventId={eventId} items={items} albumId={album?.id ?? null} />;
+}
+
+async function EventSignupResponsesSection({
+	event,
+	isPast,
+	managedPromise,
+	signupsPromise,
+}: {
+	event: EventDetailRecord;
+	isPast: boolean;
+	managedPromise: Promise<ManagedEventRecord | null>;
+	signupsPromise: Promise<SignupRows>;
+}) {
+	const managed = await managedPromise;
+	const canViewResponses = event.rsvpResponsesPublic || Boolean(managed && (managed.myRole === "owner" || managed.myRole === "admin" || managed.canModerate));
+	if ((event.readOnly && !canViewResponses) || (isPast && event.attendingCount === 0)) return null;
+	const signups = canViewResponses ? await signupsPromise : [];
+	return (
+		<SignupResponses
+			count={event.attendingCount}
+			form={event.rsvpForm}
+			signups={signups}
+			canViewResponses={canViewResponses}
+			responsesPublic={event.rsvpResponsesPublic}
+		/>
+	);
+}
+
+async function EventManagementSection({
+	actor,
+	event,
+	eventId,
+	awardLoadPromise,
+	managedPromise,
+	repositories,
+	signupsPromise,
+}: {
+	actor: Awaited<ReturnType<typeof requireActor>>;
+	event: EventDetailRecord;
+	eventId: string;
+	awardLoadPromise: Promise<EventAwardsLoad>;
+	managedPromise: Promise<ManagedEventRecord | null>;
+	repositories: PortalRepositories;
+	signupsPromise: Promise<SignupRows>;
+}) {
+	const managed = await managedPromise;
+	if (!managed || !(managed.myRole !== null || managed.canModerate)) return null;
+
+	const [awardLoad, pointTypeLoad, staff, attendance, invites, signups, terms, typeLoad] = await Promise.all([
+		awardLoadPromise,
+		managed.canSetPoints
+			? repositories.pointTypes.list().then((rows) => ({ ok: true as const, rows })).catch(() => ({ ok: false as const }))
+			: Promise.resolve({ ok: true as const, rows: [] }),
+		repositories.events.listStaff(actor, eventId).catch(() => []),
+		repositories.events.listAttendance(actor, eventId).catch(() => []),
+		repositories.events.listInvites(actor, eventId).catch(() => []),
+		signupsPromise,
+		repositories.retention.listTerms(actor).catch(() => []),
+		loadEventTypes(() => repositories.eventTypeRules.list()),
+	]);
+	const awardsUnavailable = !awardLoad.ok || !pointTypeLoad.ok;
+	const awardRows = managed.canSetPoints && awardLoad.ok && pointTypeLoad.ok ? buildAwardEditorRows(pointTypeLoad.rows, awardLoad.rows) : [];
+	const rows = typeLoad.ok ? typeLoad.rows : [];
+	const allowedTypesForActor = typeLoad.ok ? allowedEventTypes(actor, rows) : [];
+	// Keep the current event type selectable even if the actor can no longer create new events of that type.
+	const allowedTypesForEdit = allowedTypesForActor.some((row) => row.type === managed.type)
+		? allowedTypesForActor
+		: [...allowedTypesForActor, ...rows.filter((row) => row.type === managed.type)];
+	const currentTerm = terms.find((term) => term.isCurrent);
+
+	return (
+		<EventManagePanel
+			event={{
+				id: managed.id,
+				title: managed.title,
+				type: managed.type,
+				place: managed.place,
+				description: managed.description,
+				startsAt: managed.startsAt,
+				endsAt: managed.endsAt,
+				capacity: managed.capacity,
+				graceMinutes: managed.graceMinutes,
+				rsvpForm: managed.rsvpFormJson,
+				rsvpResponsesPublic: managed.rsvpResponsesPublic,
+				allDay: Boolean(managed.allDay),
+				readOnly: Boolean(managed.readOnly),
+				attendingCount: event.attendingCount,
+				myRole: managed.myRole,
+				canModerate: managed.canModerate,
+				canSetPoints: managed.canSetPoints,
+			}}
+			staff={staff}
+			attendance={attendance}
+			invites={invites}
+			signups={signups}
+			termId={currentTerm?.id ?? null}
+			allowedEventTypes={allowedTypesForEdit}
+			typeRows={rows}
+			typesUnavailable={!typeLoad.ok}
+			awardRows={awardRows}
+			awardsUnavailable={awardsUnavailable}
+			canViewArchive={canViewFeedbackArchive(actor)}
+		/>
+	);
+}
+
+async function OrganizerFeedbackSection({
+	actor,
+	eventId,
+	managedPromise,
+	repositories,
+	surveysOn,
+	isPast,
+}: {
+	actor: Awaited<ReturnType<typeof requireActor>>;
+	eventId: string;
+	managedPromise: Promise<ManagedEventRecord | null>;
+	repositories: PortalRepositories;
+	surveysOn: boolean;
+	isPast: boolean;
+}) {
+	if (!surveysOn) return null;
+	const managed = await managedPromise;
+	const isOrganizer = managed?.myRole === "owner" || managed?.myRole === "admin";
+	if (!isOrganizer) return null;
+	const [organizerFeedback, debrief] = await Promise.all([
+		repositories.surveyResults.getOrganizerResults(actor, eventId).catch((error: unknown) => {
+			console.error("Could not load the organizer feedback.", { eventId, error: errorLabel(error) });
+			return null;
+		}),
+		repositories.eventDebriefs
+			.get(actor, eventId)
+			.then((row) => ({ ok: true as const, view: debriefView(row) }))
+			.catch((error: unknown) => {
+				console.error("Could not load the event debrief.", { eventId, error: errorLabel(error) });
+				return { ok: false as const };
+			}),
+	]);
+	if (!isPast && (organizerFeedback === null || organizerFeedback.state === "none")) return null;
+	return <OrganizerFeedback eventId={eventId} feedback={organizerFeedback} debrief={debrief.ok ? debrief.view : null} />;
+}
+
+function EventRegionSkeleton({ rows }: { rows: number }) {
+	return (
+		<Card aria-hidden="true" className="border border-border/60 bg-card shadow-none">
+			<CardContent className="grid gap-3 p-4 sm:p-5">
+				<Skeleton className="h-5 w-40" />
+				{Array.from({ length: rows }, (_, index) => <Skeleton key={index} className="h-12 w-full rounded-lg" />)}
+			</CardContent>
+		</Card>
+	);
+}
+
+function AwardSummary({ awards }: { awards: EventPointAwardRow[] }) {
 	const activeAwards = awards.filter((award) => award.pointTypeActive);
 	if (activeAwards.length === 0) {
-		return <Badge variant="secondary" className="w-fit rounded-full px-3 py-1">No points</Badge>;
+		return <Badge tone="neutral" appearance="minimal">No points</Badge>;
 	}
 
 	return (
-		<ul className="flex flex-wrap gap-2">
+		<ul className="flex flex-wrap gap-x-4 gap-y-1">
 			{activeAwards.map((award) => (
-				<li
-					key={award.pointTypeId}
-					className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-secondary px-3 py-1 text-sm font-medium text-secondary-foreground"
-				>
-					<span className="tabular-nums text-accent">
+				<li key={award.pointTypeId} className="inline-flex items-baseline gap-1.5 text-sm">
+					<span className="tabular-nums font-medium text-code-accent">
 						{award.points} {Math.abs(award.points) === 1 ? "pt" : "pts"}
 					</span>
-					<span>{award.pointTypeLabel}</span>
+					<span className="text-code-muted">{award.pointTypeLabel}</span>
 				</li>
 			))}
 		</ul>
@@ -330,17 +444,14 @@ function SignupResponses({
 	return (
 		<Card role="region" aria-labelledby="people-going-heading">
 			<CardHeader>
-				<div className="flex items-center justify-between gap-3">
-					<div className="flex items-center gap-2">
-						<span className="grid size-8 place-items-center rounded-lg bg-secondary text-accent">
-							<Users className="size-4" />
-						</span>
-						<div>
-							<CardTitle id="people-going-heading">People going</CardTitle>
-							<p className="text-xs text-muted-foreground">{count} signed up</p>
-						</div>
+				<div className="flex items-center gap-2">
+					<span className="grid size-8 place-items-center rounded-lg bg-secondary text-accent">
+						<Users className="size-4" />
+					</span>
+					<div>
+						<CardTitle id="people-going-heading">People going</CardTitle>
+						<p className="text-xs text-muted-foreground">{count} signed up</p>
 					</div>
-					<Badge variant="secondary" className="rounded-full px-3 py-1">{count}</Badge>
 				</div>
 			</CardHeader>
 
@@ -352,7 +463,7 @@ function SignupResponses({
 								<li key={row.memberId} className="grid gap-2 px-3 py-3">
 									<div className="flex items-center justify-between gap-3">
 										<p className="truncate font-medium">{displayName(row)}</p>
-										<Badge variant={row.scannedAt ? "success" : "secondary"} className="shrink-0 text-[10px]">
+										<Badge tone={row.scannedAt ? "positive" : "neutral"} appearance="minimal" className="shrink-0 text-[10px]">
 											{row.scannedAt ? "Present" : "Going"}
 										</Badge>
 									</div>
@@ -377,9 +488,9 @@ function AnswerList({ form, answers }: { form: EventSignupField[]; answers: Even
 	if (entries.length === 0) return <p className="text-xs text-muted-foreground">No form answers.</p>;
 
 	return (
-		<dl className="grid gap-1.5 text-xs">
+		<dl className="grid divide-y divide-code-line/20 border-t border-code-line/20 pt-1 text-xs">
 			{entries.map(([fieldId, value]) => (
-				<div key={fieldId} className="grid gap-1 rounded-md bg-secondary/40 px-2.5 py-2 sm:grid-cols-[minmax(8rem,12rem)_1fr]">
+				<div key={fieldId} className="grid gap-1 py-2 sm:grid-cols-[minmax(8rem,12rem)_1fr]">
 					<dt className="font-medium text-muted-foreground">{answerLabel(form, fieldId)}</dt>
 					<dd className="min-w-0 break-words text-foreground">{value}</dd>
 				</div>

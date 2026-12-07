@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
+import { Item } from "@/components/codeponents/item";
 import { showSaveCount } from "@/lib/library/activity";
 import type { LibraryCardFields } from "@/lib/library/card-fields";
 import { KIND_LABELS } from "@/lib/library/taxonomy";
@@ -31,7 +32,8 @@ export function LibraryRow({ card }: { card: LibraryCardFields }) {
 	const folded = [KIND_LABELS[card.kind], authors, card.year ? String(card.year) : ""].filter(Boolean).join(" · ");
 
 	return (
-		<li className={`relative grid min-w-0 gap-x-4 gap-y-0.5 px-4 py-3 transition-colors hover:bg-secondary/40 has-[a:focus-visible]:bg-secondary/40 ${ROW_GRID}`}>
+		<Item asChild className={`relative grid min-w-0 gap-x-4 gap-y-0.5 px-4 py-3 transition-colors hover:bg-secondary/40 has-[a:focus-visible]:bg-secondary/40 ${ROW_GRID}`}>
+		<li>
 			<div className="grid min-w-0 gap-0.5">
 				<p className="flex min-w-0 items-start gap-1.5">
 					<Link
@@ -58,5 +60,6 @@ export function LibraryRow({ card }: { card: LibraryCardFields }) {
 			<span className="hidden pt-0.5 text-sm tabular-nums text-muted-foreground md:block">{card.year ?? ""}</span>
 			<span className="hidden pt-0.5 text-right text-sm tabular-nums text-muted-foreground lg:block">{saves}</span>
 		</li>
+		</Item>
 	);
 }

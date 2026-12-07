@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/codeponents/card";
 import { describePoints } from "@/lib/leaderboard-stats";
 import { formatPoints } from "@/lib/points";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ function barPath(x: number, y: number, width: number, height: number) {
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
 	return (
 		<div className="min-w-0 bg-card px-3 py-2" title={hint}>
-			<p className="font-heading text-lg tabular-nums">{value}</p>
+			<p className="font-sans text-lg tabular-nums">{value}</p>
 			<p className="truncate text-[11px] text-muted-foreground">{label}</p>
 		</div>
 	);
@@ -47,7 +47,7 @@ export function PointsDistribution({ values, mine }: { values: number[]; mine: n
 		<Card>
 			<CardContent className="grid gap-4 p-4">
 				<div>
-					<h2 className="font-heading text-lg">Nerd stats</h2>
+					<h2 className="font-sans font-semibold text-lg">Nerd stats</h2>
 					<p className="text-xs text-muted-foreground">How this semester&apos;s points are spread across the {stats.n} members on the board.</p>
 				</div>
 

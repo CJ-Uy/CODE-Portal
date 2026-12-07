@@ -2,10 +2,11 @@ import { notFound, redirect } from "next/navigation";
 import { signInPath } from "@/server/auth/sign-in";
 import { Clock, Lightbulb } from "lucide-react";
 import { AnnotatedShot } from "@/components/guides/annotated-shot";
-import { AUDIENCE_BADGE, GUIDE_ICONS } from "@/components/guides/guide-meta";
+import { AUDIENCE_TONE, GUIDE_ICONS } from "@/components/guides/guide-meta";
 import { GuideNeighbours } from "@/components/guides/guide-neighbours";
-import { Breadcrumb } from "@/components/portal/breadcrumb";
-import { Badge } from "@/components/ui/badge";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/codeponents/breadcrumb";
+import { Badge } from "@/components/codeponents/badge";
+import { Card, CardContent } from "@/components/codeponents/card";
 import { AUDIENCE_LABEL, GUIDES } from "@/lib/guides/content";
 import { neighbours, visibleGuides } from "@/lib/guides/filter";
 import { getActor } from "@/server/auth/actor";
@@ -33,19 +34,25 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
 	return (
 		<article className="mx-auto grid w-full min-w-0 max-w-3xl gap-8">
 			<div className="grid min-w-0 gap-5">
-				<Breadcrumb items={[{ label: "Guides", href: "/portal/guides" }, { label: guide.title }]} />
+				<Breadcrumb>
+					<BreadcrumbList>
+						<BreadcrumbItem><BreadcrumbLink href="/portal/guides">Guides</BreadcrumbLink></BreadcrumbItem>
+						<BreadcrumbSeparator />
+						<BreadcrumbItem><BreadcrumbPage>{guide.title}</BreadcrumbPage></BreadcrumbItem>
+					</BreadcrumbList>
+				</Breadcrumb>
 				<header className="grid min-w-0 gap-3">
 					<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-						<span className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary text-accent">
+						<span className="grid size-10 shrink-0 place-items-center rounded-lg bg-code-accent-soft text-code-accent">
 							<Icon className="size-5" aria-hidden="true" />
 						</span>
-						<Badge variant={AUDIENCE_BADGE[guide.audience]}>{AUDIENCE_LABEL[guide.audience]}</Badge>
-						<span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+						<Badge tone={AUDIENCE_TONE[guide.audience]} appearance="tinted">{AUDIENCE_LABEL[guide.audience]}</Badge>
+						<span className="inline-flex items-center gap-1.5 text-sm text-code-muted">
 							<Clock className="size-3.5" aria-hidden="true" />~{guide.minutes} min
 						</span>
 					</div>
-					<h1 className="min-w-0 font-heading text-3xl leading-tight [overflow-wrap:anywhere] sm:text-4xl">{guide.title}</h1>
-					<p className="min-w-0 max-w-2xl text-muted-foreground [overflow-wrap:anywhere]">{guide.summary}</p>
+					<h1 className="min-w-0 [overflow-wrap:anywhere] font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink text-balance">{guide.title}</h1>
+					<p className="min-w-0 max-w-2xl text-code-muted [overflow-wrap:anywhere]">{guide.summary}</p>
 				</header>
 			</div>
 
@@ -54,32 +61,31 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
 					const last = index === guide.steps.length - 1;
 					return (
 						<li key={step.title} className={`relative grid min-w-0 grid-cols-[2rem_minmax(0,1fr)] gap-x-3 sm:gap-x-5 ${last ? "" : "pb-12"}`}>
-							{last ? null : <span aria-hidden="true" className="absolute bottom-0 left-4 top-10 w-px -translate-x-1/2 bg-border" />}
-							<span
-								aria-hidden="true"
-								className="grid size-8 place-items-center rounded-full border border-border bg-card font-heading text-sm font-semibold text-primary"
-							>
+							{last ? null : <span aria-hidden="true" className="absolute bottom-0 left-4 top-10 w-px -translate-x-1/2 bg-code-line/50" />}
+							<span aria-hidden="true" className="z-10 grid size-8 place-items-center rounded-full border border-code-line/50 bg-code-page font-sans font-semibold text-sm font-semibold text-code-accent">
 								{index + 1}
 							</span>
-							<div className="grid min-w-0 gap-5">
+							<Card className="min-w-0 border border-code-line/25">
+							<CardContent className="grid min-w-0 gap-5 p-4 sm:p-5">
 								<div className="grid min-w-0 gap-1.5 pt-0.5">
-									<h2 className="font-heading text-xl leading-snug [overflow-wrap:anywhere] sm:text-2xl">
+									<h2 className="[overflow-wrap:anywhere] font-heading font-normal text-code-group leading-7 tracking-normal text-code-ink">
 										<span className="sr-only">Step {index + 1}: </span>
 										{step.title}
 									</h2>
-									<p className="text-muted-foreground [overflow-wrap:anywhere]">{step.body}</p>
+									<p className="text-code-muted [overflow-wrap:anywhere]">{step.body}</p>
 								</div>
 								{step.image ? <AnnotatedShot image={step.image} /> : null}
 								{step.tip ? (
-									<p className="flex min-w-0 items-start gap-2.5 rounded-lg border border-border/60 bg-secondary/50 p-3 text-sm text-secondary-foreground">
-										<Lightbulb className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+									<p className="flex min-w-0 items-start gap-2.5 rounded-lg border border-code-line/30 bg-code-quiet/40 p-3 text-sm text-code-ink">
+										<Lightbulb className="mt-0.5 size-4 shrink-0 text-code-accent" aria-hidden="true" />
 										<span className="min-w-0 [overflow-wrap:anywhere]">
 											<span className="font-semibold">Tip: </span>
 											{step.tip}
 										</span>
 									</p>
 								) : null}
-							</div>
+							</CardContent>
+							</Card>
 						</li>
 					);
 				})}

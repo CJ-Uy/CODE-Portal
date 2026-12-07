@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Item, ItemActions, ItemContent, ItemTitle } from "@/components/codeponents/item";
 import { actionErrorMessage } from "../../editor-input";
 import { searchAuthorsAction } from "../../editor-actions";
 import { addEditorAction, removeEditorAction } from "../../list-actions";
@@ -18,6 +20,7 @@ export function ListEditors({ listId, ownerId, editors }: { listId: string; owne
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState<string | null>(null);
 	const [, startTransition] = useTransition();
+	const searchId = useId();
 	const term = query.trim();
 
 	useEffect(() => {
@@ -58,9 +61,11 @@ export function ListEditors({ listId, ownerId, editors }: { listId: string; owne
 			) : (
 				<ul className="grid gap-2">
 					{editors.map((editor) => (
-						<li key={editor.memberId} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
-							<span className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium">{editor.name}</span>
-							<Button
+						<li key={editor.memberId} className="min-w-0">
+							<Item variant="outline" size="sm" className="rounded-lg px-3 py-2">
+								<ItemContent><ItemTitle className="whitespace-normal [overflow-wrap:anywhere]">{editor.name}</ItemTitle></ItemContent>
+								<ItemActions>
+									<Button
 								type="button"
 								size="sm"
 								variant="ghost"
@@ -72,20 +77,23 @@ export function ListEditors({ listId, ownerId, editors }: { listId: string; owne
 								<X aria-hidden />
 								Remove
 							</Button>
+								</ItemActions>
+							</Item>
 						</li>
 					))}
 				</ul>
 			)}
 
-			<label className="grid min-w-0 gap-1 text-sm font-medium">
-				Add an editor
-				<Input value={query} maxLength={60} autoComplete="off" placeholder="Search members by name" onChange={(event) => setQuery(event.target.value)} />
-			</label>
+			<Field className="gap-1">
+				<FieldLabel htmlFor={searchId}>Add an editor</FieldLabel>
+				<Input id={searchId} value={query} maxLength={60} autoComplete="off" placeholder="Search members by name" onChange={(event) => setQuery(event.target.value)} />
+			</Field>
 			{term.length >= 2 ? (
 				matches.length > 0 ? (
 					<ul className="grid min-w-0 gap-1 rounded-lg border border-border p-1">
 						{matches.map((member) => (
 							<li key={member.id} className="min-w-0">
+								<Item asChild interactive size="sm" className="rounded-md">
 								<button
 									type="button"
 									disabled={busy === member.id}
@@ -100,14 +108,14 @@ export function ListEditors({ listId, ownerId, editors }: { listId: string; owne
 											},
 										)
 									}
-									className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
 								>
-									<span className="min-w-0 [overflow-wrap:anywhere]">{member.name}</span>
-									<span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+									<ItemContent><ItemTitle className="whitespace-normal [overflow-wrap:anywhere]">{member.name}</ItemTitle></ItemContent>
+									<ItemActions>
 										<Plus className="size-3.5" aria-hidden />
 										Add
-									</span>
+									</ItemActions>
 								</button>
+								</Item>
 							</li>
 						))}
 					</ul>

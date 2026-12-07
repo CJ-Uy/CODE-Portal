@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { signInPath } from "@/server/auth/sign-in";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, ClipboardList, Plus } from "lucide-react";
 import { AdminIntro } from "@/components/portal/admin-intro";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/codeponents/item";
 import { getRepositories } from "@/db";
 import { formatEstimate } from "@/lib/feedback/editor-input";
 import { estimateSeconds } from "@/lib/feedback/stats";
@@ -39,32 +41,30 @@ export default async function FeedbackTemplatesPage() {
 					</Link>
 				</Button>
 			</div>
-			<section aria-label="Templates" className="divide-y divide-border/50 rounded-xl border border-border/60 bg-card">
-				{templates.length === 0 ? (
-					<p className="px-4 py-5 text-sm text-muted-foreground">No templates yet.</p>
-				) : (
-					templates.map((template) => (
-						<Link
-							key={template.id}
-							href={`/portal/admin/content/surveys/templates/${template.id}`}
-							className="group flex items-center justify-between gap-3 px-4 py-4 text-sm first:rounded-t-xl last:rounded-b-xl hover:bg-secondary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-						>
-							<span className="grid min-w-0 gap-1">
-								<span className="min-w-0 font-medium [overflow-wrap:anywhere]">{template.name}</span>
-								{template.description ? <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">{template.description}</span> : null}
-								<span className="text-muted-foreground">
-									{template.questionsJson.length} {template.questionsJson.length === 1 ? "question" : "questions"} &middot;{" "}
-									{formatEstimate(estimateSeconds(template.questionsJson))}
-								</span>
-							</span>
-							<span className="flex shrink-0 items-center gap-1 text-muted-foreground">
-								<span className="sr-only">Edit</span>
-								<ChevronRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
-							</span>
-						</Link>
-					))
-				)}
-			</section>
+			{templates.length === 0 ? (
+				<EmptyState className="rounded-xl border border-dashed">
+					<EmptyStateIcon><ClipboardList /></EmptyStateIcon>
+					<EmptyStateTitle>No templates yet</EmptyStateTitle>
+					<EmptyStateDescription>Create a template to reuse question sets for future event feedback.</EmptyStateDescription>
+				</EmptyState>
+			) : (
+				<ItemGroup aria-label="Templates">
+					{templates.map((template) => (
+						<Item key={template.id} asChild variant="outline" className="group">
+							<Link href={`/portal/admin/content/surveys/templates/${template.id}`}>
+								<ItemContent>
+									<ItemTitle className="overflow-visible text-clip whitespace-normal [overflow-wrap:anywhere]">{template.name}</ItemTitle>
+									{template.description ? <ItemDescription className="[overflow-wrap:anywhere]">{template.description}</ItemDescription> : null}
+									<ItemDescription>
+										{template.questionsJson.length} {template.questionsJson.length === 1 ? "question" : "questions"} &middot; {formatEstimate(estimateSeconds(template.questionsJson))}
+									</ItemDescription>
+								</ItemContent>
+								<ItemActions><span className="sr-only">Edit</span><ChevronRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" /></ItemActions>
+							</Link>
+						</Item>
+					))}
+				</ItemGroup>
+			)}
 		</div>
 	);
 }

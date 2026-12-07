@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
 import { type RunningResult, updateRunningAction } from "../actions";
 
 export type RunningControlsProps = {
@@ -46,10 +47,7 @@ export function RunningControls({ surveyId, closesAt, timeClosed, reminder }: Ru
 
 			<form action={formAction} className="flex min-w-0 flex-wrap items-end gap-3">
 				{hidden("closesAt")}
-				<label className="grid min-w-0 flex-1 basis-48 gap-2 text-sm font-medium">
-					Closes at
-					<Input key={closesAt} name="closesAt" type="datetime-local" defaultValue={closesAt} required />
-				</label>
+				<Field className="min-w-0 flex-1 basis-48"><FieldLabel htmlFor={`running-survey-${surveyId}-closes-at`}>Closes at</FieldLabel><Input id={`running-survey-${surveyId}-closes-at`} key={closesAt} name="closesAt" type="datetime-local" defaultValue={closesAt} required /></Field>
 				<Button type="submit" variant="outline" disabled={pending}>
 					Update
 				</Button>

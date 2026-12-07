@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AttendanceStatusCell } from "@/components/portal/attendance-status-cell";
 import { RetentionGrid, RetentionVerdict } from "@/components/retention-parts";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/codeponents/item";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/codeponents/table";
 import { getRepositories } from "@/db";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { getDb } from "@/db/client";
@@ -74,7 +77,7 @@ export default async function AdminMemberProfilePage({
 	return (
 		<div className="grid gap-5">
 			<header className="border-b border-border pb-5">
-				<h1 className="min-w-0 break-all font-heading text-3xl tracking-tight text-primary sm:text-4xl">{memberName}</h1>
+				<h1 className="min-w-0 break-all font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink text-balance">{memberName}</h1>
 				<div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
 					<span className="min-w-0 break-all">{member.email}</span>
 					<span className="capitalize">{member.status}</span>
@@ -94,8 +97,8 @@ export default async function AdminMemberProfilePage({
 			<section className="grid gap-3">
 				{sectionTitle("Points by type")}
 				<Card>
-					<CardContent className="divide-y divide-border p-0">
-						{pointTotals.filter((row) => row.total !== 0).length === 0 ? <p className="px-4 py-2.5 text-sm text-muted-foreground">No points yet. Add a manual record or scan attendance to populate this section.</p> : pointTotals.filter((row) => row.total !== 0).map((row) => <div key={row.pointTypeId} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"><span className="min-w-0 break-all font-medium">{row.label}</span><span className="tabular-nums">{formatPoints(row.total)}</span></div>)}
+					<CardContent className="p-3">
+						{pointTotals.filter((row) => row.total !== 0).length === 0 ? <EmptyState className="min-h-32"><EmptyStateTitle>No points yet</EmptyStateTitle><EmptyStateDescription>Add a manual record or scan attendance to populate this section.</EmptyStateDescription></EmptyState> : <ItemGroup>{pointTotals.filter((row) => row.total !== 0).map((row) => <Item key={row.pointTypeId} variant="muted"><ItemContent><ItemTitle className="overflow-visible text-clip whitespace-normal break-all">{row.label}</ItemTitle></ItemContent><span className="shrink-0 tabular-nums font-medium">{formatPoints(row.total)}</span></Item>)}</ItemGroup>}
 					</CardContent>
 				</Card>
 			</section>
@@ -103,13 +106,13 @@ export default async function AdminMemberProfilePage({
 			<section className="grid gap-3">
 				{sectionTitle("Events attended")}
 				<Card>
-					<CardContent className="overflow-x-auto p-0">
-						<table className="w-full min-w-[760px] text-left text-sm">
-							<thead className="border-b border-border text-xs uppercase tracking-[0.08em] text-muted-foreground"><tr><th className="px-4 py-2.5 font-semibold">Event</th><th className="px-4 py-2.5 font-semibold">Date</th><th className="px-4 py-2.5 font-semibold">Scanned at</th><th className="px-4 py-2.5 font-semibold">Status</th><th className="px-4 py-2.5 text-right font-semibold">Points</th></tr></thead>
-							<tbody className="divide-y divide-border">
-								{attendanceRows.length === 0 ? <tr><td className="px-4 py-2.5 text-muted-foreground" colSpan={5}>No event attendance yet. RSVP or scan attendance to populate this section.</td></tr> : attendanceRows.map((row) => <tr key={row.eventId} className={!row.scannedAt ? "text-muted-foreground" : undefined}><td className="min-w-0 px-4 py-2.5"><span className="break-all font-medium">{row.eventTitle}</span></td><td className="px-4 py-2.5 tabular-nums">{formatDate(row.startsAt)}</td><td className="px-4 py-2.5 tabular-nums">{row.scannedAt ? formatTime(row.scannedAt) : ""}</td><td className="px-4 py-2.5"><AttendanceStatusCell scannedAt={row.scannedAt} startsAt={row.startsAt} graceMinutes={row.graceMinutes} /></td><td className="px-4 py-2.5 text-right tabular-nums">{formatPoints(row.pointsEarned)}</td></tr>)}
-							</tbody>
-						</table>
+					<CardContent className="p-0">
+						<Table aria-label="Events attended" className="min-w-[760px]">
+							<TableHeader><TableRow><TableHead>Event</TableHead><TableHead>Date</TableHead><TableHead>Scanned at</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Points</TableHead></TableRow></TableHeader>
+							<TableBody>
+								{attendanceRows.length === 0 ? <TableRow><TableCell colSpan={5} className="p-0"><EmptyState className="min-h-32"><EmptyStateTitle>No event attendance yet</EmptyStateTitle><EmptyStateDescription>RSVP or scan attendance to populate this section.</EmptyStateDescription></EmptyState></TableCell></TableRow> : attendanceRows.map((row) => <TableRow key={row.eventId} className={!row.scannedAt ? "text-muted-foreground" : undefined}><TableCell className="min-w-0"><span className="break-all font-medium">{row.eventTitle}</span></TableCell><TableCell className="tabular-nums">{formatDate(row.startsAt)}</TableCell><TableCell className="tabular-nums">{row.scannedAt ? formatTime(row.scannedAt) : ""}</TableCell><TableCell><AttendanceStatusCell scannedAt={row.scannedAt} startsAt={row.startsAt} graceMinutes={row.graceMinutes} /></TableCell><TableCell className="text-right tabular-nums">{formatPoints(row.pointsEarned)}</TableCell></TableRow>)}
+							</TableBody>
+						</Table>
 					</CardContent>
 				</Card>
 			</section>
@@ -117,13 +120,13 @@ export default async function AdminMemberProfilePage({
 			<section className="grid gap-3">
 				{sectionTitle("Ledger")}
 				<Card>
-					<CardContent className="overflow-x-auto p-0">
-						<table className="w-full min-w-[760px] text-left text-sm">
-							<thead className="border-b border-border text-xs uppercase tracking-[0.08em] text-muted-foreground"><tr><th className="px-4 py-2.5 font-semibold">Recorded</th><th className="px-4 py-2.5 font-semibold">Point type</th><th className="px-4 py-2.5 font-semibold">Reason</th><th className="px-4 py-2.5 text-right font-semibold">Points</th></tr></thead>
-							<tbody className="divide-y divide-border">
-								{ledgerRows.length === 0 ? <tr><td className="px-4 py-2.5 text-muted-foreground" colSpan={4}>No point records yet. Add a manual record or scan attendance to populate the ledger.</td></tr> : ledgerRows.map((row) => <tr key={row.recordId}><td className="px-4 py-2.5 tabular-nums text-muted-foreground">{formatDateTime(row.recordedAt)}</td><td className="min-w-0 break-all px-4 py-2.5">{row.pointTypeLabel}</td><td className="min-w-0 break-all px-4 py-2.5">{row.eventTitle ?? row.reason}</td><td className="px-4 py-2.5 text-right tabular-nums">{row.points ?? 0}</td></tr>)}
-							</tbody>
-						</table>
+					<CardContent className="p-0">
+						<Table aria-label="Points ledger" className="min-w-[760px]">
+							<TableHeader><TableRow><TableHead>Recorded</TableHead><TableHead>Point type</TableHead><TableHead>Reason</TableHead><TableHead className="text-right">Points</TableHead></TableRow></TableHeader>
+							<TableBody>
+								{ledgerRows.length === 0 ? <TableRow><TableCell colSpan={4} className="p-0"><EmptyState className="min-h-32"><EmptyStateTitle>No point records yet</EmptyStateTitle><EmptyStateDescription>Add a manual record or scan attendance to populate the ledger.</EmptyStateDescription></EmptyState></TableCell></TableRow> : ledgerRows.map((row) => <TableRow key={row.recordId}><TableCell className="tabular-nums text-muted-foreground">{formatDateTime(row.recordedAt)}</TableCell><TableCell className="min-w-0 break-all">{row.pointTypeLabel}</TableCell><TableCell className="min-w-0 break-all">{row.eventTitle ?? row.reason}</TableCell><TableCell className="text-right tabular-nums">{row.points ?? 0}</TableCell></TableRow>)}
+							</TableBody>
+						</Table>
 					</CardContent>
 				</Card>
 				<Pager basePath={`/portal/admin/members/${id}`} params={urlParams} page={query.page} hasNext={ledgerRows.length === PAGE_SIZE} />

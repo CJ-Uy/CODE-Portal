@@ -7,9 +7,12 @@ import { AdminIntro } from "@/components/portal/admin-intro";
 import { BlockEditor, Segmented, type EventOption, type PreviewPerson } from "@/components/email/block-editor";
 import { HtmlEditor } from "@/components/email/html-editor";
 import { TaggedField } from "@/components/email/tagged-field";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/codeponents/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/codeponents/card";
+import { Field, FieldLabel } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Select } from "@/components/codeponents/select";
+import { useToast } from "@/components/codeponents/toast";
 import { newHtmlBlock } from "@/lib/email/blocks";
 import { htmlBodyOf } from "@/lib/email/html";
 import { blocksToHtml } from "@/lib/email/render";
@@ -157,14 +160,13 @@ export function TemplateEditor({
 			</div>
 			{error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
 
-			<div className="grid gap-4 rounded-xl border border-border bg-card p-4 md:grid-cols-2">
-				<label className="grid gap-2 text-sm font-medium">
-					Template name
-					<Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Weekly update" maxLength={80} autoFocus={!initial.id} />
-				</label>
-				<label className="grid gap-2 text-sm font-medium">
-					Default category
-					<select value={categoryId ?? ""} onChange={(e) => setCategoryId(e.target.value || null)} className="h-9 rounded-md border border-input bg-background px-3 text-sm">
+			<Card className="gap-0">
+				<CardHeader><CardTitle>Template defaults</CardTitle></CardHeader>
+				<CardContent className="grid gap-4 md:grid-cols-2">
+					<Field><FieldLabel htmlFor="email-template-name">Template name</FieldLabel><Input id="email-template-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Weekly update" maxLength={80} autoFocus={!initial.id} /></Field>
+					<Field>
+					<FieldLabel htmlFor="email-template-category">Default category</FieldLabel>
+					<Select id="email-template-category" value={categoryId ?? ""} onChange={(e) => setCategoryId(e.target.value || null)}>
 						<option value="">None</option>
 						{categories.map((c) => (
 							<option key={c.id} value={c.id}>
@@ -172,11 +174,12 @@ export function TemplateEditor({
 								{c.required ? " (required)" : ""}
 							</option>
 						))}
-					</select>
-				</label>
+					</Select>
+					</Field>
 				<TaggedField label="Subject" value={subject} onChange={setSubject} maxLength={200} placeholder="This week at CODE" />
 				<TaggedField label="Preview text" value={preheader} onChange={setPreheader} maxLength={200} hint="Shown after the subject in most inboxes." />
-			</div>
+				</CardContent>
+			</Card>
 
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 				<Segmented

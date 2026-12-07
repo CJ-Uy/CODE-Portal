@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Settings2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getRepositories } from "@/db";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 import { requireActor } from "@/server/auth/actor";
 import { can } from "@/server/auth/permissions";
 import { isFeatureEnabled } from "@/server/features";
@@ -21,7 +21,7 @@ export default async function MentsPage({ searchParams }: { searchParams: Promis
 	return (
 		<div className="grid min-w-0 gap-6">
 			<header className="flex flex-wrap items-start justify-between gap-3">
-				<div><h1 className="font-heading text-3xl sm:text-4xl">Ments Tree</h1><p className="mt-1 max-w-2xl leading-6 text-muted-foreground">One community, generations of connections. Find yourself, then follow your Ments line.</p></div>
+				<div><h1 className="font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink text-balance">Ments Tree</h1><p className="mt-1 max-w-2xl text-code-body leading-6 text-code-muted">One community, generations of connections. Find yourself, then follow your Ments line.</p></div>
 				{can(actor, "member:manage") ? <Button asChild variant="outline" size="sm"><Link href="/portal/admin/members/ments"><Settings2 className="size-4" /> Manage tree</Link></Button> : null}
 			</header>
 			<MentsTree people={people} memberId={actor.memberId} myPersonId={myPerson?.id} initialId={typeof params.person === "string" ? params.person : undefined} />

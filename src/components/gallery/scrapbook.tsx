@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Heart, ImageOff, Play } from "lucide-react";
+import { Button } from "@/components/codeponents/button";
 import { formatDuration, galleryThumbUrl } from "@/lib/gallery/view";
 import { cn } from "@/lib/utils";
 import type { GalleryGroup, GalleryTileItem } from "./gallery-timeline";
@@ -23,7 +24,7 @@ export function Scrapbook<T extends ScrapbookItem>({ groups, onOpen }: { groups:
 				<section key={group.key} aria-labelledby={group.label ? `page-${group.key}` : undefined} className="grid gap-4">
 					{group.label ? (
 						<h2 id={`page-${group.key}`} className="flex flex-wrap items-baseline gap-x-3">
-							<span className="font-heading text-2xl leading-tight">{group.label}</span>
+							<span className="font-sans text-2xl leading-tight">{group.label}</span>
 							{group.detail ? <span className="font-sans text-sm text-muted-foreground">{group.detail}</span> : null}
 						</h2>
 					) : null}
@@ -45,8 +46,9 @@ function Print({ item, onOpen }: { item: ScrapbookItem; onOpen(): void }) {
 	const src = galleryThumbUrl(item);
 	const label = item.caption || item.originalName || (item.kind === "video" ? "Video" : "Photo");
 	return (
-		<button
+		<Button
 			type="button"
+			variant="ghost"
 			onClick={onOpen}
 			aria-label={`Open ${label}`}
 			style={{ rotate: `${tiltFor(item.id)}deg` }}
@@ -70,7 +72,7 @@ function Print({ item, onOpen }: { item: ScrapbookItem; onOpen(): void }) {
 			</span>
 			{item.caption || item.heartCount ? (
 				<span className="flex items-start gap-2 px-1 pt-2">
-					{item.caption ? <span className="line-clamp-3 min-w-0 flex-1 [overflow-wrap:anywhere] font-heading text-[0.95rem] italic leading-snug text-[#3d5266]">{item.caption}</span> : <span className="flex-1" />}
+					{item.caption ? <span className="line-clamp-3 min-w-0 flex-1 [overflow-wrap:anywhere] font-sans text-[0.95rem] italic leading-snug text-[#3d5266]">{item.caption}</span> : <span className="flex-1" />}
 					{item.heartCount ? (
 						<span className="inline-flex shrink-0 items-center gap-0.5 pt-0.5 text-xs font-semibold text-[#0c315c] tabular-nums" aria-label={`${item.heartCount} ${item.heartCount === 1 ? "heart" : "hearts"}`}>
 							<Heart className={cn("size-3.5 fill-current")} aria-hidden />
@@ -79,6 +81,6 @@ function Print({ item, onOpen }: { item: ScrapbookItem; onOpen(): void }) {
 					) : null}
 				</span>
 			) : null}
-		</button>
+		</Button>
 	);
 }

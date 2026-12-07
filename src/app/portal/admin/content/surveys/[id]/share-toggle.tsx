@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 import { type RunningResult, updateRunningAction } from "../actions";
 
 /**

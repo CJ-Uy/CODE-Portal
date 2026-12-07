@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
+import { Card } from "@/components/codeponents/card";
 import { showSaveCount } from "@/lib/library/activity";
 import type { LibraryCardFields } from "@/lib/library/card-fields";
 import { KIND_LABELS, READINESS_LABELS, SOURCE_LABELS } from "@/lib/library/taxonomy";
@@ -24,34 +25,35 @@ export function LibraryItemCard({ card, compact = false, className }: { card: Li
 	const footer = [saved, readiness].filter(Boolean);
 
 	return (
-		<article
+		<Card
 			className={cn(
-				"relative flex h-full min-w-0 flex-col gap-1 rounded-xl border border-border bg-card transition-colors hover:border-accent has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring",
-				compact ? "p-3" : "p-4",
+				"relative h-full min-w-0 border border-border transition-colors hover:border-accent has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring",
 				className,
 			)}
 		>
-			<Link
-				href={`/portal/library/${card.id}`}
-				className={cn("min-w-0 font-medium leading-snug [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none", compact && "line-clamp-2 text-sm")}
-			>
-				{card.title}
-			</Link>
-			<p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-				<span>
-					{KIND_LABELS[card.kind]} · {SOURCE_LABELS[card.source]}
-				</span>
-				{card.confidentiality === "confidential" ? (
-					<span className="inline-flex items-center gap-1 font-medium text-foreground">
-						<Lock className="size-3" aria-hidden />
-						Confidential
+			<article className={cn("relative flex h-full min-w-0 flex-col gap-1", compact ? "p-3" : "p-4")}>
+				<Link
+					href={`/portal/library/${card.id}`}
+					className={cn("min-w-0 font-medium leading-snug [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none", compact && "line-clamp-2 text-sm")}
+				>
+					{card.title}
+				</Link>
+				<p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+					<span>
+						{KIND_LABELS[card.kind]} · {SOURCE_LABELS[card.source]}
 					</span>
-				) : null}
-			</p>
-			{!compact && card.dek ? <p className="line-clamp-2 min-w-0 text-sm text-muted-foreground [overflow-wrap:anywhere]">{card.dek}</p> : null}
-			{byline ? <p className="line-clamp-2 min-w-0 [overflow-wrap:anywhere] text-xs text-muted-foreground">{byline}</p> : null}
-			{!compact && tags.length > 0 ? <p className="min-w-0 [overflow-wrap:anywhere] text-xs text-muted-foreground">Tags: {tags.join(", ")}</p> : null}
-			{footer.length > 0 ? <p className="mt-auto min-w-0 pt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">{footer.join(" · ")}</p> : null}
-		</article>
+					{card.confidentiality === "confidential" ? (
+						<span className="inline-flex items-center gap-1 font-medium text-foreground">
+							<Lock className="size-3" aria-hidden />
+							Confidential
+						</span>
+					) : null}
+				</p>
+				{!compact && card.dek ? <p className="line-clamp-2 min-w-0 text-sm text-muted-foreground [overflow-wrap:anywhere]">{card.dek}</p> : null}
+				{byline ? <p className="line-clamp-2 min-w-0 [overflow-wrap:anywhere] text-sm text-muted-foreground">{byline}</p> : null}
+				{!compact && tags.length > 0 ? <p className="min-w-0 [overflow-wrap:anywhere] text-sm text-muted-foreground">Tags: {tags.join(", ")}</p> : null}
+				{footer.length > 0 ? <p className="mt-auto min-w-0 pt-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">{footer.join(" · ")}</p> : null}
+			</article>
+		</Card>
 	);
 }

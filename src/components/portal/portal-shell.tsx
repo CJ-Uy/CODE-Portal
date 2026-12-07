@@ -1,21 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { createElement, useRef, useState, type PointerEvent } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Link2, LogOut, Menu, Plus, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Suspense, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { CalendarPlus, ChevronLeft, ChevronRight, House, LayoutDashboard, Link2, LogOut, Menu, Plus, X } from "lucide-react";
 import { MemberCodeCard } from "@/components/member-code-card";
-import { Separator } from "@/components/ui/separator";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
-import { SubmitButton } from "@/components/ui/submit-button";
+import { Separator } from "@/components/codeponents/separator";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/codeponents/sheet";
+import { Avatar, AvatarFallback } from "@/components/codeponents/avatar";
+import { Button } from "@/components/codeponents/button";
+import { BottomNavigation } from "@/components/codeponents/bottom-navigation";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/codeponents/item";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/codeponents/sidebar";
+import { SubmitButton } from "@/components/codeponents/submit-button";
 import { cn } from "@/lib/utils";
 import { Breadcrumb } from "./breadcrumb";
 import { AdminNavigation } from "./admin-navigation";
-import { MemberAvatar } from "./member-avatar";
+import { NavigationProgress } from "./navigation-progress";
 import { adminNav, sectionFor, visiblePrimaryNav, visibleNavGroups, visibleMobileNav, type NavItem } from "./nav-items";
+import { PortalCommandMenu, type PortalCommandItem } from "./portal-command-menu";
 import type { FeatureFlags } from "@/server/features";
-import { navPinIconFor } from "./nav-pin-icons";
 import { crumbFor } from "@/app/portal/admin/nav";
 
 export type AdminNavGroup = { segment: string; label: string; href: string; pages: { href: string; label: string }[] };
@@ -23,7 +27,8 @@ export type AdminNavGroup = { segment: string; label: string; href: string; page
 export type PortalShellProps = {
 	member: { displayName: string; initials: string; subtitle?: string };
 	memberId: string;
-	navPins: { id: string; label: string; url: string; icon: string }[];
+	desktopPinnedLinks: React.ReactNode;
+	mobilePinnedLinks: React.ReactNode;
 	showAdmin: boolean;
 	adminGroups: AdminNavGroup[];
 	/** Release flags, resolved server-side. Plain booleans so they cross the client boundary. */
@@ -37,35 +42,36 @@ function isActive(pathname: string, href: string): boolean {
 	return href === "/portal" ? pathname === "/portal" : pathname.startsWith(href);
 }
 
+function navigateFromAnchor(event: MouseEvent<HTMLAnchorElement>, href: string, router: ReturnType<typeof useRouter>) {
+	if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+	event.preventDefault();
+	router.push(href);
+}
 
 function RailItem({ item, pathname }: { item: NavItem; pathname: string }) {
 	const Icon = item.icon;
 	const on = isActive(pathname, item.href);
+	const router = useRouter();
 	return (
-		<Link
-			href={item.href}
-			aria-current={on ? "page" : undefined}
-			className={cn(
-				"relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-secondary",
-				on ? "bg-white/10 text-primary-foreground" : "text-primary-foreground/65 hover:bg-white/5 hover:text-primary-foreground",
-			)}
-		>
-			{on ? (
-				<span className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r bg-secondary" aria-hidden />
-			) : null}
-			<Icon className="size-5" />
-			<span className="flex-1">{item.label}</span>
-			{item.id === "admin" ? (
-				<span className="rounded-full bg-white/15 px-2 py-0.5 text-[0.6rem] font-bold tracking-wide text-accent-foreground">
-					ADMIN
-				</span>
-			) : null}
-		</Link>
+		<SidebarMenuItem>
+			<SidebarMenuButton
+				href={item.href}
+				isActive={on}
+					aria-label={item.label}
+					title={item.label}
+				onClick={(event) => navigateFromAnchor(event, item.href, router)}
+					className="relative w-full justify-center text-primary-foreground/65 hover:bg-white/5 hover:text-primary-foreground focus-visible:ring-secondary data-[active=true]:bg-white/10 data-[active=true]:text-primary-foreground data-[active=true]:before:bg-secondary [&[data-active=true]>svg]:text-secondary xl:justify-start"
+			>
+				<Icon className="size-5" />
+					<span className="sr-only xl:not-sr-only xl:flex-1">{item.label}</span>
+			</SidebarMenuButton>
+		</SidebarMenuItem>
 	);
 }
 
-export function PortalShell({ member, memberId, navPins, showAdmin, adminGroups, flags, bell, signOutAction, children }: PortalShellProps) {
+export function PortalShell({ member, memberId, desktopPinnedLinks, mobilePinnedLinks, showAdmin, adminGroups, flags, bell, signOutAction, children }: PortalShellProps) {
 	const pathname = usePathname();
+	const router = useRouter();
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [drag, setDrag] = useState({ y: 0, active: false, touched: false });
 	const dragStart = useRef<{ id: number; y: number } | null>(null);
@@ -105,162 +111,172 @@ export function PortalShell({ member, memberId, navPins, showAdmin, adminGroups,
 	// but a visible link to a 404 reads as a broken portal rather than an unshipped one.
 	const primary = visiblePrimaryNav(flags);
 	const groups = visibleNavGroups(flags);
+	const desktopItems = [...primary, ...groups.flatMap((group) => group.items)];
 	const mobile = visibleMobileNav(flags);
-	const sheetGroups = groups
-		.map((group) => ({ ...group, items: group.items.filter((item) => !mobile.some((tab) => tab.id === item.id)) }))
-		.filter((group) => group.items.length > 0);
-	if (showAdmin) sheetGroups.push({ label: "Administration", items: [adminNav] });
-	const leftTabs = mobile.slice(0, 2);
-	const rightTabs = mobile.slice(2, 4);
+	const sheetItems = groups.flatMap((group) => group.items).filter((item) => !mobile.some((tab) => tab.id === item.id));
+	if (showAdmin) sheetItems.push(adminNav);
+	const commandItems: PortalCommandItem[] = [
+		...primary.map((item) => ({ label: item.label, href: item.href, group: "Workspace" })),
+		...groups.flatMap((group) => group.items.map((item) => ({ label: item.label, href: item.href, group: group.label }))),
+		...(showAdmin
+			? [
+					{ label: "Admin overview", href: "/portal/admin", group: "Administration" },
+					...adminGroups.flatMap((group) => group.pages.map((page) => ({ label: page.label, href: page.href, group: group.label }))),
+				]
+			: []),
+	];
+	const activeMobileItem = mobile.find((item) => isActive(pathname, item.href));
+	const mobileNavigationItems = [
+		...mobile.slice(0, 2).map((item) => ({ value: item.id, label: item.label, icon: item.icon })),
+		{
+			value: "quick-actions",
+			label: "More",
+			icon: Plus,
+			ariaLabel: "Open portal menu",
+			ariaExpanded: menuOpen,
+			action: true,
+		},
+		...mobile.slice(2).map((item) => ({ value: item.id, label: item.label, icon: item.icon })),
+	];
 
 	return (
-		<div className="min-h-screen bg-background text-foreground lg:flex">
+			<div className={`portal-shell min-h-screen ${pathname === "/portal" ? "bg-code-canvas" : "bg-background"} text-foreground min-[900px]:flex`}>
+			<Suspense fallback={null}><NavigationProgress /></Suspense>
 			<a href="#portal-content" className="sr-only z-50 rounded-md bg-card px-4 py-3 text-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
 			{/* Desktop sidebar rail */}
-			<aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-1 bg-primary px-4 py-6 text-primary-foreground lg:flex">
-				<Link href="/portal" aria-label="Ateneo CODE home" className="mb-4 flex items-center gap-2.5 px-2">
+				<Sidebar className="sticky top-0 hidden h-dvh w-20 shrink-0 gap-1 px-2 py-4 min-[900px]:flex xl:w-60 xl:px-3">
+					<SidebarHeader className="mb-3 min-h-[4rem] justify-center border-b border-white/10 px-0 pb-3 xl:justify-start xl:px-2">
+						<Link href="/portal" aria-label="Ateneo CODE home" className="flex items-center justify-center gap-2.5 xl:justify-start">
 					{/* eslint-disable-next-line @next/next/no-img-element */}
 					<img src="/code-falcon-white.png" alt="" className="h-9 w-auto" />
-					<span className="flex flex-col leading-none">
-						<span className="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-primary-foreground/70">
-							Ateneo
-						</span>
-						<span className="font-heading text-xl font-bold leading-tight tracking-tight">CODE</span>
+						<span className="hidden flex-col leading-none xl:flex">
+						<span className="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-primary-foreground/70">Ateneo</span>
+						<span className="font-sans font-semibold text-xl font-bold leading-tight tracking-normal">CODE</span>
 					</span>
-				</Link>
+					</Link>
+				</SidebarHeader>
+				<SidebarContent className="portal-nav-scroll min-h-0 px-0 pb-0 pr-1">
 				{inAdmin ? (
 					<>
-						<Link
-							href="/portal"
-							className="mb-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-primary-foreground/70 transition-colors hover:bg-white/5 hover:text-primary-foreground"
-						>
-							<ChevronLeft className="size-5" />
-							Back to portal
-						</Link>
+						<SidebarMenu>
+							<SidebarMenuItem>
+									<SidebarMenuButton href="/portal" aria-label="Back to portal" title="Back to portal" onClick={(event) => navigateFromAnchor(event, "/portal", router)} className="w-full justify-center text-primary-foreground/75 hover:bg-white/5 hover:text-primary-foreground xl:justify-start">
+									<ChevronLeft className="size-5" />
+										<span className="sr-only xl:not-sr-only">Back to portal</span>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+						</SidebarMenu>
 						<Separator className="my-2 bg-white/10" />
-						<div className="portal-nav-scroll min-h-0 flex-1 overflow-y-auto pr-1"><AdminNavigation groups={adminGroups} pathname={pathname} /></div>
+						<AdminNavigation groups={adminGroups} pathname={pathname} />
 					</>
 				) : (
-					<div className="portal-nav-scroll min-h-0 flex-1 overflow-y-auto pr-1">
-						<nav className="flex flex-col gap-1" aria-label="Portal modules">
-							{primary.map((item) => (
-								<RailItem key={item.id} item={item} pathname={pathname} />
-							))}
-							{groups.map((group) => (
-								<div key={group.label} role="group" aria-label={group.label} className="mt-4 flex flex-col gap-0.5">
-									<p className="px-3 pb-1 text-xs font-semibold text-primary-foreground/70">{group.label}</p>
-									{group.items.map((item) => <RailItem key={item.id} item={item} pathname={pathname} />)}
-								</div>
-							))}
-							{navPins.length > 0 ? (
-								<>
-									<p className="px-3 pb-1 pt-3 text-xs font-semibold text-primary-foreground/70">Pinned links</p>
-									{navPins.map((pin) => (
-										<PinnedNavLink key={pin.id} pin={pin} />
-									))}
-								</>
-							) : null}
-						</nav>
-					</div>
+					<nav aria-label="Portal modules">
+							<SidebarMenu>
+							{desktopItems.map((item) => <RailItem key={item.id} item={item} pathname={pathname} />)}
+						</SidebarMenu>
+						{desktopPinnedLinks}
+					</nav>
 				)}
+				</SidebarContent>
+				<SidebarFooter className="border-t-0 px-0 py-0">
 				<div className="mt-auto pt-2">
 					{!inAdmin && showAdmin ? (
 						<div className="pb-1">
-							<RailItem item={adminNav} pathname={pathname} />
+							<SidebarMenu><RailItem item={adminNav} pathname={pathname} /></SidebarMenu>
 						</div>
 					) : null}
 					<Separator className="mb-2 bg-white/10" />
-					<div className="flex items-center gap-2 rounded-xl p-2 transition-colors hover:bg-white/5">
-						<MemberAvatar initials={member.initials} />
-						<div className="min-w-0 flex-1 leading-tight">
-							<p className="truncate text-sm font-semibold text-primary-foreground">{member.displayName}</p>
-							{member.subtitle ? <p className="truncate text-xs text-primary-foreground/60">{member.subtitle}</p> : null}
-						</div>
-						<form action={signOutAction} className="shrink-0">
-							<SubmitButton
-								type="submit"
-								aria-label="Sign out"
-								title="Sign out"
-								className="grid size-8 place-items-center rounded-lg text-primary-foreground/60 transition-colors hover:bg-white/10 hover:text-primary-foreground"
-							>
-								<LogOut className="size-4" />
-							</SubmitButton>
-						</form>
-					</div>
+						<Item size="sm" className="flex-col items-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-0 py-2 text-primary-foreground xl:flex-row xl:gap-2.5 xl:px-2">
+								<ItemMedia variant="avatar" className="bg-transparent">
+							<Avatar aria-hidden className="size-9 bg-accent text-accent-foreground">
+										<AvatarFallback className="bg-accent text-sm text-accent-foreground">{member.initials}</AvatarFallback>
+							</Avatar>
+						</ItemMedia>
+							<ItemContent className="sr-only xl:not-sr-only xl:grid xl:min-w-0 xl:flex-1">
+									<ItemTitle className="text-primary-foreground">{member.displayName}</ItemTitle>
+							{member.subtitle ? <ItemDescription className="truncate text-xs text-primary-foreground/60">{member.subtitle}</ItemDescription> : null}
+						</ItemContent>
+							<ItemActions className="self-center xl:ml-auto xl:self-auto">
+							<form action={signOutAction} className="shrink-0">
+								<SubmitButton
+									type="submit"
+									aria-label="Sign out"
+									title="Sign out"
+									className="grid size-9 place-items-center rounded-lg text-primary-foreground/70 transition-colors hover:bg-white/10 hover:text-primary-foreground"
+								>
+									<LogOut className="size-4" />
+								</SubmitButton>
+							</form>
+						</ItemActions>
+					</Item>
 				</div>
-			</aside>
+				</SidebarFooter>
+			</Sidebar>
 
-			<div className="flex min-h-screen w-full min-w-0 flex-col">
+			<SidebarInset className="min-h-screen w-full">
 				{/* Top bar: navy app bar on mobile, light utility bar on desktop. */}
-				<header className="sticky top-0 z-30 flex items-center justify-between gap-4 bg-primary px-4 py-3 text-primary-foreground sm:px-6 lg:border-b lg:border-border lg:bg-card lg:text-card-foreground lg:px-8">
-					<Link href="/portal" aria-label="Ateneo CODE home" className="flex items-center gap-2 lg:hidden">
+					<header className="sticky top-0 z-30 flex items-center justify-between gap-4 bg-primary px-4 py-3 text-primary-foreground sm:px-6 min-[900px]:border-b min-[900px]:border-border min-[900px]:bg-card min-[900px]:px-8 min-[900px]:text-card-foreground">
+						<Link href="/portal" aria-label="Ateneo CODE home" className="flex items-center gap-2 min-[900px]:hidden">
 						{/* eslint-disable-next-line @next/next/no-img-element */}
 						<img src="/code-falcon-white.png" alt="" className="h-8 w-auto" />
 						<span className="flex flex-col leading-none">
-							<span className="text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-primary-foreground/70">
-								Ateneo
-							</span>
-							<span className="font-heading text-lg font-bold leading-tight tracking-tight">CODE</span>
+							<span className="text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-primary-foreground/70">Ateneo</span>
+							<span className="font-sans font-semibold text-lg font-bold leading-tight tracking-normal">CODE</span>
 						</span>
 					</Link>
-					<div className="hidden min-w-0 flex-1 lg:block">
+						<div className="hidden min-w-0 flex-1 min-[900px]:block">
 						{inAdmin ? (
 							<Breadcrumb items={[{ label: "Portal", href: "/portal" }, ...crumbFor(pathname)]} />
 						) : section.atRoot ? (
-							<p className="truncate text-sm font-semibold text-muted-foreground">{section.label}</p>
+							pathname === "/portal" ? null : <p className="truncate text-sm text-muted-foreground">{section.label}</p>
 						) : (
-							<Link href={section.href} className="inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+								<Link href={section.href} className="inline-flex min-h-10 items-center gap-1 rounded-md text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
 								<ChevronLeft className="size-4" aria-hidden />
 								{section.label}
 							</Link>
 						)}
 					</div>
 					<div className="flex items-center gap-2">
+						<PortalCommandMenu items={commandItems} />
 						{bell}
 					</div>
 				</header>
-				{inAdmin ? <div className="border-b border-border/60 bg-card px-4 py-2 sm:px-6 lg:hidden"><Breadcrumb items={[{ label: "Portal", href: "/portal" }, ...crumbFor(pathname)]} /></div> : null}
-				<main id="portal-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none sm:px-6 lg:px-8 lg:py-8 lg:pb-10">{children}</main>
-			</div>
+					{inAdmin ? <div className="border-b border-border/60 bg-card px-4 py-2 sm:px-6 min-[900px]:hidden"><Breadcrumb items={[{ label: "Portal", href: "/portal" }, ...crumbFor(pathname)]} /></div> : null}
+				<div id="portal-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none sm:px-6 lg:px-8 lg:py-8 min-[900px]:pb-10">{children}</div>
+			</SidebarInset>
 
-			{/* Mobile bottom nav with a raised center FAB that opens the "More" sheet. */}
+			{/* Persistent Codeponents navigation keeps route changes inside the portal frame. */}
 			<Sheet open={menuOpen} onOpenChange={changeMenuOpen}>
 				{inAdmin ? (
-					<nav aria-label="Admin navigation" className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
-						<Button asChild variant="ghost"><Link href="/portal"><ChevronLeft /> Portal</Link></Button>
-						<Button asChild variant="ghost"><Link href="/portal/admin">Overview</Link></Button>
-						<SheetTrigger asChild><Button type="button" aria-label="Open admin menu"><Menu /> Menu</Button></SheetTrigger>
-					</nav>
+					<BottomNavigation
+						items={[
+							{ value: "portal", label: "Portal", icon: House },
+							{ value: "overview", label: "Overview", icon: LayoutDashboard },
+							{ value: "admin-menu", label: "Menu", icon: Menu, ariaLabel: "Open admin menu", ariaExpanded: menuOpen },
+						]}
+						label="Admin navigation"
+						value={pathname === "/portal/admin" ? "overview" : ""}
+						onValueChange={(value) => {
+							if (value === "admin-menu") changeMenuOpen(true);
+							else router.push(value === "portal" ? "/portal" : "/portal/admin");
+						}}
+							className="fixed inset-x-0 bottom-0 z-40 border-t border-code-line/40 min-[900px]:hidden"
+					/>
 				) : (
-				<nav
-					className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-primary pb-[env(safe-area-inset-bottom)] text-primary-foreground lg:hidden"
-					aria-label="Portal modules"
-				>
-					<div className="relative mx-auto flex h-16 max-w-md items-center justify-around px-1">
-						{leftTabs.map((item) => (
-							<BarTab key={item.id} item={item} pathname={pathname} />
-						))}
-						{/* spacer reserving room for the FAB */}
-						<span className="w-16 shrink-0" aria-hidden />
-						{rightTabs.map((item) => (
-							<BarTab key={item.id} item={item} pathname={pathname} />
-						))}
-
-						<SheetTrigger asChild>
-							<button
-								type="button"
-								aria-label="Check-in code and quick actions"
-								aria-expanded={menuOpen}
-								className={cn(
-									"absolute -top-6 left-1/2 grid size-14 -translate-x-1/2 place-items-center rounded-full bg-secondary text-primary shadow-lg ring-4 ring-background transition-transform duration-200 active:scale-90",
-									menuOpen && "rotate-45",
-								)}
-							>
-								<Plus className="size-7" />
-							</button>
-						</SheetTrigger>
-					</div>
-				</nav>
+				<BottomNavigation
+					items={mobileNavigationItems}
+					label="Portal modules"
+					value={activeMobileItem?.id ?? ""}
+					onValueChange={(value) => {
+						if (value === "quick-actions") {
+							changeMenuOpen(true);
+							return;
+						}
+						const item = mobile.find((candidate) => candidate.id === value);
+						if (item) router.push(item.href);
+					}}
+						className="fixed inset-x-0 bottom-0 z-40 border-t border-code-line/40 min-[900px]:hidden"
+				/>
 				)}
 
 				<SheetContent
@@ -284,7 +300,7 @@ export function PortalShell({ member, memberId, navPins, showAdmin, adminGroups,
 						>
 							<span className="h-1 w-10 rounded-full bg-muted-foreground/50" aria-hidden />
 						</Button>
-						<SheetTitle className="px-5 pb-4 pr-16 font-heading text-2xl">{inAdmin ? "Admin menu" : "Quick actions"}</SheetTitle>
+						<SheetTitle className="px-5 pb-4 pr-16">{inAdmin ? "Admin menu" : "Menu"}</SheetTitle>
 						<SheetDescription className="sr-only">Drag the handle down to close. Choose an action or go to another page.</SheetDescription>
 						<SheetClose asChild><Button type="button" variant="ghost" size="icon" className="absolute right-3 top-11 size-11" aria-label="Close menu"><X className="size-5" /></Button></SheetClose>
 					</div>
@@ -304,11 +320,11 @@ export function PortalShell({ member, memberId, navPins, showAdmin, adminGroups,
 					</div>
 					</> : null}
 
-					<nav className="flex flex-col border-t border-border px-2 pt-3" aria-label="More modules">
+							<nav className="flex flex-col gap-1 border-t border-border px-2 pt-3" aria-label="Portal menu">
 						{inAdmin ? (
 							<>
 								<SheetClose asChild>
-									<Link href="/portal" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold hover:bg-muted">
+										<Link href="/portal" className="flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-muted">
 										<span className="grid size-9 place-items-center rounded-lg bg-secondary text-accent">
 											<ChevronLeft className="size-5" />
 										</span>
@@ -319,49 +335,29 @@ export function PortalShell({ member, memberId, navPins, showAdmin, adminGroups,
 							</>
 						) : (
 							<>
-								{sheetGroups.map((group) => (
-									<div key={group.label} role="group" aria-label={group.label} className="pb-3">
-										<h3 className="px-3 pb-1 font-sans text-sm font-semibold text-muted-foreground">{group.label}</h3>
-										{group.items.map((item) => {
-											const Icon = item.icon;
-											return (
-												<SheetClose asChild key={item.id}>
-													<Link
-														href={item.href}
-														aria-current={isActive(pathname, item.href) ? "page" : undefined}
-														className={cn("flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", isActive(pathname, item.href) && "bg-muted")}
-													>
-														<span className="grid size-9 place-items-center rounded-lg bg-secondary text-accent">
-															<Icon className="size-5" />
-														</span>
-														<span className="flex-1">{item.label}</span>
-														<ChevronRight className="size-4 text-muted-foreground" />
-													</Link>
-												</SheetClose>
-											);
-										})}
-									</div>
-								))}
-								{navPins.length > 0 ? (
-									<div className="mt-2 border-t border-border pt-2">
-										<h3 className="px-3 pb-1 font-sans text-sm font-semibold text-muted-foreground">Pinned links</h3>
-										{navPins.map((pin) => (
-											<SheetClose asChild key={pin.id}>
-												<a
-													href={pin.url}
-													target="_blank"
-													rel="noreferrer"
-													className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold hover:bg-muted"
-												>
-													<span className="grid size-9 place-items-center rounded-lg bg-secondary text-accent">
-														<PinnedNavIcon name={pin.icon} className="size-5" />
-													</span>
-													<span className="flex-1 truncate">{pin.label}</span>
-												</a>
-											</SheetClose>
-										))}
-									</div>
-								) : null}
+								{sheetItems.map((item) => {
+									const Icon = item.icon;
+									return (
+										<SheetClose asChild key={item.id}>
+											<Link
+											href={item.href}
+											aria-current={isActive(pathname, item.href) ? "page" : undefined}
+												className={cn("flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", isActive(pathname, item.href) && "bg-muted font-medium")}
+										>
+											<span className="grid size-9 place-items-center rounded-lg bg-secondary text-accent">
+												<Icon className="size-5" />
+											</span>
+											<span className="flex-1">{item.label}</span>
+											<ChevronRight className="size-4 text-muted-foreground" />
+										</Link>
+									</SheetClose>
+									);
+								})}
+								<div onClick={(event) => {
+									if (event.target instanceof Element && event.target.closest("a[href]")) changeMenuOpen(false);
+								}}>
+									{mobilePinnedLinks}
+								</div>
 							</>
 						)}
 					</nav>
@@ -370,7 +366,7 @@ export function PortalShell({ member, memberId, navPins, showAdmin, adminGroups,
 						<form action={signOutAction}>
 							<SubmitButton
 								type="submit"
-								className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-destructive hover:bg-muted"
+												className="flex min-h-14 w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-destructive hover:bg-muted"
 							>
 								<span className="grid size-9 place-items-center rounded-lg bg-secondary">
 									<LogOut className="size-5" />
@@ -383,41 +379,5 @@ export function PortalShell({ member, memberId, navPins, showAdmin, adminGroups,
 				</SheetContent>
 			</Sheet>
 		</div>
-	);
-}
-
-function PinnedNavIcon({ name, className }: { name: string; className?: string }) {
-	return createElement(navPinIconFor(name), { className });
-}
-
-function PinnedNavLink({ pin }: { pin: { id: string; label: string; url: string; icon: string } }) {
-	return (
-		<a
-			href={pin.url}
-			target="_blank"
-			rel="noreferrer"
-			className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-primary-foreground/65 transition-colors hover:text-primary-foreground"
-		>
-			<PinnedNavIcon name={pin.icon} className="size-5" />
-			<span className="flex-1 truncate">{pin.label}</span>
-		</a>
-	);
-}
-
-function BarTab({ item, pathname }: { item: NavItem; pathname: string }) {
-	const Icon = item.icon;
-	const on = isActive(pathname, item.href);
-	return (
-		<Link
-			href={item.href}
-			aria-current={on ? "page" : undefined}
-			className={cn(
-				"flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
-				on ? "text-secondary" : "text-primary-foreground/55",
-			)}
-		>
-			<Icon className="size-5" />
-			{item.label}
-		</Link>
 	);
 }

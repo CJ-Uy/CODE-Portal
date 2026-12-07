@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CalendarPlus, Check, Download, Link2, QrCode } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/codeponents/button";
 import { QrCanvas } from "@/components/qr-canvas";
 
 /**

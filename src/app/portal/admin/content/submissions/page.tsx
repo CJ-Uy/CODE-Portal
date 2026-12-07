@@ -4,9 +4,9 @@ import { notFound, redirect } from "next/navigation";
 import { signInPath } from "@/server/auth/sign-in";
 import { Inbox } from "lucide-react";
 import { getRepositories } from "@/db";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/portal/empty-state";
+import { Badge } from "@/components/codeponents/badge";
+import { Card, CardContent } from "@/components/codeponents/card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
 import { getActor } from "@/server/auth/actor";
 import { hasAnyAdminScope } from "@/server/auth/admin";
 import { isFeatureEnabled } from "@/server/features";
@@ -57,7 +57,7 @@ export default async function AdminSubmissionsPage({
 						aria-current={tab === item.id ? "page" : undefined}
 						className={
 							tab === item.id
-								? "-mb-px border-b-2 border-accent px-3 py-2 text-sm font-semibold text-foreground"
+								? "-mb-px border-b-2 border-accent px-3 py-2 text-sm font-medium text-foreground"
 								: "-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
 						}
 					>
@@ -68,7 +68,7 @@ export default async function AdminSubmissionsPage({
 
 			{tab === "contact" ? (
 				contact.length === 0 ? (
-					<EmptyState icon={Inbox} title="No contact submissions yet" />
+					<EmptyState><EmptyStateIcon><Inbox /></EmptyStateIcon><EmptyStateTitle>No contact submissions yet</EmptyStateTitle><EmptyStateDescription>New inquiries from the public site will appear here.</EmptyStateDescription></EmptyState>
 				) : (
 					<div className="grid gap-3">
 						{contact.map((row) => (
@@ -77,7 +77,7 @@ export default async function AdminSubmissionsPage({
 									<div className="flex flex-wrap items-center gap-2">
 										<span className="font-medium">{row.name}</span>
 										<span className="text-sm text-muted-foreground">· {row.organization}</span>
-										<Badge variant="secondary">{SEGMENT_LABEL[row.orgSegment] ?? row.orgSegment}</Badge>
+										<Badge tone="neutral">{SEGMENT_LABEL[row.orgSegment] ?? row.orgSegment}</Badge>
 										<span className="ml-auto text-xs text-muted-foreground">{formatWhen(row.createdAt)}</span>
 									</div>
 									<a href={`mailto:${row.email}`} className="text-sm text-accent hover:underline">
@@ -90,14 +90,14 @@ export default async function AdminSubmissionsPage({
 					</div>
 				)
 			) : feedback.length === 0 ? (
-				<EmptyState icon={Inbox} title="No article feedback yet" />
+				<EmptyState><EmptyStateIcon><Inbox /></EmptyStateIcon><EmptyStateTitle>No article feedback yet</EmptyStateTitle><EmptyStateDescription>Reader comments and ratings will appear here.</EmptyStateDescription></EmptyState>
 			) : (
 				<div className="grid gap-3">
 					{feedback.map((row) => (
 						<Card key={row.id}>
 							<CardContent className="grid gap-1 py-4">
 								<div className="flex flex-wrap items-center gap-2">
-									<Badge variant="info">{row.rating}/5</Badge>
+									<Badge tone="info">{row.rating}/5</Badge>
 									<span className="text-sm font-medium">{row.articleSlug}</span>
 									<span className="ml-auto text-xs text-muted-foreground">{formatWhen(row.createdAt)}</span>
 								</div>

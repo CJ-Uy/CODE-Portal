@@ -16,5 +16,5 @@ pnpm test:e2e
 
 Sign-in uses `signInAs(page, role)` from `e2e/fixtures/auth.ts`, which posts to
 the test-only `/api/auth/e2e` route. That route returns 404 unless
-`APP_ENV=local` and `E2E_AUTH_BYPASS=1`, so it is inert in production and shared
-mode.
+`NODE_ENV=development` and `APP_ENV=local`, so it is inert in production and
+shared mode.

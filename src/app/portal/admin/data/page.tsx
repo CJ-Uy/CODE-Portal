@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { and, asc, eq, gte, isNull, lt, lte, sql } from "drizzle-orm";
-import { Download, Settings2 } from "lucide-react";
+import { Award, CalendarDays, Clock3, Download, ScanLine, Settings2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/codeponents/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/codeponents/item";
+import { MetricCard } from "@/components/codeponents/metric-card";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
+import { PageHeader } from "@/components/portal/page-header";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { getDb } from "@/db/client";
 import * as schema from "@/db/schema";
@@ -82,15 +85,11 @@ export default async function DataGroupPage({
 	const totalPoints = summaries.reduce((sum, event) => sum + event.pointsIssued, 0);
 
 	return (
-		<div className="grid gap-5">
-			<header className="grid gap-4 border-b border-border pb-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-				<div>
-					<h1 className="font-heading text-3xl tracking-tight text-primary sm:text-4xl">Events & points</h1>
-					<p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-						What needs your attention this term.
-					</p>
-				</div>
-				<div className="flex flex-wrap gap-2">
+		<div className="grid min-w-0 gap-7">
+			<PageHeader
+				title="Events & points"
+				description="What needs your attention this term."
+				actions={<>
 					<Button asChild variant="outline">
 						<Link href="/portal/admin/system/point-types">
 							<Settings2 className="size-4" />
@@ -104,16 +103,16 @@ export default async function DataGroupPage({
 						</Link>
 					</Button>
 					<ManualRecordSheet members={pickers.members} terms={pickers.terms} events={pickers.events} pointTypes={pickers.pointTypes} />
-				</div>
-			</header>
+				</>}
+			/>
 
 			{selectedTerm ? <TermSelector terms={pickers.terms} selectedTermId={selectedTerm.id} /> : null}
 
-			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-				<Metric label="Events" value={String(summaries.length)} detail="In this school year." />
-				<Metric label="Scans" value={String(totalAttended)} detail="Current attended records." />
-				<Metric label="Late" value={String(totalLate)} detail="Past the grace window." />
-				<Metric label="Points" value={String(totalPoints)} detail="Issued from events." />
+			<div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+				<MetricCard label="Events" value={summaries.length} comparison="In this school year" visual={<CalendarDays className="size-6" aria-hidden />} />
+				<MetricCard label="Scans" value={totalAttended} comparison="Attended records" visual={<ScanLine className="size-6" aria-hidden />} />
+				<MetricCard label="Late arrivals" value={totalLate} comparison="Past the grace window" visual={<Clock3 className="size-6" aria-hidden />} />
+				<MetricCard label="Points" value={totalPoints} comparison="Issued from events" visual={<Award className="size-6" aria-hidden />} />
 			</div>
 
 			<section className="grid gap-3">
@@ -123,7 +122,7 @@ export default async function DataGroupPage({
 						See all
 					</Link>
 				</div>
-				<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+				<div className="grid min-w-0 gap-x-5 gap-y-6 sm:grid-cols-2 2xl:grid-cols-4">
 					<AttentionList title="Approved ended with no scans" rows={endedNoAttendance.map((event) => ({ href: `/portal/admin/data/events/${event.eventId}`, label: event.title, meta: formatDateTime(event.startsAt) }))} />
 					<AttentionList title="Awarded events with no scans" rows={awardsNoScans.map((event) => ({ href: `/portal/admin/data/events/${event.eventId}`, label: event.title, meta: formatDateTime(event.startsAt) }))} />
 					<AttentionList title="Missed a retention requirement" rows={missedRequirement.map((member) => ({ href: `/portal/admin/members/${member.memberId}?termId=${selectedTerm?.id ?? ""}`, label: member.memberName ?? member.memberEmail, meta: `${member.missed} missed` }))} />
@@ -133,59 +132,53 @@ export default async function DataGroupPage({
 
 			<section className="grid gap-3">
 				{sectionTitle("Recent scans")}
-				<Card>
-					<CardContent className="divide-y divide-border p-0">
-						{scanRows.length === 0 ? (
-							<p className="px-4 py-2.5 text-sm text-muted-foreground">No scans recorded yet. Use event check-in to populate this log.</p>
-						) : (
-							scanRows.map((row) => (
-								<div key={row.id} className="grid gap-1 px-4 py-2.5 text-sm sm:grid-cols-[1fr_auto]">
-									<p className="min-w-0 break-all font-medium">{row.memberName ?? row.memberId ?? "Unknown member"}</p>
-									<p className="tabular-nums text-muted-foreground">{formatDateTime(row.createdAt)}</p>
-									<p className="min-w-0 break-all text-muted-foreground sm:col-span-2">
-										{row.action === "event:undo_scan" ? "Undo" : "Scan"} for {row.eventTitle} by {row.scannerName ?? row.scannerId ?? "Unknown scanner"}
-									</p>
-								</div>
-							))
-						)}
-					</CardContent>
-				</Card>
+				{scanRows.length === 0 ? (
+					<EmptyState className="min-h-36 rounded-xl border border-dashed border-border/70 bg-card px-5 py-6"><EmptyStateIcon><ScanLine /></EmptyStateIcon><EmptyStateTitle>No scans recorded yet</EmptyStateTitle><EmptyStateDescription>Use event check-in to populate this log.</EmptyStateDescription></EmptyState>
+				) : (
+					<ul className="grid min-w-0 divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60 bg-card">
+						{scanRows.map((row) => (
+							<li key={row.id}>
+								<Item className="rounded-none px-3 py-3 sm:px-4">
+									<ItemContent>
+										<ItemTitle className="overflow-visible whitespace-normal font-normal [overflow-wrap:anywhere]">{row.memberName ?? row.memberId ?? "Unknown member"}</ItemTitle>
+										<ItemDescription className="text-sm [overflow-wrap:anywhere]">
+											{row.action === "event:undo_scan" ? "Undo" : "Scan"} for {row.eventTitle} by {row.scannerName ?? row.scannerId ?? "Unknown scanner"}
+										</ItemDescription>
+									</ItemContent>
+									<ItemActions className="self-start pt-1 text-sm text-muted-foreground">{formatDateTime(row.createdAt)}</ItemActions>
+								</Item>
+							</li>
+						))}
+					</ul>
+				)}
 			</section>
 		</div>
 	);
 }
 
-function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
-	return (
-		<Card>
-			<CardContent className="p-4">
-				<p className="text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
-				<p className="mt-2 text-2xl font-semibold tabular-nums text-foreground">{value}</p>
-				<p className="mt-1 text-xs text-muted-foreground">{detail}</p>
-			</CardContent>
-		</Card>
-	);
-}
-
 function AttentionList({ title, rows }: { title: string; rows: { href: string; label: string; meta: string }[] }) {
 	return (
-		<Card>
-			<CardContent className="p-0">
-				<p className="border-b border-border px-4 py-2.5 text-sm font-semibold text-foreground">{title}</p>
-				<div className="divide-y divide-border">
-					{rows.length === 0 ? (
-						<p className="px-4 py-2.5 text-sm text-muted-foreground">Nothing needs action here.</p>
-					) : (
-						rows.map((row) => (
-							<Link key={row.href} href={row.href} className="grid gap-1 px-4 py-2.5 text-sm hover:bg-secondary/50">
-								<span className="min-w-0 break-all font-medium">{row.label}</span>
-								<span className="text-xs text-muted-foreground">{row.meta}</span>
-							</Link>
-						))
-					)}
-				</div>
-			</CardContent>
-		</Card>
+		<section aria-label={title} className="grid min-w-0 content-start gap-2">
+			<h3 className="font-heading font-normal text-code-compact leading-snug tracking-normal text-code-ink">{title}</h3>
+			{rows.length === 0 ? (
+				<p className="rounded-lg bg-secondary/35 px-3 py-3 text-sm text-muted-foreground">Nothing needs action here.</p>
+			) : (
+				<ul className="grid min-w-0 divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60 bg-card">
+					{rows.map((row) => (
+						<li key={row.href}>
+							<Item asChild interactive size="sm" className="rounded-none px-3 py-3">
+								<Link href={row.href}>
+									<ItemContent>
+										<ItemTitle className="overflow-visible whitespace-normal font-normal [overflow-wrap:anywhere]">{row.label}</ItemTitle>
+										<ItemDescription className="text-sm [overflow-wrap:anywhere]">{row.meta}</ItemDescription>
+									</ItemContent>
+								</Link>
+							</Item>
+						</li>
+					))}
+				</ul>
+			)}
+		</section>
 	);
 }
 

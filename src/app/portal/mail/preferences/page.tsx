@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getRepositories } from "@/db";
+import { Button } from "@/components/codeponents/button";
 import { requireActor } from "@/server/auth/actor";
-import { PageHeader } from "@/components/portal/page-header";
 import { PreferencesList } from "./preferences-list";
 
 export const dynamic = "force-dynamic";
@@ -12,12 +12,15 @@ export default async function PreferencesPage() {
 	const { email } = await getRepositories();
 	const rows = await email.member.listPreferences(actor);
 	return (
-		<div className="grid w-full max-w-2xl gap-5">
-			<Link href="/portal/mail" className="-my-2 inline-flex min-h-11 items-center gap-1 justify-self-start rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-				<ArrowLeft className="size-4" aria-hidden />
-				Mail
-			</Link>
-			<PageHeader title="Email preferences" description="Choose which CODE emails reach your inbox. Changes save as you go." />
+		<div className="grid w-full min-w-0 max-w-2xl gap-5">
+			<Button asChild variant="ghost" size="sm" className="min-h-11 w-fit justify-self-start">
+				<Link href="/portal/mail"><ArrowLeft aria-hidden="true" />Mail</Link>
+			</Button>
+			<header className="grid gap-1.5 border-b border-code-line/35 pb-5">
+				<p className="text-sm font-medium text-code-accent">Make it yours</p>
+				<h1 className="font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink">Email preferences</h1>
+				<p className="max-w-xl text-sm leading-6 text-code-muted">Choose which CODE emails reach your inbox. Changes save as you go.</p>
+			</header>
 			<PreferencesList rows={rows} />
 		</div>
 	);

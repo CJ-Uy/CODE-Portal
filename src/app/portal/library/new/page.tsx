@@ -45,7 +45,7 @@ export default async function NewLibraryItemPage({ searchParams }: { searchParam
 				]}
 			/>
 			<div>
-				<h1 className="font-heading text-3xl">Add to the library</h1>
+				<h1 className="font-serif text-code-page font-normal leading-tight tracking-normal text-code-ink">Add to the library</h1>
 				<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
 					Start a draft first. Nothing is shared until you publish it, and you can keep working on it as long as you like.
 				</p>

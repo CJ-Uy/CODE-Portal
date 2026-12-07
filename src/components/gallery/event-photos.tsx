@@ -15,7 +15,7 @@ export function EventPhotos({ eventId, items, albumId }: { eventId: string; item
 	return (
 		<section aria-labelledby="event-photos" className="grid gap-3">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-				<h2 id="event-photos" className="font-heading text-xl">
+				<h2 id="event-photos" className="font-sans font-semibold text-xl">
 					Photos
 				</h2>
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">

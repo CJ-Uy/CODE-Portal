@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/codeponents/button";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/codeponents/field";
+import { Input } from "@/components/codeponents/input";
+import { Select } from "@/components/codeponents/select";
+import { Textarea } from "@/components/codeponents/textarea";
 import { recordRetentionAction, type RecordRetentionResult } from "./actions";
 import { EventPicker, type EventOption } from "./event-picker";
 import { MemberChecklist, type MemberOption } from "./member-checklist";
@@ -30,25 +31,26 @@ export function RetentionForm({
 
 	return (
 		<form action={formAction} className="grid gap-6">
-			<fieldset className="grid gap-2">
-				<legend className="text-sm font-medium">Members</legend>
+			<FieldSet>
+				<FieldLegend>Members</FieldLegend>
 				<MemberChecklist members={members} />
-			</fieldset>
+			</FieldSet>
 
-			<label className="grid gap-2 text-sm font-medium">
-				School year
-				<Select name="termId" defaultValue={termOptions[0]?.id ?? ""} required>
+			<Field>
+				<FieldLabel htmlFor="record-term">School year</FieldLabel>
+				<Select id="record-term" name="termId" defaultValue={termOptions[0]?.id ?? ""} required>
 					{termOptions.map((term) => (
 						<option key={term.id} value={term.id}>
 							{term.label}
 						</option>
 					))}
 				</Select>
-			</label>
+			</Field>
 
-			<label className="grid gap-2 text-sm font-medium">
-				Point type
+			<Field>
+				<FieldLabel htmlFor="record-point-type">Point type</FieldLabel>
 				<Select
+					id="record-point-type"
 					name="pointTypeId"
 					defaultValue={pointTypeOptions[0]?.id ?? ""}
 					required
@@ -59,22 +61,22 @@ export function RetentionForm({
 						</option>
 					))}
 				</Select>
-			</label>
+			</Field>
 
-			<fieldset className="grid gap-2">
-				<legend className="text-sm font-medium">Event (optional)</legend>
+			<FieldSet>
+				<FieldLegend>Event (optional)</FieldLegend>
 				<EventPicker events={eventOptions} />
-			</fieldset>
+			</FieldSet>
 
-			<label className="grid gap-2 text-sm font-medium">
-				Points (optional, may be negative)
-				<Input name="points" type="number" inputMode="decimal" step="0.01" placeholder="Leave blank for none" />
-			</label>
+			<Field>
+				<FieldLabel htmlFor="record-points">Points (optional, may be negative)</FieldLabel>
+				<Input id="record-points" name="points" type="number" inputMode="decimal" step="0.01" placeholder="Leave blank for none" />
+			</Field>
 
-			<label className="grid gap-2 text-sm font-medium">
-				Reason
-				<Textarea name="reason" required maxLength={500} placeholder="Submitted the required medical waiver" />
-			</label>
+			<Field>
+				<FieldLabel htmlFor="record-reason">Reason</FieldLabel>
+				<Textarea id="record-reason" name="reason" required maxLength={500} placeholder="Submitted the required medical waiver" />
+			</Field>
 
 			{state && !state.ok ? <p className="text-sm text-destructive">{state.error}</p> : null}
 			{state && state.ok ? (

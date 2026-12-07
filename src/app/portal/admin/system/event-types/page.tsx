@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { AdminIntro } from "@/components/portal/admin-intro";
 import { getRepositories } from "@/db";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/codeponents/card";
 import { loadEventTypes } from "@/lib/event-type-load";
 import { requireActor } from "@/server/auth/actor";
 import { can } from "@/server/auth/permissions";

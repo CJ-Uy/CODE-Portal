@@ -3,9 +3,9 @@ import { AdminIntro } from "@/components/portal/admin-intro";
 import { redirect } from "next/navigation";
 import { signInPath } from "@/server/auth/sign-in";
 import { getRepositories } from "@/db";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/portal/empty-state";
+import { Badge } from "@/components/codeponents/badge";
+import { ActivityFeed, type ActivityFeedEntry } from "@/components/codeponents/activity-feed";
+import { EmptyState, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle } from "@/components/codeponents/empty-state";
 import { ScrollText } from "lucide-react";
 import { getActor } from "@/server/auth/actor";
 import { hasAnyAdminScope } from "@/server/auth/admin";
@@ -26,10 +26,6 @@ const CATEGORIES: AuditCategory[] = [
 	"email",
 	"gallery",
 ];
-
-function formatWhen(value: Date): string {
-	return new Intl.DateTimeFormat("en", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }).format(value);
-}
 
 function formatRelativeTime(value: Date): string {
 	const seconds = Math.max(0, Math.floor((Date.now() - value.getTime()) / 1000));
@@ -61,102 +57,72 @@ export default async function AdminAuditPage({
 	const actorMemberId = params.actor || undefined;
 	const repositories = await getRepositories();
 	const entries = await repositories.audit.list(actor, { actorMemberId, category, limit: 100 }).catch(() => []);
+	const activityItems: ActivityFeedEntry[] = entries.map((entry) => {
+		const phraseInput: AuditPhraseInput = {
+			action: entry.action,
+			actorName: entry.actorName,
+			actorContext: entry.actorContext,
+			sharedTokenLabel: entry.sharedTokenLabel,
+			targetLabel: entry.targetLabel,
+			targetMemberName: entry.targetMemberName,
+			detail: entry.detail,
+		};
+		const sentence = describeAudit(phraseInput);
+		const phraseEnd = entry.detail ? sentence.length - entry.detail.length - 3 : sentence.length;
+		const phrase = sentence.slice(0, phraseEnd);
+		const targetIndex = entry.targetLabel ? phrase.lastIndexOf(entry.targetLabel) : -1;
+		const targetHref = entry.targetType === "event" ? `/portal/calendar/${encodeURIComponent(entry.targetId)}` : null;
+		const actorHref = entry.actorMemberId && entry.actorContext !== "shared_dev_token" ? auditFilterHref(category, entry.actorMemberId) : null;
+		const title = (
+			<>
+				{actorHref ? <Link href={actorHref} className="font-medium text-code-ink underline-offset-4 hover:underline">{actorDisplay(phraseInput)}</Link> : <span className="font-medium text-code-ink">{actorDisplay(phraseInput)}</span>}
+				{" "}
+				{targetIndex >= 0 && entry.targetLabel ? (
+					<>
+						{phrase.slice(0, targetIndex)}
+						{targetHref ? <Link href={targetHref} className="font-medium underline-offset-4 hover:underline">{entry.targetLabel}</Link> : entry.targetLabel}
+						{phrase.slice(targetIndex + entry.targetLabel.length)}
+					</>
+				) : phrase}
+			</>
+		);
+		return {
+			id: entry.id,
+			title,
+			description: entry.detail || undefined,
+			timestamp: formatRelativeTime(entry.createdAt),
+			dateTime: entry.createdAt.toISOString(),
+			action: <Badge className="capitalize">{entry.category}</Badge>,
+		};
+	});
 
 	return (
 		<div className="grid gap-5">
 			<AdminIntro title="Activity log" whoFor="Review the most recent 100 recorded actions" />
 
-			<div className="flex flex-wrap gap-2">
-				<FilterChip label="All" href="/portal/admin/system/audit" active={!category} />
+			<nav aria-label="Filter activity by category" className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border/60 pb-2 text-sm">
+				<FilterLink label="All" href="/portal/admin/system/audit" active={!category} />
 				{CATEGORIES.map((cat) => (
-					<FilterChip key={cat} label={cat} href={`/portal/admin/system/audit?category=${cat}`} active={category === cat} />
+					<FilterLink key={cat} label={cat} href={`/portal/admin/system/audit?category=${cat}`} active={category === cat} />
 				))}
-				{actorMemberId ? <FilterChip label="Clear" href={auditFilterHref(category)} active /> : null}
-			</div>
+				{actorMemberId ? <FilterLink label="Clear" href={auditFilterHref(category)} active={false} /> : null}
+			</nav>
 
 			{entries.length === 0 ? (
-				<EmptyState icon={ScrollText} title="No audit entries" description="Recorded actions will appear here." />
+				<EmptyState className="rounded-xl border border-dashed"><EmptyStateIcon><ScrollText /></EmptyStateIcon><EmptyStateTitle>No audit entries</EmptyStateTitle><EmptyStateDescription>Recorded actions will appear here.</EmptyStateDescription></EmptyState>
 			) : (
-				<Card>
-					<CardContent className="divide-y divide-border p-0">
-						{entries.map((entry) => {
-							const phraseInput: AuditPhraseInput = {
-								action: entry.action,
-								actorName: entry.actorName,
-								actorContext: entry.actorContext,
-								sharedTokenLabel: entry.sharedTokenLabel,
-								targetLabel: entry.targetLabel,
-								targetMemberName: entry.targetMemberName,
-								detail: entry.detail,
-							};
-							const sentence = describeAudit(phraseInput);
-							const phraseEnd = entry.detail ? sentence.length - entry.detail.length - 3 : sentence.length;
-							const targetIndex = entry.targetLabel ? sentence.lastIndexOf(entry.targetLabel, phraseEnd) : -1;
-							const targetHref = entry.targetType === "event" ? `/portal/calendar/${encodeURIComponent(entry.targetId)}` : null;
-							// Shared-token rows are never linked to a person: the label already says the write
-							// was automated, and a link to that member's history would re-imply they did it.
-							const actorHref =
-								entry.actorMemberId && entry.actorContext !== "shared_dev_token"
-									? auditFilterHref(category, entry.actorMemberId)
-									: null;
-
-							return (
-								<div key={entry.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-									<Badge variant="secondary" className="capitalize">
-										{entry.category}
-									</Badge>
-									<span className="min-w-0 break-all font-bold">
-										{actorHref ? (
-											<Link href={actorHref} className="underline-offset-4 hover:underline">
-												{actorDisplay(phraseInput)}
-											</Link>
-										) : (
-											actorDisplay(phraseInput)
-										)}
-									</span>
-									<span className="min-w-0 flex-1">
-										{targetIndex >= 0 && entry.targetLabel ? (
-											<>
-												{sentence.slice(0, targetIndex)}
-												{targetHref ? (
-													<Link href={targetHref} className="underline-offset-4 hover:underline">
-														<span className="min-w-0 break-all">{entry.targetLabel}</span>
-													</Link>
-												) : (
-													<span className="min-w-0 break-all">{entry.targetLabel}</span>
-												)}
-												{sentence.slice(targetIndex + entry.targetLabel.length)}
-											</>
-										) : (
-											sentence
-										)}
-									</span>
-									<time
-										dateTime={entry.createdAt.toISOString()}
-										title={formatWhen(entry.createdAt)}
-										className="ml-auto shrink-0 text-xs text-muted-foreground"
-									>
-										{formatRelativeTime(entry.createdAt)}
-									</time>
-								</div>
-							);
-						})}
-					</CardContent>
-				</Card>
+				<ActivityFeed title="Recorded actions" items={activityItems} className="shadow-none" />
 			)}
 		</div>
 	);
 }
 
-function FilterChip({ label, href, active }: { label: string; href: string; active: boolean }) {
+function FilterLink({ label, href, active }: { label: string; href: string; active: boolean }) {
 	return (
 		<Link
 			href={href}
-			className={
-				active
-					? "rounded-full border border-accent bg-secondary px-3 py-1 text-xs font-medium capitalize text-foreground"
-					: "rounded-full border border-border px-3 py-1 text-xs font-medium capitalize text-muted-foreground hover:text-foreground"
-			}
+			aria-current={active ? "page" : undefined}
+			className={active ? "font-medium capitalize text-code-ink underline decoration-accent underline-offset-4" : "capitalize text-muted-foreground underline-offset-4 hover:text-code-ink hover:underline"}
 		>
 			{label}
 		</Link>

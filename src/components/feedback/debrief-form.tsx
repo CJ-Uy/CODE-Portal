@@ -4,8 +4,8 @@ import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { Save } from "lucide-react";
 import { saveDebriefAction } from "@/app/portal/calendar/[eventId]/debrief-actions";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/codeponents/button";
+import { Textarea } from "@/components/codeponents/textarea";
 import type { DebriefView } from "@/lib/feedback/debrief-input";
 
 // Type-only import above: debrief-input pulls in the db schema, which must not ship to the browser.
