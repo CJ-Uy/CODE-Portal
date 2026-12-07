@@ -32,10 +32,11 @@ export default async function PortalOverviewPage() {
 
 	const flags = getFeatureFlags();
 	const repositories = await getRepositories();
+	const termLookupNow = new Date();
 	// Each read degrades to an empty/zeroed value so the dashboard never crashes
 	// when a repository is unavailable through the shared-dev adapter. Flagged-off
 	// surfaces skip the read entirely rather than fetching rows nothing will render.
-	const [summary, announcements, libraryItems, scanEvents, terms] = await Promise.all([
+	const [summary, announcements, libraryItems, scanEvents] = await Promise.all([
 		repositories.overview.getSummary(actor).catch(() => EMPTY_SUMMARY),
 		flags.announcements ? repositories.announcements.listForMember(actor, { limit: 3 }).catch(() => []) : Promise.resolve([]),
 		flags.library
@@ -45,7 +46,6 @@ export default async function PortalOverviewPage() {
 					.catch(() => [])
 			: Promise.resolve([]),
 		repositories.events.listPublished(actor, { limit: 100 }).catch(() => []),
-		repositories.retention.listTerms(actor).catch(() => []),
 	]);
 	const now = new Date();
 	const liveScanEvents = scanEvents.filter(
@@ -55,6 +55,7 @@ export default async function PortalOverviewPage() {
 			now.getTime() >= event.startsAt.getTime() - CHECKIN_LEAD_MS &&
 			now.getTime() <= event.endsAt.getTime(),
 	);
+	const terms = liveScanEvents.length > 0 ? await repositories.retention.listTerms(actor, termLookupNow).catch(() => []) : [];
 	const currentTerm = terms.find((term) => term.isCurrent);
 	const canUndoScans = getAppConfig().APP_ENV !== "shared";
 
