@@ -21,6 +21,8 @@ export async function inviteMemberAction(formData: FormData) {
 
 export type BulkAddResult = { processed: number; dedupedInput: number; invalid: string[] };
 
+const MEMBER_CREATE_BATCH_SIZE = 20;
+
 export async function bulkAddMembersAction(input: { raw: string }): Promise<BulkAddResult> {
 	const actor = await requireActor();
 	const raw = z.string().max(64 * 1024, "Too much text pasted — split into smaller batches.").parse(input.raw);
@@ -29,11 +31,36 @@ export async function bulkAddMembersAction(input: { raw: string }): Promise<Bulk
 		throw new Error("Too many emails (max 500 per submission). Split into smaller batches.");
 	}
 	const repositories = await getRepositories();
-	for (const email of valid) {
-		await repositories.members.create(actor, { email, name: null });
+	let created = 0;
+	try {
+		for (let offset = 0; offset < valid.length; offset += MEMBER_CREATE_BATCH_SIZE) {
+			const batch = valid.slice(offset, offset + MEMBER_CREATE_BATCH_SIZE);
+			const settled = await Promise.allSettled(
+				batch.map((email) => repositories.members.create(actor, { email, name: null })),
+			);
+			let firstError: unknown;
+			for (const result of settled) {
+				if (result.status === "fulfilled") {
+					created += 1;
+				} else if (firstError === undefined) {
+					firstError = result.reason;
+				}
+			}
+			if (firstError !== undefined) {
+				const baseMessage = firstError instanceof Error ? firstError.message : "Failed to add some members.";
+				throw new Error(
+					created > 0
+						? `Added ${created} of ${valid.length} members before an error occurred: ${baseMessage}`
+						: baseMessage,
+				);
+			}
+		}
+	} finally {
+		if (created > 0 || valid.length === 0) {
+			revalidatePath("/portal/admin/members/list");
+			revalidatePath("/portal/admin/members/roles");
+		}
 	}
-	revalidatePath("/portal/admin/members/list");
-	revalidatePath("/portal/admin/members/roles");
 	return { processed: valid.length, dedupedInput, invalid };
 }
 

@@ -32,7 +32,7 @@ export default async function PortalOverviewPage() {
 
 	const flags = getFeatureFlags();
 	const repositories = await getRepositories();
-	const termLookupNow = new Date();
+	const now = new Date();
 	// Each read degrades to an empty/zeroed value so the dashboard never crashes
 	// when a repository is unavailable through the shared-dev adapter. Flagged-off
 	// surfaces skip the read entirely rather than fetching rows nothing will render.
@@ -45,9 +45,8 @@ export default async function PortalOverviewPage() {
 					.then((result) => result.cards)
 					.catch(() => [])
 			: Promise.resolve([]),
-		repositories.events.listPublished(actor, { limit: 100 }).catch(() => []),
+		repositories.events.listHomeEvents(actor, now).catch(() => []),
 	]);
-	const now = new Date();
 	const liveScanEvents = scanEvents.filter(
 		(event) =>
 			event.myRole === "scanner" &&
@@ -55,18 +54,11 @@ export default async function PortalOverviewPage() {
 			now.getTime() >= event.startsAt.getTime() - CHECKIN_LEAD_MS &&
 			now.getTime() <= event.endsAt.getTime(),
 	);
-	const terms = liveScanEvents.length > 0 ? await repositories.retention.listTerms(actor, termLookupNow).catch(() => []) : [];
+	const terms = liveScanEvents.length > 0 ? await repositories.retention.listTerms(actor, now).catch(() => []) : [];
 	const currentTerm = terms.find((term) => term.isCurrent);
 	const canUndoScans = getAppConfig().APP_ENV !== "shared";
 
 	const upcomingEvents = scanEvents.filter((event) => event.status === "approved" && (event.endsAt ?? event.startsAt) >= now).slice(0, 3);
-	if (scanEvents.length === 100) {
-		for (let offset = 100; upcomingEvents.length < 3; offset += 100) {
-			const page = await repositories.events.listPublished(actor, { limit: 100, offset }).catch(() => []);
-			upcomingEvents.push(...page.filter((event) => event.status === "approved" && (event.endsAt ?? event.startsAt) >= now).slice(0, 3 - upcomingEvents.length));
-			if (page.length < 100) break;
-		}
-	}
 	const today = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric", timeZone: "Asia/Manila" }).format(now);
 	const todayIso = toLocalDate(now);
 	const happeningToday = upcomingEvents.some((event) => toLocalDate(event.startsAt) <= todayIso);
