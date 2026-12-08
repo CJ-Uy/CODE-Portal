@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, getTableColumns, inArray, isNull, like, lte, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, getTableColumns, inArray, isNull, like, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import type { InferSelectModel } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { createId } from "@/lib/ids";
@@ -122,6 +122,7 @@ export type EventsRepository = {
 	resolveShareCode(code: string): Promise<{ id: string } | null>;
 	create(actor: Actor, input: CreateEventInput): Promise<EventRecord>;
 	listPublished(actor: Actor, input?: ListEventsInput): Promise<EventRecord[]>;
+	listHomeEvents(actor: Actor, now: Date): Promise<EventRecord[]>;
 	listPending(actor: Actor, input?: ListEventsInput): Promise<EventRecord[]>;
 	getById(actor: Actor, id: string): Promise<EventRecord | null>;
 	update(actor: Actor, eventId: string, patch: UpdateEventInput): Promise<EventRecord>;
@@ -356,6 +357,15 @@ export function createEventsRepository(db: Db, audit: AuditRepository): EventsRe
 		async listPublished(actor, input) {
 			if (!actor) throw new Error("Authentication required.");
 			const moderator = can(actor, "event:moderate");
+			// Select the existing event page first so attendance aggregation only visits rows for events this call returns.
+			const eventPage = db
+				.select({ id: crsEvents.id })
+				.from(crsEvents)
+				.where(isNull(crsEvents.deletedAt))
+				.orderBy(asc(crsEvents.startsAt), asc(crsEvents.id))
+				.limit(Math.min(input?.limit ?? 50, 100))
+				.offset(input?.offset ?? 0)
+				.as("event_page");
 			// One read of the viewer's staff rows instead of a staffRole lookup per listed event.
 			const [rows, staffRows]: [Array<{ event: BaseEventRecord; scannedCount: number }>, Array<{ eventId: string; role: "admin" | "scanner" }>] =
 				await Promise.all([
@@ -364,13 +374,11 @@ export function createEventsRepository(db: Db, audit: AuditRepository): EventsRe
 							event: getTableColumns(crsEvents),
 							scannedCount: count(crsAttendance.memberId),
 						})
-						.from(crsEvents)
+						.from(eventPage)
+						.innerJoin(crsEvents, eq(crsEvents.id, eventPage.id))
 						.leftJoin(crsAttendance, eq(crsAttendance.eventId, crsEvents.id))
-						.where(isNull(crsEvents.deletedAt))
 						.groupBy(crsEvents.id)
-						.orderBy(asc(crsEvents.startsAt))
-						.limit(Math.min(input?.limit ?? 50, 100))
-						.offset(input?.offset ?? 0),
+						.orderBy(asc(crsEvents.startsAt), asc(crsEvents.id)),
 					moderator
 						? Promise.resolve([])
 						: db.select({ eventId: eventStaff.eventId, role: eventStaff.role }).from(eventStaff).where(eq(eventStaff.memberId, actor.memberId)),
@@ -382,6 +390,73 @@ export function createEventsRepository(db: Db, audit: AuditRepository): EventsRe
 					actor,
 					row.event,
 					row.event.createdBy === actor.memberId ? "owner" : moderator ? "admin" : (staffRoles.get(row.event.id) ?? null),
+					row.scannedCount,
+				),
+			);
+		},
+
+		async listHomeEvents(actor, now) {
+			if (!actor) throw new Error("Authentication required.");
+			const moderator = can(actor, "event:moderate");
+			const upcomingIds = db
+				.select({ id: crsEvents.id })
+				.from(crsEvents)
+				.where(
+					and(
+						isNull(crsEvents.deletedAt),
+						eq(crsEvents.status, "approved"),
+						gte(sql<number>`coalesce(${crsEvents.endsAt}, ${crsEvents.startsAt})`, now.getTime()),
+					),
+				)
+				.orderBy(asc(crsEvents.startsAt), asc(crsEvents.id))
+				.limit(3);
+			const liveScannerEvent = moderator
+				? undefined
+				: and(
+					eq(crsEvents.status, "approved"),
+					ne(crsEvents.createdBy, actor.memberId),
+					lte(crsEvents.startsAt, new Date(now.getTime() + CHECKIN_LEAD_MS)),
+					gte(crsEvents.endsAt, now),
+					exists(
+						db
+							.select({ value: sql<number>`1` })
+							.from(eventStaff)
+							.where(
+								and(
+									eq(eventStaff.eventId, crsEvents.id),
+									eq(eventStaff.memberId, actor.memberId),
+									eq(eventStaff.role, "scanner"),
+								),
+							),
+					),
+				);
+			const eventPage = db
+				.select({ id: crsEvents.id })
+				.from(crsEvents)
+				.where(
+					and(
+						isNull(crsEvents.deletedAt),
+						liveScannerEvent ? or(inArray(crsEvents.id, upcomingIds), liveScannerEvent) : inArray(crsEvents.id, upcomingIds),
+					),
+				)
+				.as("home_event_page");
+			const rows: Array<{ event: BaseEventRecord; scannedCount: number; staffRole: "admin" | "scanner" | null }> = await db
+				.select({
+					event: getTableColumns(crsEvents),
+					scannedCount: count(crsAttendance.memberId),
+					staffRole: eventStaff.role,
+				})
+				.from(eventPage)
+				.innerJoin(crsEvents, eq(crsEvents.id, eventPage.id))
+				.leftJoin(eventStaff, and(eq(eventStaff.eventId, crsEvents.id), eq(eventStaff.memberId, actor.memberId)))
+				.leftJoin(crsAttendance, eq(crsAttendance.eventId, crsEvents.id))
+				.groupBy(crsEvents.id, eventStaff.role)
+				.orderBy(asc(crsEvents.startsAt), asc(crsEvents.id));
+			return rows.map((row) =>
+				withCapabilities(
+					actor,
+					row.event,
+					row.event.createdBy === actor.memberId ? "owner" : moderator ? "admin" : row.staffRole,
 					row.scannedCount,
 				),
 			);

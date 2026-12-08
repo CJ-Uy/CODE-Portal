@@ -2,9 +2,25 @@
 
 import { useState } from "react";
 import { ScanLine } from "lucide-react";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
-import { EventScanOverlay } from "@/components/event-scan-overlay";
 import { formatUtc8Time } from "@/lib/date-slots";
+
+const EventScanOverlay = dynamic(
+	() => import("@/components/event-scan-overlay").then((module) => module.EventScanOverlay),
+	{
+		ssr: false,
+		loading: () => (
+			<div
+				role="status"
+				aria-live="polite"
+				className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 text-sm text-white"
+			>
+				Loading scanner...
+			</div>
+		),
+	},
+);
 
 export function EventScanPanel({
 	eventId,

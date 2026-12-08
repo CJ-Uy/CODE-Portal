@@ -25,6 +25,8 @@ export type LibraryActivityRepository = {
 	termStart(now?: Date): Promise<Date>;
 	/** The item's owner or a moderator who can see it; anyone else gets "Library item not found.". Always the last 12 ISO weeks, oldest first, with zeros for quiet weeks. */
 	weeklyForOwner(actor: Actor, itemId: string, now?: Date): Promise<LibraryWeek[]>;
+	/** Same access check and output as weeklyForOwner, batched across owned items. Any missing or inaccessible id rejects the batch. */
+	weeklyForOwnerBatch(actor: Actor, itemIds: string[], now?: Date): Promise<Map<string, LibraryWeek[]>>;
 };
 
 // Each id is one bind; D1 allows 100 per statement.
@@ -212,6 +214,60 @@ export function createLibraryActivityRepository(db: Db): LibraryActivityReposito
 			}
 			return [...weeks.values()];
 		},
+
+		async weeklyForOwnerBatch(actor, itemIds, now = new Date()) {
+			const ids = [...new Set(itemIds)];
+			const weeksByItem = new Map<string, Map<string, LibraryWeek>>();
+			if (ids.length === 0) return new Map();
+
+			const startDay = windowStart(utc8Day(now));
+			const start = Date.parse(`${startDay}T00:00:00Z`);
+			for (const itemId of ids) {
+				const weeks = new Map<string, LibraryWeek>();
+				for (let i = 0; i < WEEKS_SHOWN; i++) {
+					const week = isoWeekLabel(new Date(start + i * 7 * DAY_MS).toISOString().slice(0, 10));
+					weeks.set(week, { week, opens: 0, activeSeconds: 0 });
+				}
+				weeksByItem.set(itemId, weeks);
+			}
+
+			// Check every requested row before reading activity. Chunking stays safely under D1's 100-bind limit.
+			for (let offset = 0; offset < ids.length; offset += ID_CHUNK) {
+				const chunk = ids.slice(offset, offset + ID_CHUNK);
+				const items = await db
+					.select({ id: libraryItems.id, status: libraryItems.status, confidentiality: libraryItems.confidentiality, createdBy: libraryItems.createdBy })
+					.from(libraryItems)
+					.where(inArray(libraryItems.id, chunk));
+				const byId = new Map(items.map((item) => [item.id, item]));
+				for (const itemId of chunk) {
+					const item = byId.get(itemId);
+					if (!item || !canEditItem(actor, item)) throw new Error("Library item not found.");
+				}
+			}
+
+			for (let offset = 0; offset < ids.length; offset += ID_CHUNK) {
+				const chunk = ids.slice(offset, offset + ID_CHUNK);
+				const days = await db
+					.select({
+						itemId: libraryItemMemberDays.itemId,
+						day: libraryItemMemberDays.day,
+						opens: sql<number>`SUM(${libraryItemMemberDays.opens})`.mapWith(Number),
+						activeSeconds: sql<number>`SUM(${libraryItemMemberDays.activeSeconds})`.mapWith(Number),
+					})
+					.from(libraryItemMemberDays)
+					.where(and(inArray(libraryItemMemberDays.itemId, chunk), gte(libraryItemMemberDays.day, startDay)))
+					.groupBy(libraryItemMemberDays.itemId, libraryItemMemberDays.day)
+					.orderBy(asc(libraryItemMemberDays.day));
+				for (const { itemId, day, opens, activeSeconds } of days) {
+					const total = weeksByItem.get(itemId)?.get(isoWeekLabel(day));
+					if (!total) continue; // Ignore future days from a skewed clock, as weeklyForOwner does.
+					total.opens += opens;
+					total.activeSeconds += activeSeconds;
+				}
+			}
+
+			return new Map([...weeksByItem].map(([itemId, weeks]) => [itemId, [...weeks.values()]]));
+		},
 	};
 }
 
@@ -227,5 +283,6 @@ export function createUnavailableLibraryActivityRepository(): LibraryActivityRep
 		recentlyOpened: unavailable,
 		termStart: unavailable,
 		weeklyForOwner: unavailable,
+		weeklyForOwnerBatch: unavailable,
 	};
 }

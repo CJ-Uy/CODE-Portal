@@ -1,28 +1,41 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Check, CircleAlert, Code2, FlaskConical, LayoutList, Send } from "lucide-react";
+import { Check, CircleAlert, FlaskConical, Send } from "lucide-react";
 import { AdminIntro } from "@/components/portal/admin-intro";
-import { AudiencePicker, ruleLabel } from "@/components/email/audience-picker";
+import { ruleLabel } from "@/components/email/audience-rule-label";
+import { ComposerStepLoadingFallback } from "@/components/email/editor-loading";
 import { TemplatePicker } from "@/components/email/template-picker";
-import { BlockEditor, Segmented, type EventOption, type PreviewPerson } from "@/components/email/block-editor";
-import { HtmlEditor } from "@/components/email/html-editor";
-import { TaggedField } from "@/components/email/tagged-field";
+import type { EventOption, PreviewPerson } from "@/components/email/block-editor";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import type { AudienceOptions, AudiencePreview, PersonalizationPreview } from "@/db/repositories/email-campaigns";
 import { toLocalInput } from "@/lib/date-slots";
 import type { Audience, EmailBlock, EmailCampaignStatus } from "@/lib/email/types";
-import { newHtmlBlock } from "@/lib/email/blocks";
 import { htmlBodyOf } from "@/lib/email/html";
 import { knownVariables, usedMergeTags, type MergeOverrides, type MergeSheet } from "@/lib/email/merge";
-import { blocksToHtml } from "@/lib/email/render";
 import { cn } from "@/lib/utils";
 import { saveCampaignAction, scheduleCampaignAction, testSendAction } from "./actions";
 import { useAutosave } from "./use-autosave";
-import { Personalization } from "./personalization";
+
+const AudienceStep = dynamic(() => import("./composer-steps/audience").then((module) => module.AudienceStep), {
+	loading: () => <ComposerStepLoadingFallback />,
+});
+const SubjectStep = dynamic(() => import("./composer-steps/subject").then((module) => module.SubjectStep), {
+	loading: () => <ComposerStepLoadingFallback />,
+});
+const ContentStep = dynamic(() => import("./composer-steps/content").then((module) => module.ContentStep), {
+	loading: () => <ComposerStepLoadingFallback />,
+});
+const PersonalizationStep = dynamic(() => import("./composer-steps/personalization").then((module) => module.PersonalizationStep), {
+	loading: () => <ComposerStepLoadingFallback />,
+});
+const TimingStep = dynamic(() => import("./composer-steps/timing").then((module) => module.TimingStep), {
+	loading: () => <ComposerStepLoadingFallback />,
+});
 
 export type ComposerProps = {
 	initial: {
@@ -76,7 +89,7 @@ function Step({ n, title, done, summary, children, open, onToggle }: { n: number
 				</span>
 				<span className="shrink-0 text-sm text-accent">{open ? "Done" : "Edit"}</span>
 			</button>
-			{/* Always mounted so children keep their state (audience preview, hand-picked labels) while the step is closed. */}
+			{/* Keep visited steps mounted after closing so their local state is preserved. */}
 			<div hidden={!open} className={cn("border-t border-border p-4", open && "row-enter")}>
 				{children}
 			</div>
@@ -108,8 +121,6 @@ export function Composer(props: ComposerProps) {
 		return tags.filter((tag) => !known.has(tag));
 	}, [tags, mergeSheet, mergeOverrides]);
 	const htmlSource = htmlBodyOf(blocks);
-	// The body you switched away from, so switching back within this visit restores it.
-	const stash = useRef<{ blocks: EmailBlock[]; html: EmailBlock[] }>({ blocks: [], html: [] });
 	const fields = mergeSheet?.columns ?? [];
 	const [preview, setPreview] = useState<AudiencePreview | null>(null);
 	const [personalization, setPersonalization] = useState<{ key: string; preview: PersonalizationPreview } | null>(null);
@@ -120,6 +131,7 @@ export function Composer(props: ComposerProps) {
 	const [timing, setTiming] = useState<"now" | "at">(initial.scheduledAt ? "at" : "now");
 	const [at, setAt] = useState(() => (initial.scheduledAt ? toLocalInput(initial.scheduledAt) : toLocalInput(new Date(Date.now() + 24 * 60 * 60_000)).slice(0, 11) + "09:00"));
 	const [open, setOpen] = useState<number | null>(initial.id ? null : 1);
+	const [loadedSteps, setLoadedSteps] = useState<Set<number>>(() => new Set(initial.id ? [] : [1]));
 	const [sent, setSent] = useState(false);
 	const [pending, startTransition] = useTransition();
 	const category = categories.find((c) => c.id === categoryId) ?? null;
@@ -186,16 +198,6 @@ export function Composer(props: ComposerProps) {
 
 	const onLabel = (memberId: string, name: string) => setLabels((l) => ({ ...l, [memberId]: name }));
 
-	const setMode = (mode: "blocks" | "html") => {
-		if ((mode === "html") === (htmlSource !== null)) return;
-		if (mode === "html") {
-			stash.current.blocks = blocks;
-			setBlocks(stash.current.html.length ? stash.current.html : [newHtmlBlock(blocks.length ? blocksToHtml(blocks, baseUrl) : "")]);
-		} else {
-			stash.current.html = blocks;
-			setBlocks(stash.current.blocks);
-		}
-	};
 	// Sample people show sheet columns too: their own row when the sheet has one, else the first row.
 	const previewPeople = useMemo<PreviewPerson[]>(() => {
 		const first = mergeSheet ? Object.values(mergeSheet.rows)[0] : undefined;
@@ -240,7 +242,15 @@ export function Composer(props: ComposerProps) {
 			window.setTimeout(() => router.push(`/portal/admin/email/sends/${campaignId}`), 650);
 		});
 
-	const toggle = (n: number) => setOpen((o) => (o === n ? null : n));
+	const loadStep = (n: number) => setLoadedSteps((steps) => (steps.has(n) ? steps : new Set(steps).add(n)));
+	const openStep = (n: number) => {
+		loadStep(n);
+		setOpen(n);
+	};
+	const toggle = (n: number) => {
+		loadStep(n);
+		setOpen((current) => (current === n ? null : n));
+	};
 	const saveLabel = state === "saving" ? "Saving..." : state === "saved" ? "Draft saved" : state === "error" ? "Not saved" : "";
 
 	return (
@@ -319,84 +329,23 @@ export function Composer(props: ComposerProps) {
 					</Step>
 
 					<Step n={2} title="Audience" done={checks.audience} open={open === 2} onToggle={() => toggle(2)} summary={`${audienceSummary}${preview ? ` · ${preview.willReceive} will receive` : ""}`}>
-						<AudiencePicker value={audience} onChange={setAudience} options={options} memberLabels={labels} onLabel={onLabel} categoryId={categoryId} categoryName={category?.name ?? null} onPreview={setPreview} />
+						{loadedSteps.has(2) ? <AudienceStep audience={audience} onChange={setAudience} options={options} memberLabels={labels} onLabel={onLabel} categoryId={categoryId} categoryName={category?.name ?? null} onPreview={setPreview} /> : null}
 					</Step>
 
 					<Step n={3} title="Subject and preview text" done={checks.subject} open={open === 3} onToggle={() => toggle(3)} summary={subject || "No subject"}>
-						<div className="grid gap-4">
-							<TaggedField label="Subject" value={subject} onChange={setSubject} maxLength={200} placeholder="This week at CODE" />
-							<TaggedField label="Preview text" value={preheader} onChange={setPreheader} maxLength={200} hint="Shown after the subject in most inboxes." />
-						</div>
+						{loadedSteps.has(3) ? <SubjectStep subject={subject} preheader={preheader} onSubjectChange={setSubject} onPreheaderChange={setPreheader} /> : null}
 					</Step>
 
 					<Step n={4} title="Content" done={checks.content} open={open === 4} onToggle={() => toggle(4)} summary={htmlSource !== null ? `HTML · ${(new TextEncoder().encode(htmlSource).length / 1000).toFixed(1)} KB` : blocks.length ? `${blocks.length} blocks` : "Empty"}>
-						<div className="grid gap-4">
-							<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-								<Segmented
-									label="Email body"
-									value={htmlSource !== null ? "html" : "blocks"}
-									onChange={setMode}
-									options={[
-										{ value: "blocks", label: <><LayoutList className="size-3.5" aria-hidden /> Blocks</> },
-										{ value: "html", label: <><Code2 className="size-3.5" aria-hidden /> HTML</> },
-									]}
-								/>
-								<span className="text-xs text-muted-foreground">{htmlSource !== null ? "Your own HTML and CSS, checked and cleaned for inboxes." : "CODE's layout. Switch to HTML to paste your own design."}</span>
-							</div>
-							{unfilled.length ? (
-								<p role="alert" className="flex items-start gap-2 rounded-lg border border-[#90B4CC] bg-secondary/50 p-3 text-sm">
-									<CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-									<span className="min-w-0 [overflow-wrap:anywhere]">Nothing fills {unfilled.map((t) => `{{${t}}}`).join(", ")} yet. Import a sheet with {unfilled.length === 1 ? "that column" : "those columns"} in Personalization, or fix the name.</span>
-								</p>
-							) : null}
-							{htmlSource !== null ? (
-								<HtmlEditor
-									html={htmlSource}
-									onChange={(html) => setBlocks((current) => [{ ...current[0], type: "html", props: { html } } as EmailBlock])}
-									subject={subject}
-									preheader={preheader}
-									baseUrl={baseUrl}
-									footer={footer}
-									people={previewPeople}
-									fields={fields}
-									sheetNote={fields.length ? `Columns from ${mergeSheet?.name ?? "your sheet"} are listed last.` : "Import a sheet in Personalization to add its columns as fields."}
-									layout="compact"
-								/>
-							) : (
-								<BlockEditor blocks={blocks} onChange={setBlocks} baseUrl={baseUrl} footer={footer} people={previewPeople} events={events} layout="compact" fields={fields} />
-							)}
-						</div>
+						{loadedSteps.has(4) ? <ContentStep blocks={blocks} setBlocks={setBlocks} subject={subject} preheader={preheader} baseUrl={baseUrl} footer={footer} people={previewPeople} events={events} fields={fields} mergeSheet={mergeSheet} unfilled={unfilled} /> : null}
 					</Step>
 
 					<Step n={5} title="Personalization" done={!unfilled.length && (!tags.length || personalizationPreview?.missingCount === 0)} open={open === 5} onToggle={() => toggle(5)} summary={[mergeSheet ? `Sheet: ${Object.keys(mergeSheet.rows).length} rows` : null, tags.length ? `${tags.length} merge fields${personalizationPreview ? ` · ${personalizationPreview.missingCount} recipients with missing fields` : " · check recipients"}` : "No merge fields used"].filter(Boolean).join(" · ")}>
-						<Personalization key={JSON.stringify([audience, categoryId])} audience={audience} categoryId={categoryId} tags={tags} overrides={mergeOverrides} onChange={setMergeOverrides} sheet={mergeSheet} onSheetChange={setMergeSheet} onPreview={onPersonalization} subject={subject} preheader={preheader} blocks={blocks} baseUrl={baseUrl} footer={footer} />
+						{loadedSteps.has(5) ? <PersonalizationStep key={JSON.stringify([audience, categoryId])} audience={audience} categoryId={categoryId} tags={tags} overrides={mergeOverrides} onChange={setMergeOverrides} sheet={mergeSheet} onSheetChange={setMergeSheet} onPreview={onPersonalization} subject={subject} preheader={preheader} blocks={blocks} baseUrl={baseUrl} footer={footer} /> : null}
 					</Step>
 
 					<Step n={6} title="When" done open={open === 6} onToggle={() => toggle(6)} summary={whenLabel}>
-						<fieldset className="grid gap-2">
-							<legend className="sr-only">When to send</legend>
-							{(["now", "at"] as const).map((mode) => (
-								<label key={mode} className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 transition-colors has-[:checked]:border-primary has-[:checked]:bg-secondary/50">
-									<input type="radio" name="timing" checked={timing === mode} onChange={() => setTiming(mode)} className="mt-1 accent-[#06192F]" />
-									<span className="grid gap-2">
-										<span className="font-medium">{mode === "now" ? "Send now" : "Schedule"}</span>
-										{mode === "now" ? (
-											<span className="text-sm text-muted-foreground">Starts in 2 minutes. You can undo until then.</span>
-										) : (
-											<input
-												type="datetime-local"
-												value={at}
-												min={toLocalInput(new Date())}
-												onChange={(e) => setAt(e.target.value)}
-												disabled={timing !== "at"}
-												className="h-9 rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
-												aria-label="Send date and time, Manila time"
-											/>
-										)}
-									</span>
-								</label>
-							))}
-						</fieldset>
+						{loadedSteps.has(6) ? <TimingStep timing={timing} at={at} setTiming={setTiming} setAt={setAt} /> : null}
 					</Step>
 				</div>
 
@@ -461,7 +410,7 @@ export function Composer(props: ComposerProps) {
 							</div>
 						))}
 					</dl>
-					{tags.length ? <div className="grid gap-2 border-y border-border py-3 text-sm"><p>{personalizationPreview ? `${personalizationPreview.total} recipients checked. ${personalizationPreview.missingCount} have missing merge fields and will use the values shown in their preview.` : "Recipient merge fields have not been checked yet."}</p>{personalizationPreview?.sheet ? <p>{`Sheet: ${personalizationPreview.sheet.matched} of ${personalizationPreview.sheet.rows} rows match a recipient. ${personalizationPreview.sheet.withoutRow} recipients have no row.`}</p> : null}<Button variant="outline" size="sm" className="w-fit" onClick={() => { dialogRef.current?.close(); setOpen(5); }}>Review personalization</Button></div> : null}
+					{tags.length ? <div className="grid gap-2 border-y border-border py-3 text-sm"><p>{personalizationPreview ? `${personalizationPreview.total} recipients checked. ${personalizationPreview.missingCount} have missing merge fields and will use the values shown in their preview.` : "Recipient merge fields have not been checked yet."}</p>{personalizationPreview?.sheet ? <p>{`Sheet: ${personalizationPreview.sheet.matched} of ${personalizationPreview.sheet.rows} rows match a recipient. ${personalizationPreview.sheet.withoutRow} recipients have no row.`}</p> : null}<Button variant="outline" size="sm" className="w-fit" onClick={() => { dialogRef.current?.close(); openStep(5); }}>Review personalization</Button></div> : null}
 					<div className="flex flex-wrap justify-end gap-2">
 						<Button variant="ghost" onClick={() => dialogRef.current?.close()} disabled={pending || sent}>
 							Keep editing

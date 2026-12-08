@@ -11,6 +11,7 @@ import { pillResolver, renderBlockHtml, renderFooterHtml, renderHeaderHtml, valu
 import type { EmailBlock, EmailBlockType } from "@/lib/email/types";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { Segmented } from "./segmented";
 import { TaggedField, type SheetField } from "./tagged-field";
 
 export type EventOption = { id: string; title: string; when: string; place: string };
@@ -37,25 +38,6 @@ type Props = {
 	/** Sheet columns for the Insert field menus. */
 	fields?: SheetField[];
 };
-
-export function Segmented<T extends string | number>({ value, options, onChange, label }: { value: T; options: { value: T; label: React.ReactNode }[]; onChange: (v: T) => void; label: string }) {
-	return (
-		<div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-border bg-background p-0.5">
-			{options.map((o) => (
-				<button
-					key={String(o.value)}
-					type="button"
-					role="radio"
-					aria-checked={o.value === value}
-					onClick={() => onChange(o.value)}
-					className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-sm transition-colors aria-checked:bg-primary aria-checked:text-primary-foreground"
-				>
-					{o.label}
-				</button>
-			))}
-		</div>
-	);
-}
 
 export function BlockEditor({ blocks, onChange, baseUrl, footer, people, events, layout = "wide", fields }: Props) {
 	const [selectedId, setSelectedId] = useState<string | null>(blocks[0]?.id ?? null);

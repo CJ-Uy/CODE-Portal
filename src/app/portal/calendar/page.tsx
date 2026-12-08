@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Calendar1, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, List } from "lucide-react";
+import nextDynamic from "next/dynamic";
+import { Calendar1, CalendarDays, CalendarPlus, CalendarRange, ChevronLeft, ChevronRight, List } from "lucide-react";
 import { getRepositories } from "@/db";
 import { allowedEventTypes } from "@/db/repositories/eventTypeRules";
 import { Button } from "@/components/ui/button";
@@ -16,10 +17,8 @@ import { requireActor } from "@/server/auth/actor";
 import { can } from "@/server/auth/permissions";
 import { isFeatureEnabled } from "@/server/features";
 import { canViewFeedbackArchive } from "@/server/feedback/archive-access";
-import { CreateEventSheet } from "./create-event-sheet";
 import { CreateEventSkeleton, EventsListSkeleton, MonthGridSkeleton, TimeGridSkeleton } from "./calendar-skeletons";
-import { EventsList } from "./events-list";
-import { loadEventList } from "./load-events";
+import { loadEventListWithHistory } from "./load-events";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +26,15 @@ const MONTH_NAMES = [
 	"January", "February", "March", "April", "May", "June",
 	"July", "August", "September", "October", "November", "December",
 ];
+
+const CreateEventSheet = nextDynamic(
+	() => import("./create-event-sheet").then((module) => module.CreateEventSheet),
+	{ loading: () => <CreateEventSkeleton /> },
+);
+const EventsList = nextDynamic(
+	() => import("./events-list").then((module) => module.EventsList),
+	{ loading: () => <EventsListSkeleton /> },
+);
 
 /**
  * The page body awaits nothing. Every database read lives inside a Suspense boundary, so
@@ -40,9 +48,16 @@ const MONTH_NAMES = [
 export default async function CalendarPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ year?: string; month?: string; view?: string; date?: string }>;
+	searchParams: Promise<{ year?: string; month?: string; view?: string; date?: string; create?: string }>;
 }) {
 	const params = await searchParams;
+	const createOpen = params.create === "1";
+	const createParams = new URLSearchParams();
+	for (const key of ["year", "month", "view", "date"] as const) {
+		if (params[key]) createParams.set(key, params[key]);
+	}
+	createParams.set("create", "1");
+	const createHref = `/portal/calendar?${createParams.toString()}`;
 	const view = params.view === "list" || params.view === "week" || params.view === "day" ? params.view : "calendar";
 	// Points overlay only exists where the points surface itself is enabled.
 	const showPoints = isFeatureEnabled("retention");
@@ -76,9 +91,18 @@ export default async function CalendarPage({
 			<PageHeader
 				title="Calendar"
 				actions={
-					<Suspense fallback={<CreateEventSkeleton />}>
-						<CreateEventControl />
-					</Suspense>
+					createOpen ? (
+						<Suspense fallback={<CreateEventSkeleton />}>
+							<CreateEventControl />
+						</Suspense>
+					) : (
+						<Button asChild size="sm" className="desktop-slide-in-from-right">
+							<Link href={createHref}>
+								<CalendarPlus className="size-4" />
+								Create event
+							</Link>
+						</Button>
+					)
 				}
 			/>
 
@@ -250,9 +274,16 @@ async function RangeBody({ days }: { days: string[] }) {
 async function ListBody() {
 	const actor = await requireActor();
 	const repositories = await getRepositories();
-	const [typeLoad, events] = await Promise.all([
+	const [typeLoad, eventList] = await Promise.all([
 		loadEventTypes(() => repositories.eventTypeRules.list()),
-		loadEventList(repositories, actor).catch(() => null),
+		loadEventListWithHistory(repositories, actor).catch(() => null),
 	]);
-	return <EventsList events={events ?? []} types={typeLoad.ok ? typeLoad.rows : []} loadFailed={events === null} />;
+	return (
+		<EventsList
+			events={eventList?.events ?? []}
+			types={typeLoad.ok ? typeLoad.rows : []}
+			hasOlderHistory={eventList?.hasOlderHistory ?? false}
+			loadFailed={eventList === null}
+		/>
+	);
 }

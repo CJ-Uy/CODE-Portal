@@ -37,6 +37,7 @@ export type SurveyExport = {
 
 export type SurveyResultsRepository = {
 	getResults(actor: Actor, surveyId: string, opts: { filter: ResultsFilter }, now?: Date): Promise<SurveyResults & ResultsRespondents>;
+	countResponsesBySurveyIds(actor: Actor, surveyIds: string[]): Promise<Map<string, number>>;
 	exportResponses(actor: Actor, surveyId: string): Promise<SurveyExport>;
 	getOrganizerResults(actor: Actor, eventId: string, now?: Date): Promise<OrganizerResults | null>;
 	setAnswerHidden(actor: Actor, input: { answerId: string; hidden: boolean }): Promise<void>;
@@ -256,6 +257,26 @@ export function createSurveyResultsRepository(db: Db, audit: AuditRepository): S
 			return { ...results, ...names };
 		},
 
+		async countResponsesBySurveyIds(actor, surveyIds) {
+			if (!can(actor, "survey:configure")) throw new Error("Not authorized to read survey results.");
+			const uniqueSurveyIds = [...new Set(surveyIds)];
+			const counts = new Map(uniqueSurveyIds.map((surveyId) => [surveyId, 0]));
+			for (const part of chunk(uniqueSurveyIds, ID_CHUNK)) {
+				const rows = await db
+					.select({ surveyId: surveyResponses.surveyId, n: count() })
+					.from(surveyResponses)
+					.where(
+						and(
+							inArray(surveyResponses.surveyId, part),
+							inArray(surveyResponses.source, ["invited", "walk_in"]),
+						),
+					)
+					.groupBy(surveyResponses.surveyId);
+				for (const row of rows) counts.set(row.surveyId, row.n);
+			}
+			return counts;
+		},
+
 		async exportResponses(actor, surveyId) {
 			if (!can(actor, "survey:configure")) throw new Error("Not authorized to read survey results.");
 			const [survey] = await db
@@ -439,6 +460,7 @@ export function createUnavailableSurveyResultsRepository(): SurveyResultsReposit
 	const unavailable = () => Promise.reject(new Error("Survey results are not available through this repository adapter."));
 	return {
 		getResults: unavailable,
+		countResponsesBySurveyIds: unavailable,
 		exportResponses: unavailable,
 		getOrganizerResults: unavailable,
 		setAnswerHidden: unavailable,

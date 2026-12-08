@@ -78,6 +78,12 @@ export type MyHistorySummary = {
 	secondSemesterStartsAt: Date | null;
 };
 
+export type RetentionProgressTerm = {
+	startsAt: Date;
+	endsAt: Date;
+	secondSemesterStartsAt: Date | null;
+};
+
 /**
  * The rest of an event's points a member can still earn by answering its feedback form. A draft form has not opened
  * yet; a running one is open until closesAt.
@@ -221,37 +227,64 @@ async function pendingShares(
 }
 
 /** Part progress for several members in one school year: one query for their records, one for their pending shares. */
-export async function loadProgress(db: Db, memberIds: string[], termId: string, now: Date): Promise<Map<string, RetentionProgress>> {
-	const [term] = await db
-		.select({ startsAt: terms.startsAt, endsAt: terms.endsAt, secondSemesterStartsAt: terms.secondSemesterStartsAt })
-		.from(terms)
-		.where(eq(terms.id, termId))
-		.limit(1);
+export async function loadProgress(
+	db: Db,
+	memberIds: string[],
+	termId: string,
+	now: Date,
+	loadedTerm?: RetentionProgressTerm,
+): Promise<Map<string, RetentionProgress>> {
 	const progress = new Map<string, RetentionProgress>();
-	if (!term || memberIds.length === 0) return progress;
-	const types = await partTypes(db);
+	const termQuery = loadedTerm
+		? Promise.resolve(loadedTerm)
+		: db
+				.select({ startsAt: terms.startsAt, endsAt: terms.endsAt, secondSemesterStartsAt: terms.secondSemesterStartsAt })
+				.from(terms)
+				.where(eq(terms.id, termId))
+				.limit(1)
+				.then((rows: RetentionProgressTerm[]) => rows[0]);
+	if (memberIds.length === 0) {
+		await termQuery;
+		return progress;
+	}
+	const partTypesQuery = partTypes(db).then(
+		(types) => ({ ok: true as const, types }),
+		(error: unknown) => ({ ok: false as const, error }),
+	);
+	const [term, partTypesResult] = await Promise.all([termQuery, partTypesQuery]);
+	if (!term) return progress;
+	if (!partTypesResult.ok) throw partTypesResult.error;
+	const types = partTypesResult.types;
 	const partIds = types.filter((type) => type.retentionPeriod !== null).map((type) => type.id);
 	const rows: Array<{ memberId: string; pointTypeId: string; points: number | null; eventStartsAt: Date | null; recordedAt: Date }> = [];
 	const pending: Array<PendingShare & { memberId: string }> = [];
 	// Leave room under D1's 100 parameters for the school year and retention parts.
+	const batches: string[][] = [];
 	for (let start = 0; start < memberIds.length; start += 80) {
-		const ids = memberIds.slice(start, start + 80);
-		const [batchRows, batchPending] = await Promise.all([
-			partIds.length === 0
-				? []
-				: db
-					.select({
-						memberId: retentionRecords.memberId,
-						pointTypeId: retentionRecords.pointTypeId,
-						points: retentionRecords.points,
-						eventStartsAt: crsEvents.startsAt,
-						recordedAt: retentionRecords.recordedAt,
-					})
-					.from(retentionRecords)
-					.leftJoin(crsEvents, eq(crsEvents.id, retentionRecords.eventId))
-					.where(and(eq(retentionRecords.termId, termId), inArray(retentionRecords.memberId, ids), inArray(retentionRecords.pointTypeId, partIds))),
-			pendingShares(db, { memberIds: ids, termId }, now),
-		]);
+		batches.push(memberIds.slice(start, start + 80));
+	}
+	const batchResults = await Promise.all(
+		batches.map(async (ids) => {
+			const [batchRows, batchPending] = await Promise.all([
+				partIds.length === 0
+					? []
+					: db
+						.select({
+							memberId: retentionRecords.memberId,
+							pointTypeId: retentionRecords.pointTypeId,
+							points: retentionRecords.points,
+							eventStartsAt: crsEvents.startsAt,
+							recordedAt: retentionRecords.recordedAt,
+						})
+						.from(retentionRecords)
+						.leftJoin(crsEvents, eq(crsEvents.id, retentionRecords.eventId))
+						.where(and(eq(retentionRecords.termId, termId), inArray(retentionRecords.memberId, ids), inArray(retentionRecords.pointTypeId, partIds))),
+				pendingShares(db, { memberIds: ids, termId }, now),
+			]);
+			return { batchRows, batchPending };
+		}),
+	);
+	for (const { batchRows, batchPending } of batchResults) {
 		rows.push(...batchRows);
 		pending.push(...batchPending);
 	}

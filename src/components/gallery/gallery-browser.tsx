@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bookmark, BookOpen, CheckSquare, Download, Eye, FolderInput, FolderPlus, Globe, Heart, ImagePlus, LayoutGrid, Link2, ListPlus, Pencil, Plus, Settings2, Share2, Trash2, Upload, X } from "lucide-react";
 import type { GalleryEventOption, GalleryFolderCard, GalleryFolderOption, GalleryFolderView, GalleryItemView, GalleryList, GalleryMemberOption } from "@/db/repositories/gallery";
@@ -35,11 +36,59 @@ import {
 	type GalleryActionResult,
 } from "@/app/portal/gallery/actions";
 import { FolderCards } from "./folder-cards";
-import { GalleryTimeline } from "./gallery-timeline";
-import { Lightbox } from "./lightbox";
-import { Scrapbook } from "./scrapbook";
-import { UploadPanel, useUploadQueue } from "./upload-panel";
-import { SavePhotoForm, SelectedPhotoListPicker } from "./photo-lists";
+import type { GalleryGroup } from "./gallery-timeline";
+import { useUploadQueue } from "./upload-queue";
+
+type BrowserLightboxProps = {
+	items: GalleryItemView[];
+	openId: string | null;
+	onOpenChange(id: string | null): void;
+	toolbar?: (item: GalleryItemView) => ReactNode;
+	panel?: (item: GalleryItemView) => ReactNode;
+	notice?: { message: string; action?: { label: string; onClick(): void } } | null;
+};
+type BrowserTimelineProps = {
+	groups: GalleryGroup<GalleryItemView>[];
+	selected?: Set<string>;
+	selecting?: boolean;
+	onTile(item: GalleryItemView): void;
+};
+type BrowserScrapbookProps = { groups: GalleryGroup<GalleryItemView>[]; onOpen(item: GalleryItemView): void };
+
+const GalleryTimeline = dynamic<BrowserTimelineProps>(
+	() => import("./gallery-timeline").then((module) => module.GalleryTimeline as ComponentType<BrowserTimelineProps>),
+	{ loading: () => <p role="status" className="text-sm text-muted-foreground">Loading photos...</p> },
+);
+const Lightbox = dynamic<BrowserLightboxProps>(
+	() => import("./lightbox").then((module) => module.Lightbox as ComponentType<BrowserLightboxProps>),
+	{
+		ssr: false,
+		loading: () => <div role="status" className="fixed inset-0 z-50 grid place-items-center bg-[#06192f] text-sm text-white">Opening photo...</div>,
+	},
+);
+const Scrapbook = dynamic<BrowserScrapbookProps>(
+	() => import("./scrapbook").then((module) => module.Scrapbook as ComponentType<BrowserScrapbookProps>),
+	{ loading: () => <p role="status" className="text-sm text-muted-foreground">Loading scrapbook...</p> },
+);
+const UploadPanel = dynamic(
+	() => import("./upload-panel").then((module) => module.UploadPanel),
+	{
+		ssr: false,
+		loading: () => <div role="status" className="fixed inset-x-3 bottom-24 z-40 mx-auto w-fit rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-md">Preparing upload status...</div>,
+	},
+);
+const NewFolderForm = dynamic(
+	() => import("./new-folder-form").then((module) => module.NewFolderForm),
+	{ loading: () => <p role="status" className="px-4 text-sm text-muted-foreground">Loading album form...</p> },
+);
+const SavePhotoForm = dynamic(
+	() => import("./photo-lists").then((module) => module.SavePhotoForm),
+	{ loading: () => <p role="status" className="px-4 text-sm text-muted-foreground">Loading saved photo...</p> },
+);
+const SelectedPhotoListPicker = dynamic(
+	() => import("./photo-lists").then((module) => module.SelectedPhotoListPicker),
+	{ loading: () => <p role="status" className="px-4 text-sm text-muted-foreground">Loading photo lists...</p> },
+);
 
 const ACCEPT = "image/*,video/*,.heic,.heif,.mov,.m4v";
 const uploadedOn = new Intl.DateTimeFormat("en", { timeZone: "Asia/Manila", dateStyle: "medium" });
@@ -526,7 +575,7 @@ export function GalleryBrowser({
 				</div>
 			) : null}
 
-			<Lightbox
+			{openId ? <Lightbox
 				items={shownItems}
 				openId={openId}
 				onOpenChange={openPhoto}
@@ -584,9 +633,9 @@ export function GalleryBrowser({
 						onRemoveTag={(tagId) => act(() => removeTagAction({ tagId }))}
 					/>
 				)}
-			/>
+			/> : null}
 
-			{canUpload ? <UploadPanel queue={queue} /> : null}
+			{canUpload && queue.uploads.length ? <UploadPanel queue={queue} /> : null}
 
 			{canUpload && toolbarHidden && !selecting && queue.uploads.length === 0 ? (
 				<button
@@ -671,36 +720,6 @@ export function GalleryBrowser({
 				</SheetContent>
 			</Sheet>
 		</div>
-	);
-}
-
-export function NewFolderForm({ parentName, onCreate }: { parentName: string; onCreate(name: string): Promise<unknown> }) {
-	const [name, setName] = useState("");
-	const [saving, setSaving] = useState(false);
-	return (
-		<form
-			className="grid gap-4"
-			onSubmit={async (event) => {
-				event.preventDefault();
-				setSaving(true);
-				await onCreate(name);
-				setSaving(false);
-			}}
-		>
-			<SheetHeader>
-				<SheetTitle className="font-heading text-xl">New album</SheetTitle>
-				<SheetDescription>Inside {parentName}. Anyone can add to it, rename it or move it.</SheetDescription>
-			</SheetHeader>
-			<div className="grid gap-4 px-4">
-				<label className="grid gap-1.5 text-sm font-medium">
-					Name
-					<Input autoFocus required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder="Leadership Summit, Day 1" />
-				</label>
-				<Button type="submit" disabled={saving || !name.trim()}>
-					{saving ? "Creating..." : "Create album"}
-				</Button>
-			</div>
-		</form>
 	);
 }
 

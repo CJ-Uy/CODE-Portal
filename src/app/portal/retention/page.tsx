@@ -27,18 +27,29 @@ export default async function RetentionHistoryPage({
 	const view = showLeaderboard && params.view === "leaderboard" ? "leaderboard" : "history";
 
 	const repositories = await getRepositories();
+	const emptyHistory = { summary: null, records: [], pendingShares: [], progress: null };
 	const [terms, history, pointTypeLoad, nextEvents] = await Promise.all([
 		repositories.retention.listTerms(actor).catch(() => []),
-		repositories.retention
-			.myHistory(actor, { termId: params.termId })
-			.catch(() => ({ summary: null, records: [], pendingShares: [], progress: null })),
-		repositories.pointTypes
-			.list()
-			.then((rows) => ({ ok: true as const, rows }))
-			.catch(() => ({ ok: false as const, rows: [] })),
+		view === "history"
+			? repositories.retention
+					.myHistory(actor, { termId: params.termId })
+					.catch(() => emptyHistory)
+			: Promise.resolve(emptyHistory),
+		view === "history"
+			? repositories.pointTypes
+					.list()
+					.then((rows) => ({ ok: true as const, rows }))
+					.catch(() => ({ ok: false as const, rows: [] }))
+			: Promise.resolve({ ok: true as const, rows: [] }),
 		view === "history" ? repositories.retention.nextPartEvents(actor).catch(() => new Map()) : Promise.resolve(new Map()),
 	]);
-	const selectedTermId = history.summary?.termId ?? params.termId ?? terms.find((term) => term.isCurrent)?.id ?? "";
+	let selectedTermId = history.summary?.termId ?? params.termId ?? terms.find((term) => term.isCurrent)?.id ?? "";
+	if (view === "leaderboard" && !selectedTermId) {
+		const fallbackHistory = await repositories.retention
+			.myHistory(actor, { termId: params.termId })
+			.catch(() => emptyHistory);
+		selectedTermId = fallbackHistory.summary?.termId ?? "";
+	}
 
 	const leaderboard =
 		view === "leaderboard" && selectedTermId

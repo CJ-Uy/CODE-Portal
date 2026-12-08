@@ -9,6 +9,7 @@ import { MemberAvatar } from "@/components/portal/member-avatar";
 import { MemberCodeCard } from "@/components/member-code-card";
 import { STATUS_LABEL } from "@/components/retention-parts";
 import { getActor } from "@/server/auth/actor";
+import { getMemberForActor } from "@/server/auth/member";
 import { EditProfileForm } from "./edit-profile-form";
 import { buildPointBreakdown } from "./point-breakdown";
 
@@ -23,8 +24,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 	const actor = await getActor();
 	if (!actor) redirect(await signInPath());
 
-	const repositories = await getRepositories();
-	const member = await repositories.members.getById(actor, actor.memberId);
+	const [repositories, member] = await Promise.all([getRepositories(), getMemberForActor(actor)]);
 	if (!member) redirect(await signInPath());
 	const [loadedHistory, pointTypes] = await Promise.all([
 		repositories.retention.myHistory(actor, {}).catch(() => null),

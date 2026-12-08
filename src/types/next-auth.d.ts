@@ -8,11 +8,14 @@ declare module "next-auth" {
 			id: string;
 			roles: RoleKey[];
 			status: MemberStatus;
+			displayName?: string;
 		} & DefaultSession["user"];
 	}
 
 	interface User {
 		status?: MemberStatus;
+		fullName?: string | null;
+		nickname?: string | null;
 		/** Set by the adapter's getSessionAndUser in src/auth.ts, read by the session callback. */
 		roleKeys?: string[];
 	}

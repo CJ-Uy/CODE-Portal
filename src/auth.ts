@@ -88,6 +88,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
 
 				session.user.id = user.id;
 				session.user.status = user.status;
+				session.user.displayName = user.nickname ?? user.fullName ?? user.name ?? user.email ?? undefined;
+				session.user.email = user.email;
 				// Missing keys fail closed to a plain member.
 				session.user.roles = ["member", ...normalizeRoleKeys(user.roleKeys ?? []).filter((role) => role !== "member")];
 				return session;
